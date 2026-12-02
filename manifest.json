@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.19naveen.meowarchy",
+  "name": "Meowarchy",
+  "version": "1.0.0",
+  "author": "19Naveen",
+  "license": "MIT",
+  "description": "Meowarchy, a living, window-aware animated cat for the Omarchy bar with laser play, a food bowl, and a pet care card.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "src/PetWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Meowarchy",
+    "description": "A living animated cat that chases your red laser cursor, reacts to your active apps, and has a food bowl and pet card.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}
