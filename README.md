@@ -1,5 +1,9 @@
 # Meowarchy
 
+[![Release](https://img.shields.io/github/v/release/19Naveen/Meowarchy?style=flat-square&label=release&color=b8895a)](https://github.com/19Naveen/Meowarchy/releases/latest)
+[![License](https://img.shields.io/github/license/19Naveen/Meowarchy?style=flat-square&color=b8895a)](LICENSE)
+[![Omarchy](https://img.shields.io/badge/Omarchy-4.6%2B-b8895a?style=flat-square)](https://omarchy.org)
+
 ![Meowarchy — a living cat for the Omarchy bar](preview.gif)
 
 A living, window-aware cat for the Omarchy bar. Meowarchy naps, patrols, plays with a red laser, reacts to the app you are using, and keeps a small food-and-happiness profile. The default name is **Kitty**; rename it from the pet card.
