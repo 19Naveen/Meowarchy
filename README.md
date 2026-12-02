@@ -46,6 +46,22 @@ Food does not decay with time. A finished meal deducts one 20% serving, and trea
 
 The cat reacts to the active app's class or app ID only. Window titles are not read. Playback state comes from MPRIS.
 
+## Customize
+
+Appearance is configuration, not UI. The widget reads two options from its entry in `~/.config/omarchy/shell.json`; `omarchy bar set` updates them live.
+
+```bash
+# Coat color: any #rrggbb. Empty returns to the theme foreground.
+omarchy bar set io.github.19naveen.meowarchy catColor '#e07a5f'
+omarchy bar set io.github.19naveen.meowarchy catColor ''
+
+# Food bowl side: true = left, false = right (the default).
+omarchy bar set io.github.19naveen.meowarchy bowlLeft true --json
+omarchy bar set io.github.19naveen.meowarchy bowlLeft false --json
+```
+
+The cat's eyes and knockout lines switch between near-black and near-white automatically so they stay readable on the chosen coat. Invalid colors fall back to the theme. If you edit `shell.json` by hand, run `omarchy-restart-shell` to reload the widget.
+
 ## Data and privacy
 
 Care state is saved atomically to:
@@ -72,7 +88,7 @@ rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy"
 
 - `src/PetWidget.qml` — bar widget entry point
 - `src/components/` — cat and food-bowl drawing components
-- `src/core/` — activity logic, care model, and SVG frame paths
+- `src/core/` — activity logic, care model, appearance helpers, and SVG frame paths
 - `src/state/` — persistent care-state singleton
 - `i18n/` — translations
 - `tests/` — Node tests for the care model, activity logic, and frame coverage

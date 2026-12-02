@@ -12,6 +12,7 @@ import "components"
 import "core/Pet.js" as Pet
 import "core/Care.js" as Care
 import "core/CatFrames.js" as Frames
+import "core/Appearance.js" as Appearance
 import "state" as Store
 
 BarWidget {
@@ -44,6 +45,11 @@ BarWidget {
   property bool laserJoyGranted: false
 
   readonly property var careState: Store.CareStore.data
+  readonly property string catColor: Appearance.normalizeHex(setting("catColor", ""))
+  readonly property bool bowlLeft: {
+    var value = setting("bowlLeft", false)
+    return value === true || value === "true" || value === 1 || value === "1"
+  }
   readonly property bool careBusy: action === "careTripFood" || action === "careEat"
     || action === "careLeave" || action === "careReturn"
 
@@ -82,7 +88,7 @@ BarWidget {
     var lead = cat.width + 10
     var pos = facingLeft ? (catX - lead + 8) : (catX + lead - 8)
     var maxRat = Math.max(0, laneWidth - ratShape.width)
-    return Math.max(0, Math.min(maxRat, pos))
+    return laneX + Math.max(0, Math.min(maxRat, pos))
   }
 
   readonly property var monitor: {
@@ -95,6 +101,7 @@ BarWidget {
     for (var i = 0; i < players.length; i++) if (players[i] && players[i].isPlaying) return true
     return false
   }
+  readonly property real laneX: vertical || !bowlLeft ? 0 : Math.min(width, bowl.width + Style.space(2))
   readonly property real laneWidth: vertical ? width : Math.max(0, width - bowl.width - Style.space(2))
   readonly property real catHeight: Math.max(0, Math.min(Style.space(16), (vertical ? height - bowl.height : height) - 2, width * 0.75))
   readonly property real travel: Math.max(0, laneWidth - cat.width)
@@ -145,7 +152,7 @@ BarWidget {
     careDinner = dinner
     startEvent("careTripFood")
     actionLength = 1200
-    facingLeft = false
+    facingLeft = bowlLeft
     return true
   }
 
@@ -169,7 +176,7 @@ BarWidget {
     } else if (!Store.CareStore.away && (careGone || action === "careLeave")) {
       careGone = false
       if (Style.duration(120) > 0) {
-        catX = -cat.width
+        catX = -cat.width - laneX
         facingLeft = false
         startEvent("careReturn")
         actionLength = 1200
@@ -426,18 +433,18 @@ BarWidget {
     if (updateListening(now.getTime(), ticks)) return
 
     if (action === "careTripFood") {
-      if (vertical || catX >= travel - 0.5) {
-        catX = travel
+      if (vertical || (bowlLeft ? catX <= 0.5 : catX >= travel - 0.5)) {
+        catX = bowlLeft ? 0 : travel
         startEvent("careEat")
         actionLength = 34
       } else {
-        catX = Math.min(travel, catX + 0.75)
+        catX = Math.max(0, Math.min(travel, catX + (bowlLeft ? -0.75 : 0.75)))
         gaitTick++
       }
     } else if (action === "careLeave") {
-      catX = Math.max(-cat.width, catX - 1.4)
+      catX = Math.max(-cat.width - laneX, catX - 1.4)
       gaitTick++
-      if (vertical || catX <= -cat.width) { careGone = true; action = "sleep"; return }
+      if (vertical || catX <= -cat.width - laneX) { careGone = true; action = "sleep"; return }
     } else if (action === "careReturn") {
       catX = Math.min(0, catX + 1.0)
       gaitTick++
@@ -527,7 +534,7 @@ BarWidget {
   // Food bowl at the end of the lane.
   Bowl {
     id: bowl
-    x: root.vertical ? (root.width - width) / 2 : root.width - width
+    x: root.vertical ? (root.width - width) / 2 : (root.bowlLeft ? 0 : root.width - width)
     y: root.vertical ? root.height - height : (root.height - height) / 2
     width: Math.min(implicitWidth, root.width)
     height: implicitHeight
@@ -752,7 +759,6 @@ BarWidget {
         }
       }
 
-
       Text {
         visible: root.nameError
         width: parent.width
@@ -803,8 +809,8 @@ BarWidget {
     id: cat
     visible: !root.careGone
     iconSize: root.catHeight
-    x: root.vertical ? (root.width - width) / 2 : (root.action === "careLeave" || root.action === "careReturn"
-      ? Math.max(-width, Math.min(root.travel, root.catX)) : Math.max(0, Math.min(root.travel, root.catX)))
+    x: root.laneX + (root.vertical ? (root.width - width) / 2 : (root.action === "careLeave" || root.action === "careReturn"
+      ? Math.max(-width - root.laneX, Math.min(root.travel, root.catX)) : Math.max(0, Math.min(root.travel, root.catX))))
     y: root.vertical ? Math.max(0, (root.height - bowl.height - height) / 2) : (root.height - height) / 2
     pose: root.displayPose
     frameIndex: root.laserActive
@@ -816,7 +822,8 @@ BarWidget {
       : root.action === "music" ? Math.floor(root.actionTick / 7) % 12
       : Math.floor(root.actionTick / (root.action === "sleep" ? 20 : root.action === "boxSit" ? 18 : 2))
     mirrored: root.facingLeft
-    iconColor: root.bar ? root.bar.barForeground : Commons.Color.foreground
+    iconColor: root.catColor !== "" ? root.catColor : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
+    detailColor: root.catColor !== "" ? Appearance.contrastInk(root.catColor) : Commons.Color.background
     lookDirection: hover.hovered && !root.laserActive && Style.duration(120) > 0
       && (root.action === "walk" || root.action === "groom")
       ? (hover.point.position.x < width / 2 ? -1 : 1) * (root.facingLeft ? -1 : 1) : 0
@@ -843,6 +850,7 @@ BarWidget {
 
   // Observe the pet lane without grabbing presses from the bar.
   Item {
+    x: root.laneX
     width: root.laneWidth
     height: root.height
     HoverHandler {
@@ -868,7 +876,7 @@ BarWidget {
   Item {
     id: laserDot
     visible: root.laserActive
-    x: Math.max(0, Math.min(root.laneWidth - width, root.laserX - width / 2))
+    x: root.laneX + Math.max(0, Math.min(root.laneWidth - width, root.laserX - width / 2))
     y: Math.max(0, Math.min(root.height - height, root.laserY - height / 2))
     width: 12
     height: 12

@@ -10,6 +10,7 @@ Item {
   property string pose: "walk"
   property bool mirrored: false
   property color iconColor: Commons.Color.foreground
+  property color detailColor: Commons.Color.background
   property color yarnColor: "#e07a5f"
   property color boxColor: "#b68656"
   property color butterflyColor: "#7ec8e3"
@@ -57,7 +58,7 @@ Item {
     // Crisp 2-eye face expressions & head contours
     ShapePath {
       fillColor: "transparent"
-      strokeColor: Commons.Color.background
+      strokeColor: root.detailColor
       strokeWidth: 0.95
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -67,7 +68,7 @@ Item {
     // Layered bordered fluffy tail wrapping across the front for Curled-Up Cat Nap
     ShapePath {
       fillColor: root.isCurledSleep ? Qt.lighter(root.iconColor, 1.14) : "transparent"
-      strokeColor: root.isCurledSleep ? Commons.Color.background : "transparent"
+      strokeColor: root.isCurledSleep ? root.detailColor : "transparent"
       strokeWidth: 0.95
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -77,7 +78,7 @@ Item {
     // Clearly bordered & highlighted bent paw during paw wash
     ShapePath {
       fillColor: root.pose === "groom" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
-      strokeColor: root.pose === "groom" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "groom" ? root.detailColor : "transparent"
       strokeWidth: 1.05
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -87,7 +88,7 @@ Item {
     // Cardboard box + rim paws ("If I fits, I sits!")
     ShapePath {
       fillColor: root.pose === "boxSit" ? root.boxColor : "transparent"
-      strokeColor: root.pose === "boxSit" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "boxSit" ? root.detailColor : "transparent"
       strokeWidth: 0.8
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -95,14 +96,14 @@ Item {
     }
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "boxSit" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "boxSit" ? root.detailColor : "transparent"
       strokeWidth: 0.6
       capStyle: ShapePath.RoundCap
       PathSvg { path: root.pose === "boxSit" ? Frames.boxDetail() : "" }
     }
     ShapePath {
       fillColor: root.pose === "boxSit" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
-      strokeColor: root.pose === "boxSit" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "boxSit" ? root.detailColor : "transparent"
       strokeWidth: 0.85
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -112,7 +113,7 @@ Item {
     // Alternating highlighted kneading paws ("making biscuits")
     ShapePath {
       fillColor: root.pose === "knead" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
-      strokeColor: root.pose === "knead" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "knead" ? root.detailColor : "transparent"
       strokeWidth: 0.95
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -122,7 +123,7 @@ Item {
     // Coding / AI Agent: mini glowing laptop + alternating typing paws
     ShapePath {
       fillColor: root.pose === "coding" ? "#8c9aaf" : "transparent"
-      strokeColor: root.pose === "coding" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "coding" ? root.detailColor : "transparent"
       strokeWidth: 0.7
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "coding" ? Frames.laptopProp() : "" }
@@ -136,7 +137,7 @@ Item {
     }
     ShapePath {
       fillColor: root.pose === "coding" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
-      strokeColor: root.pose === "coding" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "coding" ? root.detailColor : "transparent"
       strokeWidth: 0.85
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
@@ -146,13 +147,13 @@ Item {
     // Movie / YouTube: fluffy popcorn + red bucket
     ShapePath {
       fillColor: root.pose === "movie" ? "#fff4c2" : "transparent"
-      strokeColor: root.pose === "movie" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "movie" ? root.detailColor : "transparent"
       strokeWidth: 0.6
       PathSvg { path: root.pose === "movie" ? Frames.popcornTop(root.frameIndex) : "" }
     }
     ShapePath {
       fillColor: root.pose === "movie" ? root.popcornColor : "transparent"
-      strokeColor: root.pose === "movie" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "movie" ? root.detailColor : "transparent"
       strokeWidth: 0.7
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "movie" ? Frames.popcornBucket() : "" }
@@ -178,14 +179,14 @@ Item {
     // Chat / Social: floating speech bubble + "..." dots
     ShapePath {
       fillColor: root.pose === "chat" ? "#eef0f8" : "transparent"
-      strokeColor: root.pose === "chat" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "chat" ? root.detailColor : "transparent"
       strokeWidth: 0.65
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "chat" ? Frames.chatBubble(root.frameIndex) : "" }
     }
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "chat" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "chat" ? root.detailColor : "transparent"
       strokeWidth: 1.0
       capStyle: ShapePath.RoundCap
       PathSvg { path: root.pose === "chat" ? Frames.chatDots(root.frameIndex) : "" }
@@ -195,7 +196,7 @@ Item {
     // Gaming: dark gamepad controller + glowing buttons
     ShapePath {
       fillColor: root.pose === "gaming" ? "#4e566c" : "transparent"
-      strokeColor: root.pose === "gaming" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "gaming" ? root.detailColor : "transparent"
       strokeWidth: 0.7
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "gaming" ? Frames.gamepadProp(root.frameIndex) : "" }
@@ -217,7 +218,7 @@ Item {
     }
     ShapePath {
       fillColor: root.pose === "reading" ? "#eee8d5" : "transparent"
-      strokeColor: root.pose === "reading" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "reading" ? root.detailColor : "transparent"
       strokeWidth: 0.65
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "reading" ? Frames.bookProp() : "" }
@@ -238,7 +239,7 @@ Item {
     }
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "yarn" ? Commons.Color.background : "transparent"
+      strokeColor: root.pose === "yarn" ? root.detailColor : "transparent"
       strokeWidth: 0.65
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
