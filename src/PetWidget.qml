@@ -12,7 +12,7 @@ import "components"
 import "core/Pet.js" as Pet
 import "core/Care.js" as Care
 import "core/CatFrames.js" as Frames
-import "state" as Oma
+import "state" as Store
 
 BarWidget {
   id: root
@@ -43,7 +43,7 @@ BarWidget {
   property bool editingName: false
   property bool laserJoyGranted: false
 
-  readonly property var careState: Oma.CareStore.data
+  readonly property var careState: Store.CareStore.data
   readonly property bool careBusy: action === "careTripFood" || action === "careEat"
     || action === "careLeave" || action === "careReturn"
 
@@ -71,7 +71,7 @@ BarWidget {
   property int laserStillTicks: 0
   property int laserTick: 0
   property string laserPose: "laserStalk"
-  readonly property bool laserAllowed: laserEnabled && !detailsOpen && !vertical && !careBusy && !careGone && !Oma.CareStore.away
+  readonly property bool laserAllowed: laserEnabled && !detailsOpen && !vertical && !careBusy && !careGone && !Store.CareStore.away
     && Pet.canLaser(action, timePeriod, visible && !underFullscreen, Style.duration(120) > 0,
       pendingPanic || !!pendingPeriodEvent || pendingRecovery)
   readonly property bool laserActive: laserHovered && laserHover.hovered && laserAllowed
@@ -122,7 +122,7 @@ BarWidget {
 
   function chooseActivity(now) {
     finishTurn()
-    if (Oma.CareStore.away) { careGone = true; action = "sleep"; return }
+    if (Store.CareStore.away) { careGone = true; action = "sleep"; return }
     var date = Qt.formatDate(now, "yyyy-MM-dd")
     var next = Pet.nextActivity(now.getHours(), remembered.mealDate === date, Math.random(),
       idleMonitor.isIdle, actionLength > 1 ? action : "")
@@ -139,8 +139,8 @@ BarWidget {
   }
 
   function startCare(dinner) {
-    if (!Oma.CareStore.ready || Oma.CareStore.away || careState.food <= 50
-        || !Oma.CareStore.claim(root, "food")) return false
+    if (!Store.CareStore.ready || Store.CareStore.away || careState.food <= 50
+        || !Store.CareStore.claim(root, "food")) return false
     laserHovered = false
     careDinner = dinner
     startEvent("careTripFood")
@@ -150,14 +150,14 @@ BarWidget {
   }
 
   function syncCare() {
-    if (!Oma.CareStore.ready) return
+    if (!Store.CareStore.ready) return
     if (!careInitialized) {
       careInitialized = true
-      careGone = Oma.CareStore.away
+      careGone = Store.CareStore.away
       return
     }
-    if (Oma.CareStore.away && !careGone && action !== "careLeave") {
-      Oma.CareStore.release(root)
+    if (Store.CareStore.away && !careGone && action !== "careLeave") {
+      Store.CareStore.release(root)
       laserHovered = false
       facingLeft = true
       if (Style.duration(120) > 0) {
@@ -166,7 +166,7 @@ BarWidget {
       } else {
         careGone = true
       }
-    } else if (!Oma.CareStore.away && (careGone || action === "careLeave")) {
+    } else if (!Store.CareStore.away && (careGone || action === "careLeave")) {
       careGone = false
       if (Style.duration(120) > 0) {
         catX = -cat.width
@@ -183,13 +183,13 @@ BarWidget {
   }
 
   Connections {
-    target: Oma.CareStore
+    target: Store.CareStore
     function onReadyChanged() { root.syncCare() }
     function onAwayChanged() { root.syncCare() }
     function onMotionAllowedChanged() {
-      if (!Oma.CareStore.motionAllowed && root.careBusy) {
-        Oma.CareStore.release(root)
-        root.careGone = Oma.CareStore.away
+      if (!Store.CareStore.motionAllowed && root.careBusy) {
+        Store.CareStore.release(root)
+        root.careGone = Store.CareStore.away
         root.action = "sleep"
         root.actionTick = 0
         root.actionLength = 120
@@ -209,7 +209,7 @@ BarWidget {
 
   function laserHint() {
     if (!laserEnabled) return strings.t("care.laserDisabled")
-    if (careGone || Oma.CareStore.away) return strings.t("care.laserAway")
+    if (careGone || Store.CareStore.away) return strings.t("care.laserAway")
     if (vertical || Style.duration(120) <= 0) return strings.t("care.laserUnavailable")
     if (timePeriod === "night") return strings.t("care.laserNight")
     if (!Pet.canLaser(action, timePeriod, visible && !underFullscreen, true,
@@ -236,7 +236,7 @@ BarWidget {
   }
 
   function requestCrash() {
-    if (careBusy || careGone || Oma.CareStore.away) return false
+    if (careBusy || careGone || Store.CareStore.away) return false
     if (!Pet.canRatChase(action, visible && !underFullscreen, Style.duration(120) > 0)) return false
     startEvent("ratChase")
     return true
@@ -244,7 +244,7 @@ BarWidget {
 
   function requestAmbient(name, direction) {
     var now = Date.now()
-    if (careGone || Oma.CareStore.away || laserActive || !Pet.canAmbient(action,
+    if (careGone || Store.CareStore.away || laserActive || !Pet.canAmbient(action,
         visible && !underFullscreen, Style.duration(120) > 0,
         pendingPanic || !!pendingPeriodEvent || pendingRecovery, lastAmbientAt, now, timePeriod)) return false
     saveRestPose()
@@ -314,7 +314,7 @@ BarWidget {
       if (isIdle) root.sawIdle = true
       else if (root.sawIdle) {
         root.sawIdle = false
-        if (!root.careBusy && !root.careGone && !Oma.CareStore.away && Pet.canWakeFromIdle(root.action, root.timePeriod,
+        if (!root.careBusy && !root.careGone && !Store.CareStore.away && Pet.canWakeFromIdle(root.action, root.timePeriod,
             root.visible && !root.underFullscreen, Style.duration(120) > 0,
             !!root.pendingPeriodEvent || root.pendingRecovery))
           root.startEvent("returnWake")
@@ -323,7 +323,7 @@ BarWidget {
   }
 
   function petClicked() {
-    if (careBusy || careGone || Oma.CareStore.away) return
+    if (careBusy || careGone || Store.CareStore.away) return
     var reaction = Pet.clickReaction(action, Style.duration(120) > 0 && visible && !underFullscreen, clickCooldown)
     if (reaction) {
       if (reaction === "sleepPet") resumeSleepTicks = Math.max(1, actionLength - actionTick)
@@ -334,13 +334,13 @@ BarWidget {
 
   function giveTreatNow() {
     if (careBusy || careGone || !Pet.canStartEvent(action)) return
-    if (Oma.CareStore.giveTreat() && visible && !underFullscreen && Style.duration(120) > 0)
+    if (Store.CareStore.giveTreat() && visible && !underFullscreen && Style.duration(120) > 0)
       startEvent("treat")
   }
 
   function requestMeow(dnd) {
     var now = Date.now()
-    if (careBusy || careGone || Oma.CareStore.away || !Pet.canMeow(action, visible && !underFullscreen, Style.duration(120) > 0,
+    if (careBusy || careGone || Store.CareStore.away || !Pet.canMeow(action, visible && !underFullscreen, Style.duration(120) > 0,
         dnd, !!pendingPeriodEvent || pendingRecovery, lastMeowAt, now)) return false
     if (action === "sleep") {
       resumeSleepTicks = Math.max(1, actionLength - actionTick)
@@ -412,16 +412,16 @@ BarWidget {
       laserTick++
       if (!laserJoyGranted && laserTick >= 40) {
         laserJoyGranted = true
-        Oma.CareStore.reward(2, false)
+        Store.CareStore.reward(2, false)
       }
       return
     }
 
-    if (!careBusy && !laserActive && timePeriod !== "night" && Oma.CareStore.ready
+    if (!careBusy && !laserActive && timePeriod !== "night" && Store.CareStore.ready
         && (action === "rest" || action === "boxSit" || action === "music")) {
       var dinner = timePeriod === "evening" && careState.food > 50
         && remembered.mealDate !== Qt.formatDate(now, "yyyy-MM-dd")
-      if (dinner || Oma.CareStore.due(now.getTime())) startCare(dinner)
+      if (dinner || Store.CareStore.due(now.getTime())) startCare(dinner)
     }
     if (updateListening(now.getTime(), ticks)) return
 
@@ -468,13 +468,13 @@ BarWidget {
     actionTick += action === previous ? ticks : 1
     if (actionTick >= actionLength) {
       if (action === "careEat") {
-        var consumed = Oma.CareStore.consume(root, "food")
+        var consumed = Store.CareStore.consume(root, "food")
         if (consumed && careDinner) remembered.mealDate = Qt.formatDate(now, "yyyy-MM-dd")
         careDinner = false
       }
-      if (["pet", "sleepPet", "playPet"].indexOf(action) >= 0) Oma.CareStore.reward(3, true)
-      else if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) Oma.CareStore.reward(1, false)
-      if (Oma.CareStore.away) return
+      if (["pet", "sleepPet", "playPet"].indexOf(action) >= 0) Store.CareStore.reward(3, true)
+      else if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) Store.CareStore.reward(1, false)
+      if (Store.CareStore.away) return
       if (action === "glance" || action === "coding" || action === "movie" || action === "gaming" || action === "reading" || action === "chat") {
         restoreRestPose()
       } else if (action === "returnWake") {
@@ -508,7 +508,7 @@ BarWidget {
     hostReady = true
     queueFocusedActivity()
   }
-  Component.onDestruction: Oma.CareStore.release(root)
+  Component.onDestruction: Store.CareStore.release(root)
 
   implicitWidth: vertical ? barSize : Style.space(138)
   implicitHeight: vertical ? Style.space(52) : barSize
@@ -533,10 +533,10 @@ BarWidget {
     height: implicitHeight
     bar: root.bar
     care: root.careState
-    ready: Oma.CareStore.ready
-    failed: Oma.CareStore.failed
+    ready: Store.CareStore.ready
+    failed: Store.CareStore.failed
     z: 5
-    onRefill: Oma.CareStore.refill("food")
+    onRefill: Store.CareStore.refill("food")
     onOpenDetails: root.toggleDetails()
   }
 
@@ -605,7 +605,7 @@ BarWidget {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
               onClicked: {
-                if (!Oma.CareStore.ready) return
+                if (!Store.CareStore.ready) return
                 root.nameError = false
                 nameInput.text = root.careState.name
                 root.editingName = true
@@ -621,11 +621,11 @@ BarWidget {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            enabled: Oma.CareStore.ready
+            enabled: Store.CareStore.ready
             maximumLength: 48
             placeholderText: strings.t("care.nameHint")
             onAccepted: {
-              root.nameError = !Oma.CareStore.rename(text)
+              root.nameError = !Store.CareStore.rename(text)
               if (!root.nameError) {
                 text = root.careState.name
                 root.editingName = false
@@ -643,14 +643,14 @@ BarWidget {
           width: moodText.implicitWidth + Style.space(12)
           height: moodText.implicitHeight + Style.space(4)
           radius: height / 2
-          color: Oma.CareStore.away ? Commons.Color.urgent : Qt.rgba(0.85, 0.74, 0.55, 0.22)
+          color: Store.CareStore.away ? Commons.Color.urgent : Qt.rgba(0.85, 0.74, 0.55, 0.22)
           anchors.verticalCenter: parent.verticalCenter
           Text {
             id: moodText
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: strings.t("mood." + Care.mood(root.careState))
-            color: Oma.CareStore.away ? Commons.Color.background : Commons.Color.popups.text
+            color: Store.CareStore.away ? Commons.Color.background : Commons.Color.popups.text
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -706,11 +706,11 @@ BarWidget {
 
       // Away / Unavailable banner (only shown when relevant)
       Text {
-        visible: !Oma.CareStore.ready || Oma.CareStore.away
+        visible: !Store.CareStore.ready || Store.CareStore.away
         width: parent.width
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
-        text: !Oma.CareStore.ready ? strings.t(Oma.CareStore.failed ? "care.unavailable" : "care.loading")
+        text: !Store.CareStore.ready ? strings.t(Store.CareStore.failed ? "care.unavailable" : "care.loading")
           : strings.t("care.away")
         color: Commons.Color.warning
         font.family: Style.font.family
@@ -743,7 +743,7 @@ BarWidget {
             background: Qt.alpha(foreground, 0.09)
             focusable: true
             onClicked: {
-              if (modelData.act === "food") Oma.CareStore.refill("food")
+              if (modelData.act === "food") Store.CareStore.refill("food")
               else if (modelData.act === "pet") root.petClicked()
               else if (modelData.act === "treat") root.giveTreatNow()
               else if (modelData.act === "laser") root.laserEnabled = !root.laserEnabled

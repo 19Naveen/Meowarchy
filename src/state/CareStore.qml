@@ -7,7 +7,7 @@ import "../core/Care.js" as Care
 
 Singleton {
   id: store
-  readonly property string directory: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/oma-cat"
+  readonly property string directory: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/meowarchy"
   property var data: Care.initial(Date.now())
   property bool ready: false
   property bool failed: false

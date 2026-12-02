@@ -47,10 +47,10 @@ The cat reacts to the active app's class or app ID only. Window titles are not r
 Care state is saved atomically to:
 
 ```text
-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/oma-cat/care.json
+${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy/care.json
 ```
 
-The directory keeps its original `oma-cat` name so pets saved by earlier builds keep their name, food, and happiness; older saves are migrated automatically. New saves start as **Kitty**. The plugin makes no network requests and sends no data anywhere. Deleting the save file resets the cat to a new adoption.
+The save file holds the cat's name, food, and happiness. New saves start as **Kitty**. The plugin makes no network requests and sends no data anywhere. Deleting the save file resets the cat to a new adoption.
 
 ## Remove
 
@@ -61,7 +61,7 @@ omarchy plugin remove io.github.19naveen.meowarchy --yes
 Removing the plugin leaves the save file in place. To remove the pet's state as well:
 
 ```bash
-rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/oma-cat"
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy"
 ```
 
 ## Project layout
