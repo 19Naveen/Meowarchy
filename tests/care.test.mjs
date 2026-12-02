@@ -44,6 +44,15 @@ test("neglect decays slowly, caps offline time, and departure can be reversed", 
   assert.equal(C.advance(elapsed, 200 * C.HOUR, true).happiness, -1)
 })
 
+test("moving the clock back does not count the same neglect twice", () => {
+  const s = { ...C.initial(0), food: 40, happiness: 1 }
+  const elapsed = C.advance(s, C.HOUR, true)
+  const rolledBack = C.advance(elapsed, 0, true)
+  const restored = C.advance(rolledBack, C.HOUR, true)
+  assert.equal(restored.happiness, 0)
+  assert.equal(restored.away, false)
+})
+
 test("v1 and v2 care migrate to food-only v3 preserving metadata", () => {
   const v1 = {
     version: 1, name: "Mochi", food: 80, water: 70, happiness: 60,
@@ -84,12 +93,38 @@ test("v1 and v2 care migrate to food-only v3 preserving metadata", () => {
   assert.equal(C.bondLevel(petted, 5000 + 10 * C.DAY), "bestie")
 })
 
+test("v1 invalid optional counters are cleaned before writing a v3 save", () => {
+  const v1 = {
+    ...C.initial(0), version: 1, water: 100, lastWater: 0,
+    petCount: -1, treatsGiven: -1
+  }
+  assert.equal(C.valid(v1), true)
+  const migrated = JSON.parse(JSON.stringify(C.migrate(v1, 0)))
+  assert.equal(migrated.petCount, 0)
+  assert.equal(migrated.treatsGiven, 0)
+  assert.equal(C.valid(migrated), true)
+})
+
 test("mood reflects hunger, away, and happiness accurately", () => {
   const s = C.initial(0)
   assert.equal(C.mood(s), "cozy")
   assert.equal(C.mood({ ...s, food: 35 }), "hungry")
   assert.equal(C.mood({ ...s, food: 30 }), "hungry")
   assert.equal(C.mood({ ...s, away: true }), "away")
+})
+
+test("disturbing sleep lowers happiness without bonding or causing departure", () => {
+  const s = C.initial(0)
+  const upset = C.disturbSleep(s)
+  assert.equal(upset.happiness, s.happiness - 2)
+  assert.equal(upset.petCount, s.petCount)
+  assert.equal(upset.lastPetAt, s.lastPetAt)
+  const low = C.disturbSleep({ ...s, happiness: 1 })
+  assert.equal(low.happiness, 0)
+  assert.equal(C.advance(low, 0, true).away, false)
+  assert.equal(C.disturbSleep(low), low)
+  const away = { ...s, away: true }
+  assert.equal(C.disturbSleep(away), away)
 })
 
 test("visit cadence and happiness rewards are bounded", () => {

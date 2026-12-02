@@ -58,8 +58,8 @@ function migrate(s, now) {
     adoptedAt: typeof s.adoptedAt === "number" && isFinite(s.adoptedAt) ? s.adoptedAt : Math.min(now, s.at),
     food: s.food,
     happiness: s.happiness,
-    petCount: typeof s.petCount === "number" && isFinite(s.petCount) ? s.petCount : 0,
-    treatsGiven: typeof s.treatsGiven === "number" && isFinite(s.treatsGiven) ? s.treatsGiven : 0,
+    petCount: typeof s.petCount === "number" && isFinite(s.petCount) && s.petCount >= 0 ? s.petCount : 0,
+    treatsGiven: typeof s.treatsGiven === "number" && isFinite(s.treatsGiven) && s.treatsGiven >= 0 ? s.treatsGiven : 0,
     lastPetAt: typeof s.lastPetAt === "number" && isFinite(s.lastPetAt) ? s.lastPetAt : 0,
     lastTreatAt: typeof s.lastTreatAt === "number" && isFinite(s.lastTreatAt) ? s.lastTreatAt : 0,
     away: s.away,
@@ -75,7 +75,7 @@ function advance(s, now, enabled) {
     ? clamp(now - s.at, 0, MAX_OFFLINE) / HOUR : 0
   out.happiness = clamp(s.happiness - hours, -1, 100)
   out.away = s.away || out.happiness < 0
-  out.at = now
+  out.at = Math.max(s.at, now)
   out.motion = enabled
   return out
 }
@@ -132,6 +132,11 @@ function reward(s, amount, isPet, now) {
   return out
 }
 
+function disturbSleep(s) {
+  if (s.away || s.happiness <= 0) return s
+  return Object.assign({}, s, { happiness: Math.max(0, s.happiness - 2) })
+}
+
 function rename(s, value) {
   var name = cleanName(value)
   if (!name || name === s.name) return s
@@ -173,7 +178,7 @@ if (typeof module !== "undefined") module.exports = {
   HOUR: HOUR, DAY: DAY, MAX_OFFLINE: MAX_OFFLINE, VISIT_INTERVAL: VISIT_INTERVAL,
   PET_COOLDOWN: PET_COOLDOWN, TREAT_COOLDOWN: TREAT_COOLDOWN,
   initial: initial, valid: valid, migrate: migrate, advance: advance, refill: refill,
-  canTreat: canTreat, giveTreat: giveTreat, consume: consume, reward: reward, due: due,
+  canTreat: canTreat, giveTreat: giveTreat, consume: consume, reward: reward, disturbSleep: disturbSleep, due: due,
   cleanName: cleanName, rename: rename, daysTogether: daysTogether,
   mood: mood, bondLevel: bondLevel
 }

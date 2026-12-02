@@ -18,6 +18,7 @@ import "state" as Store
 BarWidget {
   id: root
   moduleName: "io.github.19naveen.meowarchy"
+  readonly property bool acceptsUnderFullscreen: true
 
   property string action: "sleep"
   property int actionTick: 0
@@ -52,6 +53,7 @@ BarWidget {
   }
   readonly property bool careBusy: action === "careTripFood" || action === "careEat"
     || action === "careLeave" || action === "careReturn"
+  readonly property bool animationRunning: visible && !underFullscreen && Style.duration(120) > 0
 
   property int previousWorkspace: 0
   readonly property var activeToplevel: Hyprland.activeToplevel
@@ -71,9 +73,10 @@ BarWidget {
   // Lane-scoped red laser pointer (never overlaps the bowls!)
   property bool laserHovered: false
   property alias laserEnabled: remembered.laserEnabled
-  readonly property real laserX: laserHover.point.position.x
-  readonly property real laserY: laserHover.point.position.y
-  property real lastLaserX: -999
+  readonly property point laserPointer: laserHover.point.position
+  property point laserAnchor: Qt.point(0, 0)
+  property var laserParkedAt: null
+  property int laserLostFrame: -1
   property int laserStillTicks: 0
   property int laserTick: 0
   property string laserPose: "laserStalk"
@@ -81,7 +84,10 @@ BarWidget {
     && Pet.canLaser(action, timePeriod, visible && !underFullscreen, Style.duration(120) > 0,
       pendingPanic || !!pendingPeriodEvent || pendingRecovery)
   readonly property bool laserActive: laserHovered && laserHover.hovered && laserAllowed
-  onLaserAllowedChanged: if (!laserAllowed) laserHovered = false
+  onLaserAllowedChanged: if (!laserAllowed) {
+    laserHovered = false
+    laserLostFrame = -1
+  }
 
   // Scurrying rat offset ahead of the cat during crash / ratChase
   readonly property real ratX: {
@@ -96,7 +102,7 @@ BarWidget {
     return window && window.screen ? Hyprland.monitorFor(window.screen) : Hyprland.focusedMonitor
   }
   readonly property int workspaceId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
-  readonly property bool musicPlaying: {
+  readonly property bool mediaPlaying: {
     var players = Mpris.players ? Mpris.players.values : []
     for (var i = 0; i < players.length; i++) if (players[i] && players[i].isPlaying) return true
     return false
@@ -106,6 +112,7 @@ BarWidget {
   readonly property real catHeight: Math.max(0, Math.min(Style.space(16), (vertical ? height - bowl.height : height) - 2, width * 0.75))
   readonly property real travel: Math.max(0, laneWidth - cat.width)
   readonly property string displayPose: laserActive ? laserPose
+    : laserLostFrame >= 0 ? "laserLost"
     : action === "treat" ? "eat"
     : action === "careTripFood" ? "walk"
     : action === "play" ? Pet.playStage(actionTick)
@@ -134,7 +141,7 @@ BarWidget {
     var next = Pet.nextActivity(now.getHours(), remembered.mealDate === date, Math.random(),
       idleMonitor.isIdle, actionLength > 1 ? action : "")
     if (action === "sleep" && next.pose !== "eat" && timePeriod !== "night"
-        && (focusPending || Pet.musicMode("rest", musicPlaying, timePeriod) === "start"))
+        && (focusPending || Pet.musicMode("rest", mediaPlaying, timePeriod) === "start"))
       next = { pose: "rest", ticks: 250 }
     if (next.pose === "eat") {
       if (startCare(true)) return
@@ -146,14 +153,17 @@ BarWidget {
   }
 
   function startCare(dinner) {
-    if (!Store.CareStore.ready || Store.CareStore.away || careState.food <= 50
+    if (!animationRunning || !Store.CareStore.ready || Store.CareStore.away || careState.food <= 50
         || !Store.CareStore.claim(root, "food")) return false
     laserHovered = false
     careDinner = dinner
-    startEvent("careTripFood")
-    actionLength = 1200
-    facingLeft = bowlLeft
+    walkToBowl()
     return true
+  }
+
+  function walkToBowl() {
+    startEvent("careTripFood")
+    facingLeft = !vertical && bowlLeft
   }
 
   function syncCare() {
@@ -167,7 +177,7 @@ BarWidget {
       Store.CareStore.release(root)
       laserHovered = false
       facingLeft = true
-      if (Style.duration(120) > 0) {
+      if (animationRunning) {
         startEvent("careLeave")
         actionLength = 1200
       } else {
@@ -175,7 +185,7 @@ BarWidget {
       }
     } else if (!Store.CareStore.away && (careGone || action === "careLeave")) {
       careGone = false
-      if (Style.duration(120) > 0) {
+      if (animationRunning) {
         catX = -cat.width - laneX
         facingLeft = false
         startEvent("careReturn")
@@ -193,16 +203,21 @@ BarWidget {
     target: Store.CareStore
     function onReadyChanged() { root.syncCare() }
     function onAwayChanged() { root.syncCare() }
-    function onMotionAllowedChanged() {
-      if (!Store.CareStore.motionAllowed && root.careBusy) {
-        Store.CareStore.release(root)
-        root.careGone = Store.CareStore.away
-        root.action = "sleep"
-        root.actionTick = 0
-        root.actionLength = 120
-        root.catX = Math.max(0, Math.min(root.travel, root.catX))
-      }
+  }
+
+  onAnimationRunningChanged: {
+    if (!animationRunning && careBusy) {
+      Store.CareStore.release(root)
+      careGone = Store.CareStore.away
+      careDinner = false
+      action = "sleep"
+      actionTick = 0
+      actionLength = 120
+      catX = Math.max(0, Math.min(travel, catX))
     }
+  }
+  onBowlLeftChanged: {
+    if (!vertical && (action === "careTripFood" || action === "careEat")) walkToBowl()
   }
 
   function close() { detailsOpen = false; editingName = false }
@@ -235,7 +250,6 @@ BarWidget {
       : name === "playPet" ? 25
       : name === "returnWalk" ? 35
       : name === "ratChase" ? 36
-      : name === "laserLost" ? 14
       : name === "coding" || name === "movie" || name === "gaming" || name === "reading" ? 56
       : name === "chat" ? 28
       : name === "treat" ? 24
@@ -276,12 +290,12 @@ BarWidget {
   }
 
   function updateListening(now, ticks) {
-    var mode = Pet.musicMode(action, musicPlaying, timePeriod)
+    var mode = Pet.musicMode(action, mediaPlaying, timePeriod)
     var focused = monitor === Hyprland.focusedMonitor ? focusPending : ""
     var pending = pendingPanic || !!pendingPeriodEvent || pendingRecovery
     if (mode === "keep") {
-      // Allow a queued app a short turn after at least 30 seconds of listening.
-      if (focused && actionTick >= 250 && Pet.canAmbient(resumeAction, visible && !underFullscreen,
+      // Give a known video app its popcorn reaction without a 30-second delay.
+      if (focused && (focused === "movie" || actionTick >= 250) && Pet.canAmbient(resumeAction, visible && !underFullscreen,
           Style.duration(120) > 0, pending, lastAmbientAt, now, timePeriod)) {
         restoreRestPose()
         if (requestAmbient(focused, 0)) focusPending = ""
@@ -292,6 +306,10 @@ BarWidget {
     } else if (mode === "stop") {
       restoreRestPose()
     } else if (mode === "start" && !pending) {
+      if (focused === "movie" && requestAmbient(focused, 0)) {
+        focusPending = ""
+        return false
+      }
       saveRestPose()
       startEvent("music")
       return true
@@ -310,7 +328,7 @@ BarWidget {
   }
   onFocusedActivityChanged: if (hostReady) queueFocusedActivity()
   onActiveToplevelChanged: if (hostReady) Qt.callLater(queueFocusedActivity)
-  onMusicPlayingChanged: if (!musicPlaying && action === "music") restoreRestPose()
+  onMediaPlayingChanged: if (!mediaPlaying && action === "music") restoreRestPose()
 
   IdleMonitor {
     id: idleMonitor
@@ -331,9 +349,17 @@ BarWidget {
 
   function petClicked() {
     if (careBusy || careGone || Store.CareStore.away) return
-    var reaction = Pet.clickReaction(action, Style.duration(120) > 0 && visible && !underFullscreen, clickCooldown)
+    // A laser can wake a daytime nap without replacing the base action.
+    var petPose = action === "sleep" && (laserActive || laserLostFrame >= 0) ? "rest" : action
+    laserHovered = false
+    laserLostFrame = -1
+    var reaction = Pet.clickReaction(petPose, animationRunning, clickCooldown)
     if (reaction) {
-      if (reaction === "sleepPet") resumeSleepTicks = Math.max(1, actionLength - actionTick)
+      if (reaction === "sleepPet") {
+        Store.CareStore.disturbSleep()
+        if (Store.CareStore.away) return
+        resumeSleepTicks = Math.max(1, actionLength - actionTick)
+      }
       clickCooldown = 34
       startEvent(reaction)
     }
@@ -359,13 +385,45 @@ BarWidget {
     return true
   }
 
+  function advanceLaser(pointer) {
+    if (Pet.laserMoved(laserAnchor, pointer)) {
+      laserAnchor = pointer
+      laserStillTicks = 0
+    } else if (++laserStillTicks >= 80) {
+      // Don't let a parked pointer starve meals or the normal routine.
+      laserParkedAt = pointer
+      laserHovered = false
+      laserLostFrame = 0
+      return false
+    }
+
+    finishTurn()
+    var halfCat = cat.width / 2
+    var center = catX + halfCat
+    var dot = Pet.laserDotCenter(pointer.x, laneWidth, laserDot.width)
+    var target = Math.max(halfCat, Math.min(travel + halfCat, dot))
+    var next = Pet.laserStep(center, target, facingLeft, laserStillTicks)
+    facingLeft = next.facingLeft
+    laserPose = next.pose
+    if (next.speed > 0) {
+      var dx = Math.min(next.speed, Math.abs(target - center)) * (facingLeft ? -1 : 1)
+      catX = Math.max(0, Math.min(travel, catX + dx))
+    }
+    laserTick++
+    if (!laserJoyGranted && laserTick >= 40) {
+      laserJoyGranted = true
+      Store.CareStore.reward(2, false)
+    }
+    return true
+  }
+
   function step(ticks) {
     ticks = ticks || 1
     var previous = action
     if (clickCooldown > 0) clickCooldown = Math.max(0, clickCooldown - ticks)
     var now = new Date()
     if (careGone) return
-    if (Pet.musicMode(action, musicPlaying, timePeriod) === "stop") restoreRestPose()
+    if (Pet.musicMode(action, mediaPlaying, timePeriod) === "stop") restoreRestPose()
 
     var wasLaser = laserActive
     var dev = UPower.displayDevice
@@ -401,26 +459,7 @@ BarWidget {
     } else if (!careBusy && Pet.canStartEvent(action) && pendingRecovery) {
       startEvent("recover")
       pendingRecovery = false
-    } else if (wasLaser && laserActive) {
-      finishTurn()
-      if (Math.abs(laserX - lastLaserX) < 3) laserStillTicks++
-      else laserStillTicks = 0
-      lastLaserX = laserX
-
-      var catCenter = catX + cat.width / 2
-      var nextLaser = Pet.laserStep(catCenter, laserX, facingLeft, laserStillTicks)
-      facingLeft = nextLaser.facingLeft
-      laserPose = nextLaser.pose
-      if (nextLaser.speed > 0) {
-        var dir = facingLeft ? -1 : 1
-        var stepPx = Math.min(nextLaser.speed, Math.abs(laserX - catCenter))
-        catX = Math.max(0, Math.min(travel, catX + dir * stepPx))
-      }
-      laserTick++
-      if (!laserJoyGranted && laserTick >= 40) {
-        laserJoyGranted = true
-        Store.CareStore.reward(2, false)
-      }
+    } else if (wasLaser && laserActive && advanceLaser(laserPointer)) {
       return
     }
 
@@ -441,6 +480,7 @@ BarWidget {
         catX = Math.max(0, Math.min(travel, catX + (bowlLeft ? -0.75 : 0.75)))
         gaitTick++
       }
+      return
     } else if (action === "careLeave") {
       catX = Math.max(-cat.width - laneX, catX - 1.4)
       gaitTick++
@@ -478,8 +518,13 @@ BarWidget {
         var consumed = Store.CareStore.consume(root, "food")
         if (consumed && careDinner) remembered.mealDate = Qt.formatDate(now, "yyyy-MM-dd")
         careDinner = false
+        if (consumed) {
+          startEvent("groom")
+          actionLength = 36
+          return
+        }
       }
-      if (["pet", "sleepPet", "playPet"].indexOf(action) >= 0) Store.CareStore.reward(3, true)
+      if (["pet", "playPet"].indexOf(action) >= 0) Store.CareStore.reward(3, true)
       else if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) Store.CareStore.reward(1, false)
       if (Store.CareStore.away) return
       if (action === "glance" || action === "coding" || action === "movie" || action === "gaming" || action === "reading" || action === "chat") {
@@ -501,7 +546,10 @@ BarWidget {
     }
   }
 
-  onWidthChanged: catX = Math.max(0, Math.min(travel, catX))
+  onTravelChanged: {
+    var left = action === "careLeave" || action === "careReturn" ? -cat.width - laneX : 0
+    catX = action === "careEat" ? (bowlLeft ? 0 : travel) : Math.max(left, Math.min(travel, catX))
+  }
   Component.onCompleted: {
     var now = new Date()
     timePeriod = Pet.period(now.getHours())
@@ -525,7 +573,7 @@ BarWidget {
     readonly property int stride: root.laserActive ? 1 : Pet.tickStride(root.action)
     interval: root.laserActive ? 65 : 120 * stride
     repeat: true
-    running: root.visible && !root.underFullscreen && !root.careGone && Style.duration(120) > 0
+    running: root.animationRunning && !root.careGone
     onTriggered: root.step(stride)
   }
 
@@ -815,6 +863,7 @@ BarWidget {
     pose: root.displayPose
     frameIndex: root.laserActive
       ? (root.laserPose === "laserChase" ? root.laserTick : Math.floor(root.laserTick / 2))
+      : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
       : root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)
       : root.action === "panic" || root.action === "ratChase" || root.action === "zoomies" ? root.gaitTick
@@ -838,7 +887,6 @@ BarWidget {
       onPressed: function(button) {
         if (button === Qt.RightButton) { root.toggleDetails(); return }
         if (button !== Qt.LeftButton) return
-        root.laserHovered = false
         root.petClicked()
       }
     }
@@ -856,44 +904,56 @@ BarWidget {
     HoverHandler {
       id: laserHover
       acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-      onHoveredChanged: if (!hovered) root.laserHovered = false
+      onHoveredChanged: if (!hovered) {
+        if (root.laserHovered && root.laserAllowed) root.laserLostFrame = 0
+        root.laserHovered = false
+        root.laserParkedAt = null
+      }
     }
   }
   Timer {
     interval: 420
     running: root.laserAllowed && laserHover.hovered && !root.laserHovered
+      && (!root.laserParkedAt || Pet.laserMoved(root.laserParkedAt, root.laserPointer))
     onTriggered: {
-      root.lastLaserX = -1
+      root.laserParkedAt = null
+      root.laserAnchor = root.laserPointer
       root.laserStillTicks = 0
       root.laserTick = 0
       root.laserJoyGranted = false
       root.laserPose = "laserStalk"
+      root.laserLostFrame = -1
       root.laserHovered = true
     }
+  }
+  Timer {
+    interval: 210
+    repeat: true
+    running: root.laserLostFrame >= 0
+    onTriggered: root.laserLostFrame = root.laserLostFrame < 2 ? root.laserLostFrame + 1 : -1
   }
 
   // Glowing red laser dot dynamically replacing the cursor tip in the pet lane
   Item {
     id: laserDot
-    visible: root.laserActive
-    x: root.laneX + Math.max(0, Math.min(root.laneWidth - width, root.laserX - width / 2))
-    y: Math.max(0, Math.min(root.height - height, root.laserY - height / 2))
-    width: 12
-    height: 12
+    visible: root.laserActive && width > 0
+    x: root.laneX + Pet.laserDotCenter(root.laserPointer.x, root.laneWidth, width) - width / 2
+    y: Math.max(0, Math.min(root.height - height, root.laserPointer.y - height / 2))
+    width: Math.min(12, root.laneWidth, root.height)
+    height: width
     z: 10
 
     Rectangle {
       anchors.centerIn: parent
-      width: 12
-      height: 12
-      radius: 6
+      anchors.fill: parent
+      radius: width / 2
       color: "#55ff1e2d"
     }
     Rectangle {
       anchors.centerIn: parent
-      width: 5
-      height: 5
-      radius: 2.5
+      width: Math.min(5, parent.width)
+      height: width
+      radius: width / 2
       color: "#ff2a38"
       border.width: 1
       border.color: "#ff9aa2"

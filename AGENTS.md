@@ -8,6 +8,7 @@ Meowarchy is a single Omarchy bar widget (QML/Quickshell). No build step, no pac
 node --test tests/*.test.mjs                              # all tests
 node --test tests/pet.test.mjs                            # one file
 node --test --test-name-pattern='laser' tests/*.test.mjs  # one case
+bash tests/widget-smoke.sh                                # QML smoke test on Wayland, with temporary care state
 qmllint -I /usr/share/omarchy/shell $(find src -name '*.qml' | sort)
 omarchy plugin validate .                                 # silent on success
 ```

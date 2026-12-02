@@ -36,15 +36,17 @@ omarchy plugin update io.github.19naveen.meowarchy --yes
 
 ## Use
 
-- **Hover** the cat lane to offer the red laser.
-- **Left-click** the cat to pet it.
+- **Hover** the cat lane to offer the red laser. Kitty looks around if the dot disappears; move the pointer again if it times out. Laser play pauses from 22:00 to 06:00 local time.
+- **Left-click** to pet Kitty when she's awake. If you disturb her sleep, she gets upset, loses 2 happiness (down to a minimum of 0), then goes back to sleep.
 - **Right-click** the cat or the food bowl to open the pet card.
 - **Left-click** the bowl to refill food.
 - In the card you can rename the cat, refill food, pet, give a treat, or toggle the laser.
 
-Food does not decay with time. A finished meal deducts one 20% serving, and treats add happiness rather than food. Low food slowly lowers happiness; a neglected cat can leave. Refill the bowl to welcome it back.
+Food does not decay with time. A finished meal deducts one 20% serving, then Kitty washes her paws. Treats add happiness rather than food. Low food slowly lowers happiness; a neglected cat can leave. Refill the bowl to welcome it back.
 
-The cat reacts to the active app's class or app ID only. Window titles are not read. Playback state comes from MPRIS.
+The cat reacts to the active app's class or app ID. Known video players such as mpv, VLC, Celluloid, and Haruna can get a popcorn reaction when focused.
+
+Playback has its own reaction: Kitty wears headphones when an app reports `Playing` over MPRIS during the day or evening. This can include music players and browser media such as YouTube in Brave, as long as the browser exposes playback to the desktop. Opening a tab alone doesn't count. Kitty doesn't read window titles, track metadata, or URLs to tell music and video apart.
 
 ## Customize
 

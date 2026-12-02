@@ -318,11 +318,6 @@ var HEART_FRAMES = [
   "M 8.0 1.8 Q 8.0 0.4 9.1 0.4 Q 9.9 0.4 10.2 1.2 Q 10.5 0.4 11.3 0.4 Q 12.4 0.4 12.4 1.8 Q 12.4 3.0 10.2 4.2 Q 8.0 3.0 8.0 1.8 Z"
 ]
 
-var PURR_HEART_FRAMES = [
-  "M 18.0 5.4 C 18.0 3.8 20.0 3.2 21.0 4.8 C 22.0 3.2 24.0 3.8 24.0 5.4 C 24.0 6.8 22.4 8.0 21.0 9.0 C 19.6 8.0 18.0 6.8 18.0 5.4 Z",
-  "M 17.6 4.0 C 17.6 2.2 19.8 1.5 21.0 3.3 C 22.2 1.5 24.4 2.2 24.4 4.0 C 24.4 5.6 22.6 7.0 21.0 8.1 C 19.4 7.0 17.6 5.6 17.6 4.0 Z"
-]
-
 var NOTE_FRAMES = [
   "M 18.6 5.6 L 18.6 1.8 L 21.6 1.2 L 21.6 4.8 M 17.6 5.8 Q 18.6 5.2 18.6 6.2 M 20.6 5.0 Q 21.6 4.4 21.6 5.4",
   "M 19.2 4.8 L 19.2 1.0 L 22.2 0.6 L 22.2 4.0 M 18.2 5.0 Q 19.2 4.4 19.2 5.4 M 21.2 4.2 Q 22.2 3.6 22.2 4.6"
@@ -413,9 +408,9 @@ var EVENT_FACE = {
     "M 9.8 8.2 Q 10.5 7.4 11.2 8.2 M 13.0 8.2 Q 13.7 7.4 14.4 8.2"
   ],
   sleepPet: [
-    "M 15.0 9.6 L 15.0 10.3 M 18.4 9.6 L 18.4 10.3",
-    "M 9.7 8.5 Q 10.4 7.8 11.1 8.5 M 13.0 8.5 Q 13.7 7.8 14.4 8.5 M 11.7 10.1 Q 12.2 10.7 12.7 10.1",
-    "M 9.7 8.1 Q 10.4 7.4 11.1 8.1 M 13.0 8.1 Q 13.7 7.4 14.4 8.1 M 11.7 9.7 Q 12.2 10.3 12.7 9.7"
+    "M 14.8 9.1 L 15.7 9.7 M 18.6 9.1 L 17.7 9.7 M 15.5 11.5 Q 16.7 10.2 17.9 11.5",
+    "M 9.7 7.9 L 11.1 8.6 M 14.4 7.9 L 13.0 8.6 M 11.2 10.9 Q 12.0 9.7 12.8 10.9",
+    "M 9.7 8.1 Q 10.4 8.7 11.1 8.1 M 13.0 8.1 Q 13.7 8.7 14.4 8.1 M 11.3 10.4 Q 12.0 9.7 12.7 10.4"
   ],
   recover: [
     "M 17.4 7.2 L 17.4 7.9 M 20.2 7.2 L 20.2 7.9",
@@ -487,7 +482,7 @@ function hoverFace(direction) {
 
 function eventIndex(index) { return index < 4 ? 0 : index < 8 ? 1 : 2 }
 
-function purrIndex(index) { return index < 2 ? 0 : index >= 6 && index < 11 ? 2 : 1 }
+function sleepPetIndex(index) { return index < 2 ? 0 : index < 8 ? 1 : 2 }
 function careHeadDown(index) { return index % 4 !== 0 }
 
 function body(pose, index) {
@@ -513,7 +508,7 @@ function body(pose, index) {
   if (pose === "petWiggle") return index % 2 ? CROUCH_FRAME : PET_WIGGLE
   if (pose === "petPounce") return PET_POUNCE
   if (pose === "petLand") return CROUCH_FRAME
-  if (pose === "sleepPet") return EVENT_BODY.sleepPet[purrIndex(index)]
+  if (pose === "sleepPet") return EVENT_BODY.sleepPet[sleepPetIndex(index)]
   if (EVENT_BODY[pose]) return EVENT_BODY[pose][eventIndex(index)]
   if (pose === "stalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
   if (pose === "land") return CROUCH_FRAME
@@ -546,7 +541,7 @@ function face(pose, index) {
   if (pose === "laserSwat") return pick(LASER_SWAT_FACE, index)
   if (pose === "petBow") return "M 17.8 11.0 Q 18.5 11.7 19.2 11.0 M 20.4 11.0 Q 21.1 11.7 21.8 11.0"
   if (pose === "petWiggle") return "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
-  if (pose === "sleepPet") return EVENT_FACE.sleepPet[purrIndex(index)]
+  if (pose === "sleepPet") return EVENT_FACE.sleepPet[sleepPetIndex(index)]
   if (EVENT_FACE[pose]) return EVENT_FACE[pose][eventIndex(index)]
   if (pose === "walk") return "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
   return pick(pose === "sleep" ? SLEEP_FACE_FRAMES : EAT_FACE_FRAMES, index)
@@ -573,7 +568,6 @@ function chatBubble(index) { return pick(CHAT_BUBBLE_FRAMES, index) }
 function chatDots(index) { return pick(CHAT_DOTS_FRAMES, index) }
 function zoomiesDust(index) { return pick(ZOOMIES_DUST_FRAMES, index) }
 function heart(index) { return pick(HEART_FRAMES, index) }
-function purrHeart(index) { return index < 2 ? "" : PURR_HEART_FRAMES[purrIndex(index) - 1] }
 function musicNote(index) { return pick(NOTE_FRAMES, index) }
 
 function gamepadProp(index) { return pick(GAMEPAD_PROP_FRAMES, index) }

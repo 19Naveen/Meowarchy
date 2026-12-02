@@ -8,7 +8,7 @@ const context = { module: { exports: {} } }
 vm.runInNewContext(source, context)
 const { period, nextActivity, windowActivity, batteryGate, playStage, walkFrame, periodEvent,
   clickReaction, recoveryEdge, canStartEvent, canMeow, canAmbient,
-  canRatChase, canLaser, laserStep, musicMode, tickStride,
+  canRatChase, canLaser, laserMoved, laserDotCenter, laserStep, musicMode, tickStride,
   workspaceDirection, napNext, playPetStage, canWakeFromIdle } = context.module.exports
 
 test("the routine rests after active poses and keeps dinner and nighttime sleep", () => {
@@ -197,6 +197,13 @@ test("dynamic laser pointer chases, stalks, pounces and swats without jitter", (
   assert.equal(step.facingLeft, true)
 })
 
+test("laser dot stays inside narrow lanes and motion re-arms in either axis", () => {
+  assert.equal(laserDotCenter(0, 100, 12), 6)
+  assert.equal(laserDotCenter(100, 100, 12), 94)
+  assert.equal(laserDotCenter(50, 5, 12), 2.5)
+  assert.equal(laserMoved({x: 4, y: 7}, {x: 6, y: 8}), false)
+  assert.equal(laserMoved({x: 4, y: 7}, {x: 4, y: 10}), true)
+})
 
 test("headphones follow playback rather than a short timer", () => {
   assert.equal(musicMode("rest", true, "day"), "start")
@@ -224,7 +231,11 @@ test("focused app classifier ignores window titles and music-player focus", () =
   assert.equal(windowActivity("firefox", "Gemini AI Agent - Chat"), "reading")
   assert.equal(windowActivity("firefox", "Lo-fi Cat Video - YouTube"), "reading")
   assert.equal(windowActivity("firefox", "YouTube Music - Chill Mix"), "reading")
+  assert.equal(windowActivity("brave-browser", "YouTube - video"), "reading")
+  assert.equal(windowActivity("Brave-browser", "YouTube Music"), "reading")
   assert.equal(windowActivity("mpv", "Interstellar.mkv"), "movie")
+  for (const app of ["org.videolan.VLC", "io.github.celluloid_player.Celluloid", "org.kde.haruna", "org.gnome.Showtime"])
+    assert.equal(windowActivity(app), "movie")
   assert.equal(windowActivity("Spotify", "Spotify Premium"), "")
   assert.equal(windowActivity("steam", "Hollow Knight"), "gaming")
   assert.equal(windowActivity("gamescope", "Cyberpunk 2077"), "gaming")
@@ -289,6 +300,8 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.groomPaw(4), frames.groomPaw(8))
   assert.equal(frames.groomPaw(13), "")
   assert.notEqual(frames.face("meow", 0), frames.face("meow", 4))
+  assert.notEqual(frames.body("laserLost", 0), frames.body("laserLost", 4))
+  assert.notEqual(frames.face("laserLost", 4), frames.face("laserLost", 8))
   for (const pose of ["wake", "tuck", "pet", "sleepPet", "recover", "sleepMeow", "groom"])
     assert.notEqual(frames.body(pose, 0), frames.body(pose, 9))
 })

@@ -262,14 +262,18 @@ Item {
       PathSvg { path: root.pose === "zoomies" ? Frames.zoomiesDust(root.frameIndex) : "" }
     }
 
-    // Keep the seated purr's heart beside the face, clear of the ears.
+    // Happy pets and kneading get a heart; a disturbed nap gets an exclamation.
     ShapePath {
-      fillColor: (root.pose === "pet" || root.pose === "sleepPet" || root.pose === "knead") ? root.heartColor : "transparent"
+      fillColor: root.pose === "pet" || root.pose === "knead" ? root.heartColor : "transparent"
       strokeWidth: 0
-      PathSvg {
-        path: root.pose === "sleepPet" ? Frames.purrHeart(root.frameIndex)
-          : (root.pose === "pet" || root.pose === "knead") ? Frames.heart(root.frameIndex) : ""
-      }
+      PathSvg { path: root.pose === "pet" || root.pose === "knead" ? Frames.heart(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: "transparent"
+      strokeColor: Commons.Color.warning
+      strokeWidth: 1.35
+      capStyle: ShapePath.RoundCap
+      PathSvg { path: root.pose === "sleepPet" && root.frameIndex < 8 ? "M 22.5 1.5 L 22.5 3.6 M 22.5 5.4 L 22.5 5.6" : "" }
     }
 
     // Floating Z while curled up asleep

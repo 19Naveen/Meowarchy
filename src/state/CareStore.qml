@@ -91,6 +91,13 @@ Singleton {
     data = Care.reward(before, amount, !!isPet, Date.now())
     if (changed || data !== before) save()
   }
+  function disturbSleep() {
+    if (!ready || !motionAllowed) return
+    var changed = update()
+    var before = data
+    data = Care.disturbSleep(before)
+    if (changed || data !== before) save()
+  }
   function rename(name) {
     if (!ready) return false
     var changed = update()

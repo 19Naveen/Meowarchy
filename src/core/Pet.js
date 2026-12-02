@@ -35,7 +35,7 @@ function windowActivity(appClass) {
   var hay = (appClass || "").toLowerCase()
   if (!hay.trim()) return ""
   // Specific web/app media & AI contexts take priority over generic browser match
-  if (/(youtube|netflix|prime video|twitch|vlc|mpv|plex|jellyfin|disney\+|stremio|freetube|cinema|movie|anime)/.test(hay)) {
+  if (/(youtube|netflix|prime video|twitch|vlc|mpv|celluloid|haruna|totem|showtime|plex|jellyfin|disney\+|stremio|freetube|cinema|movie|anime)/.test(hay)) {
     return "movie"
   }
   if (/(vscode|code-oss|\bcode\b|cursor|neovim|nvim|\bvim\b|\bzed\b|jetbrains|pycharm|intellij|webstorm|alacritty|kitty|ghostty|wezterm|\bfoot\b|tmux|claude|gemini|chatgpt|copilot|antigravity|opencode|aider|terminal|github)/.test(hay)) {
@@ -130,6 +130,17 @@ function tickStride(action) {
   return action === "music" ? 7 : 1
 }
 
+function laserMoved(previous, current) {
+  var dx = current.x - previous.x
+  var dy = current.y - previous.y
+  return dx * dx + dy * dy >= 9
+}
+
+function laserDotCenter(x, laneWidth, diameter) {
+  var radius = Math.min(laneWidth, diameter) / 2
+  return Math.max(radius, Math.min(laneWidth - radius, x))
+}
+
 function laserStep(catCenterX, laserX, currentFacingLeft, laserStillTicks) {
   var dx = laserX - catCenterX
   var dist = Math.abs(dx)
@@ -163,7 +174,8 @@ if (typeof module !== "undefined") module.exports = {
   walkFrame: walkFrame, periodEvent: periodEvent, clickReaction: clickReaction,
   recoveryEdge: recoveryEdge, canStartEvent: canStartEvent,
   canMeow: canMeow, canAmbient: canAmbient, canRatChase: canRatChase,
-  canLaser: canLaser, laserStep: laserStep, musicMode: musicMode, tickStride: tickStride,
+  canLaser: canLaser, laserMoved: laserMoved, laserDotCenter: laserDotCenter, laserStep: laserStep,
+  musicMode: musicMode, tickStride: tickStride,
   workspaceDirection: workspaceDirection,
   napNext: napNext, canWakeFromIdle: canWakeFromIdle
 }
