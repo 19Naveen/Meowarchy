@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Opt-in daily auto-update for Meowarchy. The widget itself never touches the network;
+# Opt-in auto-update for Meowarchy, checked once each time you log in. The widget itself never touches the network;
 # this helper only schedules Omarchy's own updater (fetch, fast-forward, validate, roll back on failure).
 set -euo pipefail
 
@@ -33,19 +33,17 @@ case $1 in
       >"$units/$unit.service"
     printf '%s\n' \
       '[Unit]' \
-      'Description=Check for Meowarchy updates once a day' \
+      'Description=Check for Meowarchy updates when you log in' \
       '' \
       '[Timer]' \
-      'OnCalendar=daily' \
-      'RandomizedDelaySec=2h' \
-      'Persistent=true' \
+      'OnStartupSec=1min' \
       '' \
       '[Install]' \
       'WantedBy=timers.target' \
       >"$units/$unit.timer"
     systemctl --user daemon-reload
     systemctl --user enable --now "$unit.timer"
-    echo "Auto-update is on: Meowarchy checks for updates once a day."
+    echo "Auto-update is on: Meowarchy checks for updates each time you log in."
     ;;
   off)
     systemctl --user disable --now "$unit.timer" 2>/dev/null || :

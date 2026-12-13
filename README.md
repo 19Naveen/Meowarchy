@@ -94,11 +94,11 @@ She reacts to the camera, then peeks back out. Privacy mode only covers her eyes
 |---|---|---|
 | the focused app's ID, MPRIS play status and video host (e.g. `www.youtube.com`), battery, theme, workspace, idle | `mkdir` for her own save folder | window titles, track titles, keystrokes, notifications, the network |
 
-Her save file is `~/.local/state/omarchy/meowarchy/care.json`, and it never leaves your machine. The optional helpers run only when you start them: the screenshot script calls `omarchy capture`, auto-update runs `omarchy plugin update` for this plugin once a day (a `git fetch` from GitHub, and only if you turned it on), and the skill's `config.sh` reads app classes with `hyprctl`/`jq` and MPRIS names with `busctl`.
+Her save file is `~/.local/state/omarchy/meowarchy/care.json`, and it never leaves your machine. The optional helpers run only when you start them: the screenshot script calls `omarchy capture`, auto-update runs `omarchy plugin update` for this plugin once per login (a `git fetch` from GitHub, and only if you turned it on), and the skill's `config.sh` reads app classes with `hyprctl`/`jq` and MPRIS names with `busctl`.
 
 ## Updates
 
-Turn on auto-update once, and she checks for new versions every day. Each update is validated and rolled back if it breaks, and you get a notification when she updates:
+Turn on auto-update once, and she checks for a new version every time you log in. Each update is validated and rolled back if it breaks, and you get a notification when she updates:
 
 ```bash
 bash ~/.config/omarchy/plugins/io.github.19naveen.meowarchy/tools/meowarchy-update.sh on   # off · status · now

@@ -43,8 +43,8 @@ expect_calls 'systemctl --user is-enabled meowarchy-update.timer'
 
 run on >/dev/null
 expect_calls 'systemctl --user daemon-reload' 'systemctl --user enable --now meowarchy-update.timer'
-grep -qx 'OnCalendar=daily' "$units/meowarchy-update.timer"
-grep -qx 'Persistent=true' "$units/meowarchy-update.timer"
+grep -qx 'OnStartupSec=1min' "$units/meowarchy-update.timer"
+! grep -q 'OnCalendar' "$units/meowarchy-update.timer"
 grep -qx "ExecStart=/usr/bin/env bash %h/.config/omarchy/plugins/$plugin/tools/meowarchy-update.sh now" "$units/meowarchy-update.service"
 grep -qx "ConditionPathExists=%h/.config/omarchy/plugins/$plugin/.git" "$units/meowarchy-update.service"
 [[ $(run status) == "Auto-update is on." ]]
