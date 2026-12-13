@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "author": "19Naveen",
   "license": "MIT",
-  "description": "Meowarchy, a living, window-aware animated cat for the Omarchy bar with laser play, a food bowl, and a pet care card.",
+  "description": "An animated virtual pet cat for your Omarchy bar. Kitty naps, chases your laser pointer, eats from her food bowl, and reacts to your apps, music and videos.",
   "kinds": [
     "bar-widget"
   ],
