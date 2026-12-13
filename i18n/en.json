@@ -75,5 +75,7 @@
   "moment.zoomies": "Had the zoomies",
   "moment.ratChase": "Chased the rat",
   "moment.movie": "Movie night",
-  "moment.music": "Listened to music"
+  "moment.music": "Listened to music",
+  "care.momentsExpand": "Show her moments",
+  "care.momentsCollapse": "Hide her moments"
 }

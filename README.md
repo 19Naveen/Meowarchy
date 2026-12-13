@@ -73,7 +73,7 @@ Food does not decay with time. A finished meal deducts one 20% serving, then Kit
 | You right-click her | opens her pet card: food, happiness, care buttons, and her moment album |
 | It's night (22:00–06:00) | curls up and sleeps, sometimes dreaming of fish or yarn |
 
-**Moment album:** her pet card collects 12 rare moments, such as a butterfly landing on her nose, a dream of yarn, or a peek out of her box. Each tile shows her real art: faded until she has done it, then with the date she first did it and how many times since. It is stored only in her save file on your machine.
+**Moment album:** click **Moments** at the bottom of her pet card to open it. It collects 12 rare moments, such as a butterfly landing on her nose, a dream of yarn, or a peek out of her box. Each tile shows her real art: faded until she has done it, then with the date she first did it and how many times since. It is stored only in her save file on your machine.
 
 **Little stories:** many moments play out instead of looping. A treat gets three bites until the fish is gone, then a lick and a heart. At the bowl she sniffs, eats with kibble flying, licks her lips, and washes her paws. A butterfly she swats at lands on her nose (she goes cross-eyed) before fluttering off. In her box she hops in, ducks out of sight, and peeks out with just her ears and eyes. On long naps she sometimes dreams of fish or yarn.
 

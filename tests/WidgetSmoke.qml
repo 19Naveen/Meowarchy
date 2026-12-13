@@ -184,9 +184,13 @@ ShellRoot {
         check(store.data.moments.treat.count === before + 2, "a new treat was not counted")
         second.detailsOpen = true
         check(second.detailsOpen, "the pet card with the album did not open")
+        check(!second.albumOpen, "the Moments accordion should start closed")
+        second.albumOpen = true
         second.albumHover = "treat"
         second.detailsOpen = false
         second.albumHover = ""
+        check(second.albumOpen, "the Moments accordion forgot it was open")
+        second.albumOpen = false
         second.action = "rest"
 
         second.underFullscreen = false

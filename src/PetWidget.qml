@@ -155,6 +155,8 @@ BarWidget {
     else if (p === "zoomies" || p === "ratChase" || p === "movie" || p === "music") noteMoment(p)
   }
   property string albumHover: ""
+  // The Moments section of the pet card is an accordion: closed by default, remembered for the session.
+  property bool albumOpen: false
   property real laserAim: 0
   property bool laserCanCatch: true
   readonly property bool laserAllowed: laserEnabled && !detailsOpen && !eyesCovered && !cameraPeeking
@@ -1045,37 +1047,75 @@ BarWidget {
       }
 
       // Moment album: rare things she has done, drawn with her real art; unseen ones stay faded.
+      // An accordion: the header shows the count and toggles the tiles.
       Column {
+        id: album
         width: parent.width
         spacing: Style.space(4)
         topPadding: Style.space(4)
         readonly property var moments: root.careState.moments || ({})
         readonly property var keys: Care.MOMENT_KEYS
         readonly property int found: keys.filter(function(k) { return !!moments[k] }).length
-        Row {
+        readonly property string foundText: strings.t("care.momentsFound").replace("%1", Commons.I18n.formatNumber(found))
+          .replace("%2", Commons.I18n.formatNumber(keys.length))
+        Rectangle {
+          id: albumHeader
           width: parent.width
-          Text {
-            width: parent.width / 2
-            textFormat: Text.PlainText
-            text: strings.t("care.moments")
-            color: Qt.alpha(Commons.Color.popups.text, 0.85)
-            font.family: Style.font.family
-            font.pixelSize: Style.font.caption
-          }
-          Text {
-            width: parent.width / 2
-            horizontalAlignment: Text.AlignRight
-            textFormat: Text.PlainText
-            text: strings.t("care.momentsFound").replace("%1", Commons.I18n.formatNumber(parent.parent.found))
-              .replace("%2", Commons.I18n.formatNumber(parent.parent.keys.length))
-            color: Commons.Color.popups.text
-            font.family: Style.font.family
-            font.pixelSize: Style.font.caption
-            font.bold: true
+          height: albumHeaderRow.implicitHeight + Style.space(8)
+          radius: Style.space(5)
+          color: Qt.alpha(Commons.Color.popups.text, headerHover.hovered || activeFocus ? 0.12 : 0.06)
+          border.width: activeFocus ? 1 : 0
+          border.color: Qt.alpha(Commons.Color.popups.text, 0.5)
+          activeFocusOnTab: true
+          Accessible.role: Accessible.Button
+          Accessible.name: strings.t("care.moments") + ", " + album.foundText
+          Accessible.description: strings.t(root.albumOpen ? "care.momentsCollapse" : "care.momentsExpand")
+          Accessible.onPressAction: root.albumOpen = !root.albumOpen
+          Keys.onReturnPressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          Keys.onEnterPressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          Keys.onSpacePressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          HoverHandler { id: headerHover; cursorShape: Qt.PointingHandCursor }
+          TapHandler { onTapped: root.albumOpen = !root.albumOpen }
+          Row {
+            id: albumHeaderRow
+            anchors.verticalCenter: parent.verticalCenter
+            x: Style.space(6)
+            width: parent.width - Style.space(12)
+            spacing: Style.space(6)
+            // Chevron: points right when closed, down when open.
+            Text {
+              id: chevron
+              textFormat: Text.PlainText
+              text: "▸"
+              rotation: root.albumOpen ? 90 : 0
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              Behavior on rotation { NumberAnimation { duration: Style.duration(120) } }
+            }
+            Text {
+              width: parent.width / 2 - chevron.width - parent.spacing
+              textFormat: Text.PlainText
+              text: strings.t("care.moments")
+              color: Qt.alpha(Commons.Color.popups.text, 0.85)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+            }
+            Text {
+              width: parent.width / 2
+              horizontalAlignment: Text.AlignRight
+              textFormat: Text.PlainText
+              text: album.foundText
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              font.bold: true
+            }
           }
         }
         Grid {
           id: albumGrid
+          visible: root.albumOpen
           width: parent.width
           columns: 6
           spacing: Style.space(3)
@@ -1119,6 +1159,7 @@ BarWidget {
           }
         }
         Text {
+          visible: root.albumOpen
           width: parent.width
           wrapMode: Text.WordWrap
           textFormat: Text.PlainText
