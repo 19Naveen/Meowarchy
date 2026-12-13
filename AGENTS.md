@@ -11,6 +11,7 @@ node --test --test-name-pattern='laser' tests/*.test.mjs  # one case
 bash tests/widget-smoke.sh                                # QML smoke test on Wayland, with temporary care state
 bash tests/meowarchy-event.sh                            # screenshot/privacy helper with mocked desktop commands
 bash tests/config-skill.sh                               # skill helper: scan, merge and set with fake apps
+bash tests/meowarchy-update.sh                            # opt-in auto-update helper with mocked systemctl/updater
 omarchy plugin validate .                                 # silent on success
 ```
 
@@ -52,6 +53,7 @@ Bowl side is not just a position: `bowlLeft` drives `laneX`, the cat/rat/laser x
 ## Constraints
 
 - Qt 6.12 / marketplace: never write bare `Color.*`; use `Commons.Color.*`. Import `qs.Commons` for `Style`.
+- Auto-update is opt-in and lives outside the widget: `tools/meowarchy-update.sh on` writes a daily systemd user timer that runs Omarchy's `omarchy-plugin-update` (fetch, fast-forward, validate, roll back). It skips a symlinked dev checkout. Never add update checks or any network call to QML.
 - No network, telemetry, sudo, or reading window titles. Use only the focused window class/app ID, MPRIS playback, and UPower. From MPRIS metadata read only the `xesam:url` host (`Pet.videoSite`); never titles, paths, or queries.
 - Food-only care is intentional. State schema is v4 (v4 added `moments`); add a migration in `Care.js` and bump `version` for any shape change. A newer save is rejected by older releases, so mention schema bumps in release notes.
 - The moment album is recorded by `PetWidget.trackMoments()` from the drawn pose and frame, once per occurrence (`notedMoments` resets when the action changes). A new moment needs, together: a key in `Care.MOMENT_KEYS`, a tile in the pet card's album model, and `moment.<key>` in `i18n/en.json`.
