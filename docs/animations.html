@@ -752,9 +752,14 @@ var REACTION_FRAMES = {
   ],
   laserCatch: [[CROUCH_FRAME, CROUCH_OPEN], [CROUCH_FRAME, "M 17.8 10.9 L 17.8 11.6 M 20.6 10.9 L 20.6 11.6"]],
   laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
+  // One drawing per 120 ms tick: startled (4), a fast shake left/right (8), then clean and pleased.
   themeShake: [
     [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
     [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
     [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
     [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
     [EAT_FRAMES[0], "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"]
@@ -857,8 +862,8 @@ function badgeLayers(pose, index, flip) {
   }
   if (pose === "themeShake") {
     var t = Math.floor(index)
-    if (t < 2) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
-    if (t < 7) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.6)]
+    if (t < 4) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
+    if (t < 12) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2 + (t % 2 ? 0.35 : -0.35), 11.0, 1, false, "", C.steel, 0.6)]
     return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
   }
   if (pose === "careEat") {
@@ -899,16 +904,16 @@ function badge(pose, index, mirrored) {
   return out
 }
 
-// Theme switch: the new theme's paint lands on her (full colour while she startles),
-// then she shakes it off over five frames. 0 = her own coat, 1 = all paint.
+// Theme switch: the new theme's paint lands on her (full colour while she startles, ticks 0–3),
+// then she shakes it off over eight ticks (4–11). 0 = her own coat, 1 = all paint.
 function splashAmount(pose, index) {
   if (pose !== "themeShake") return 0
   var i = Math.floor(index)
-  return i < 2 ? 1 : i < 7 ? (7 - i) / 6 : 0
+  return i < 4 ? 1 : i < 12 ? (12 - i) / 9 : 0
 }
-// Paint drops flung outward, further each shake frame.
+// Paint drops flung outward, further each shake tick.
 function paintDrops(index) {
-  var d = (Math.floor(index) - 1) * 1.1
+  var d = (Math.floor(index) - 3) * 0.55
   var spots = [[3.6 - d, 9.4, 0.75], [17.6 + d, 9.0, 0.75], [6.0 - d * 0.6, 4.6 - d * 0.5, 0.6],
     [16.2 + d * 0.6, 4.0 - d * 0.5, 0.6], [4.8 - d * 0.8, 14.6 + d * 0.2, 0.55], [18.4 + d * 0.8, 14.2 + d * 0.2, 0.55]]
   return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
@@ -1543,7 +1548,7 @@ const M = (function model(Frames, Pet) {
       : action === "play" ? Pet.playStage(t)
       : action === "playPet" ? Pet.playPetStage(t) : action
     const index = ["walk", "returnWalk", "careTripFood", "careLeave", "careReturn"].includes(action) ? Pet.walkFrame(t)
-      : action === "ratChase" || action === "zoomies" || action === "scamper" ? t
+      : action === "ratChase" || action === "zoomies" || action === "scamper" || action === "themeShake" ? t
       : action === "rest" ? 0
       : action === "music" ? Math.floor(t / 7) % 12
       : Math.floor(t / (action === "sleep" ? 20 : action === "boxSit" ? 18 : action === "coding" || action === "writing" ? 4

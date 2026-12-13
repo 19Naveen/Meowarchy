@@ -478,9 +478,13 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
   assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
   // Theme switch: she is painted in the new accent, then shakes it off with drops flying.
-  assert.deepEqual([0, 1, 2, 4, 6, 7, 11].map(i => frames.splashAmount("themeShake", i)), [1, 1, 5 / 6, 3 / 6, 1 / 6, 0, 0])
+  assert.deepEqual([0, 3, 4, 8, 11, 12, 23].map(i => frames.splashAmount("themeShake", i)), [1, 1, 8 / 9, 4 / 9, 1 / 9, 0, 0])
+  // The shake swings left/right on every 120 ms tick, eight times.
+  const shakeBodies = [4, 5, 6, 7, 8, 9, 10, 11].map(i => frames.body("themeShake", i))
+  assert.ok(shakeBodies.every((b, k) => k === 0 || b !== shakeBodies[k - 1]), "each shake tick swaps sides")
   assert.equal(frames.splashAmount("rest", 0), 0)
-  assert.equal(frames.badge("themeShake", 3, false)[0][1], "splash", "paint drops use the splash colour")
+  assert.equal(frames.badge("themeShake", 6, false)[0][1], "splash", "paint drops use the splash colour")
+  assert.equal(frames.badge("themeShake", 2, false)[0][2], "#f4d35e", "the startle shows a yellow !")
   assert.ok(frames.paintDrops(5).length > 0 && !/NaN/.test(frames.paintDrops(5)))
   // Short stories: each pose plays a beginning, middle and end.
   // Bowl meal: sniff, eat with kibble flying, lick, content heart.

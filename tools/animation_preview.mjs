@@ -146,7 +146,7 @@ function model(Frames, Pet) {
       : action === "play" ? Pet.playStage(t)
       : action === "playPet" ? Pet.playPetStage(t) : action
     const index = ["walk", "returnWalk", "careTripFood", "careLeave", "careReturn"].includes(action) ? Pet.walkFrame(t)
-      : action === "ratChase" || action === "zoomies" || action === "scamper" ? t
+      : action === "ratChase" || action === "zoomies" || action === "scamper" || action === "themeShake" ? t
       : action === "rest" ? 0
       : action === "music" ? Math.floor(t / 7) % 12
       : Math.floor(t / (action === "sleep" ? 20 : action === "boxSit" ? 18 : action === "coding" || action === "writing" ? 4

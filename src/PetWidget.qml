@@ -1227,6 +1227,7 @@ BarWidget {
         : root.laserPose === "laserCatch" ? (root.laserSurprised ? 1 : 0) : Math.floor(root.laserTick / 2))
       : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
       : root.displayPose === "scamper" ? root.gaitTick
+      : root.displayPose === "themeShake" ? root.actionTick
       : root.returningToBox || root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)
       : root.action === "panic" || root.action === "ratChase" || root.action === "zoomies" ? root.gaitTick
