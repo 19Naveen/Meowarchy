@@ -32,12 +32,12 @@
   header { padding-top: 44px; padding-bottom: 22px; }
   h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
   .sub { color: var(--muted); margin: 0; max-width: 52em; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; padding-bottom: 44px; }
-  #stage { position: sticky; top: 78px; padding: 18px;
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; padding-bottom: 44px; }
+  #stage { position: sticky; top: 78px; height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: center; padding: 22px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
     box-shadow: 0 30px 70px rgba(0,0,0,.4); }
   #stage > div + div { margin-top: 14px; }
-  #big, #old { display: block; width: 100%; max-width: 320px; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
+  #big, #old { display: block; width: 100%; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
   .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .versions figure { margin: 0; }
   .versions figcaption, .tag { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -64,7 +64,7 @@
   .name { font: 650 14px ui-monospace, "JetBrains Mono", monospace; }
   .note { font-size: 13px; color: var(--text); opacity: 0.85; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 44px; color: var(--muted); font-size: 13px; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; height: auto; } }
 </style>
 </head>
 <body>
