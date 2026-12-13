@@ -264,10 +264,17 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
     border: 1px solid rgba(255,255,255,.05); border-radius: 9px; aspect-ratio: 24/18; display: flex; align-items: center; justify-content: center; }
   .tile svg { width: 86%; } .tile.dim svg { opacity: .2; }
 
-  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; }
-  @media (max-width: 760px) { .when { grid-template-columns: 1fr; } }
-  .when div { display: flex; gap: 12px; align-items: baseline; padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .when b { font-weight: 650; min-width: 46%; color: var(--text); } .when span { color: #b7b8b1; }
+  .when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .when { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .when { grid-template-columns: 1fr; } }
+  .when-card { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 16px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+    transition: transform .18s, border-color .18s, box-shadow .18s; }
+  .when-card:hover { transform: translateY(-3px); border-color: rgba(232,163,76,.38); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .when-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; font-size: 18px;
+    background: rgba(232,163,76,.12); border: 1px solid rgba(232,163,76,.28); }
+  .when-card b { display: block; font-weight: 650; font-size: 15.5px; line-height: 1.35; margin: 2px 0 4px; color: var(--text); }
+  .when-card span { color: #b7b8b1; font-size: 14.5px; line-height: 1.5; }
 
   .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   @media (max-width: 860px) { .privacy { grid-template-columns: 1fr; } }
@@ -399,15 +406,15 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
     <h2>What she does, and when</h2>
     <p class="sub">She reacts to app IDs, playback and battery. Never to what's in your windows.</p>
     <div class="when">
-      <div><b>You're coding, writing, reading</b><span>laptop, clipboard, glasses and a book</span></div>
-      <div><b>Music or video plays</b><span>headphones, or popcorn for a focused video</span></div>
-      <div><b>You hover the bar</b><span>red laser chase, catch and skid</span></div>
-      <div><b>You switch theme or workspace</b><span>paint splash, or a quick dash and glance</span></div>
-      <div><b>Weather or seasons change</b><span>raindrops, wind leaves, snow naps and spring butterflies</span></div>
-      <div><b>The battery runs low</b><span>chases a rat; relaxes when you plug in</span></div>
-      <div><b>You come back after a break</b><span>a slow blink, or a stretch and a greeting</span></div>
-      <div><b>It's meal time</b><span>walks to her bowl, eats, washes her paws</span></div>
-      <div><b>It's night (22:00–06:00)</b><span>curls up and dreams</span></div>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">💻</span><div><b>You're coding, writing, reading</b><span>laptop, clipboard, glasses and a book</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🎧</span><div><b>Music or video plays</b><span>headphones, or popcorn for a focused video</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🔴</span><div><b>You hover the bar</b><span>red laser chase, catch and skid</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🎨</span><div><b>You switch theme or workspace</b><span>paint splash, or a quick dash and glance</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🌦️</span><div><b>Weather or seasons change</b><span>raindrops, wind leaves, snow naps and spring butterflies</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🔋</span><div><b>The battery runs low</b><span>chases a rat; relaxes when you plug in</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">👋</span><div><b>You come back after a break</b><span>a slow blink, or a stretch and a greeting</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">🍽️</span><div><b>It's meal time</b><span>walks to her bowl, eats, washes her paws</span></div></article>
+      <article class="when-card"><span class="when-icon" aria-hidden="true">😴</span><div><b>It's night (22:00–06:00)</b><span>curls up and dreams</span></div></article>
     </div>
   </section>
 
