@@ -166,25 +166,31 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   nav.site ul a[aria-current] { color: var(--text); background: rgba(255,255,255,.09); }
   @media (max-width: 760px) { nav.site ul li.opt { display: none; } .desk-right { display: none; } }
 
-  .hero { padding: 84px 0 52px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 52px; align-items: center; }
-  @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 44px; } }
+  .hero { position: relative; padding: 92px 0 26px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .hero::before { content: ""; position: absolute; inset: -30px -24px auto; height: 600px; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: 54px 54px;
+    -webkit-mask-image: radial-gradient(72% 92% at 50% 0%, #000 25%, transparent 78%); mask-image: radial-gradient(72% 92% at 50% 0%, #000 25%, transparent 78%); }
+  .hero > * { position: relative; }
+  .hero-copy { display: flex; flex-direction: column; align-items: center; }
+  .demo { width: 100%; max-width: 1020px; margin-top: 56px; text-align: left; }
   .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--brand-2);
     border: 1px solid rgba(232,163,76,.35); background: rgba(232,163,76,.09); border-radius: 999px; padding: 5px 13px; }
   .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(123,216,143,.18); animation: pulse 2.4s infinite; }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
   .eyebrow { color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; }
-  h1 { overflow-wrap: break-word; font-size: clamp(38px, 5.4vw, 60px); font-weight: 750; line-height: 1.05; margin: 18px 0 18px; letter-spacing: -.025em; }
+  h1 { overflow-wrap: break-word; font-size: clamp(44px, 7vw, 78px); font-weight: 750; line-height: 1.05; margin: 18px 0 18px; letter-spacing: -.025em; }
   h1 .grad { background: linear-gradient(92deg, var(--brand), #f7d08a 60%, var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lede { font-size: 18.5px; color: #c9cac3; margin: 0 0 26px; max-width: 34em; }
-  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .lede { font-size: 20px; color: #c9cac3; margin: 0 auto 28px; max-width: 38em; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px; font-weight: 600; text-decoration: none;
     font-size: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.045); transition: transform .15s, border-color .15s, filter .15s; }
   .btn.primary { background: linear-gradient(135deg, #f0ad55, #dd9435); color: #221503; border-color: transparent; box-shadow: 0 10px 26px rgba(232,163,76,.28); }
   .btn:hover { filter: brightness(1.08); transform: translateY(-1px); border-color: rgba(255,255,255,.22); }
   .btn.primary:hover { border-color: transparent; }
-  .trust { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; margin: 20px 0 0; padding: 0; font-size: 13.5px; color: var(--muted); }
+  .trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; list-style: none; margin: 20px 0 0; padding: 0; font-size: 13.5px; color: var(--muted); }
   .trust li::before { content: "✓"; color: var(--green); font-weight: 700; margin-right: 7px; }
-  .cmd { min-width: 0; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  .cmd { width: min(720px, 100%); min-width: 0; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
     background: #070809; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 30px rgba(0,0,0,.3); }
   .cmd code { flex: 1; min-width: 0; padding: 12px 15px; font: 13.5px ui-monospace, "JetBrains Mono", monospace; overflow-x: auto; white-space: nowrap; }
   .cmd code::before { content: "$  "; color: var(--brand); }
@@ -198,19 +204,29 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   .desk-head .dots { display: flex; gap: 6px; } .desk-head .dots i { width: 9px; height: 9px; border-radius: 50%; background: #34363c; }
   .desk-head .dots i:first-child { background: #e8a34c; }
   .desk-body { padding: 24px 22px 20px; background: radial-gradient(120% 160% at 82% 0%, #2a2238 0%, #151620 48%, #0f1013 100%); }
-  .mockbar { height: 64px; background: var(--bar); border-radius: 12px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
+  .mockbar { height: 72px; background: var(--bar); border-radius: 12px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
     font: 13px ui-monospace, monospace; color: var(--coat); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 14px 34px rgba(0,0,0,.4); }
-  .ws { display: flex; gap: 6px; } .ws i { width: 9px; height: 9px; border-radius: 50%; background: #3a3d44; } .ws i.on { background: var(--coat); }
+  .ws { display: flex; gap: 5px; } .ws i { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 8px; font-style: normal;
+    font-size: 11.5px; font-weight: 600; color: var(--coat); opacity: .55; background: rgba(255,255,255,.05); }
+  .ws i.on { opacity: 1; background: var(--coat); color: var(--bar); }
+  .mock-ico { opacity: .65; font-size: 15px; }
   .lane { position: relative; flex: 1; height: 100%; }
-  .lane .cat { position: absolute; left: 0; top: 10px; height: 44px; width: ${(44 * 24 / 18).toFixed(1)}px; transform-origin: center; transition: transform .07s linear; }
-  #laser-dot { position: absolute; left: 0; top: 38px; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px 2px rgba(255,59,59,.7); transition: transform .07s linear; }
-  .bowl { width: 36px; flex: none; }
+  .lane .cat { position: absolute; left: 0; top: 13px; height: 44px; width: ${(44 * 24 / 18).toFixed(1)}px; transform-origin: center; transition: transform .07s linear; }
+  #laser-dot { position: absolute; left: 0; top: 44px; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px 2px rgba(255,59,59,.7); transition: transform .07s linear; }
+  .bowl { width: 42px; flex: none; }
   .clock { opacity: .85; }
   .hero-cap { margin: 16px 2px 0; padding-left: 12px; border-left: 3px solid var(--brand); color: #d8d9d2; font-size: 14.5px; min-height: 24px; }
   .coats { display: flex; gap: 9px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
   .coats button { width: 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px rgba(10,11,13,.9), 0 0 0 3px rgba(255,255,255,.14); transition: transform .12s, box-shadow .12s; }
   .coats button:hover { transform: scale(1.12); }
   .coats button[aria-pressed=true] { box-shadow: 0 0 0 2px rgba(10,11,13,.9), 0 0 0 4px var(--brand); }
+
+  .marquee { overflow: hidden; margin: 26px 0 6px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .mtrack { display: flex; gap: 10px; width: max-content; animation: mq 34s linear infinite; }
+  .mtrack span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; white-space: nowrap;
+    border: 1px solid var(--line); background: rgba(255,255,255,.035); color: #c9cac3; font-size: 13.5px; }
+  @keyframes mq { to { transform: translateX(-50%); } }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 8px; }
   @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
@@ -304,7 +320,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
 <main>
 <div class="wrap">
   <header class="hero">
-    <div>
+    <div class="hero-copy">
       <div class="badge"><span class="dot" aria-hidden="true"></span>Free &amp; open source · MIT · for Omarchy 4.6+</div>
       <h1>A tiny cat who <span class="grad">lives in your bar.</span></h1>
       <p class="lede">Kitty naps, chases your laser pointer, eats from her food bowl and keeps you company while you code, read, or watch. She never reads your windows or keystrokes.</p>
@@ -318,18 +334,19 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
         <li>No telemetry, ever</li><li>Offline by default</li><li>No extra packages</li>
       </ul>
     </div>
-    <div>
+    <div class="demo">
       <div class="desk">
         <div class="desk-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Omarchy bar · live demo</span><span class="desk-right" style="margin-left:auto">watch her day ↻</span></div>
         <div class="desk-body">
         <div class="mockbar" role="img" aria-label="Kitty in an Omarchy bar, playing through her day">
-          <div class="ws" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+          <div class="ws" aria-hidden="true"><i class="on">1</i><i>2</i><i>3</i><i>4</i><i>5</i></div>
           <div class="lane" id="lane">
             <span id="laser-dot" style="display:none"></span>
             <svg class="cat" id="hero-cat" viewBox="0 0 24 18" aria-hidden="true"><g></g></svg>
             <svg id="hero-rat" style="display:none" aria-hidden="true"></svg>
           </div>
-          <svg class="bowl" viewBox="0 0 26 14" aria-hidden="true"><circle cx="9" cy="5.6" r="1.6" fill="#c8925a"/><circle cx="13" cy="5" r="1.6" fill="#d9a066"/><circle cx="17" cy="5.6" r="1.6" fill="#c8925a"/><path d="M 2 6.5 H 24 Q 23 13 13 13 Q 3 13 2 6.5 Z" fill="#b8895a"/></svg>
+          <span class="mock-ico" aria-hidden="true">♪</span>
+          <svg class="bowl" viewBox="0 0 24 18" aria-hidden="true"><g transform="translate(4 3)"><ellipse cx="8" cy="4.2" rx="6.4" ry="1.65" fill="#2c3a49" stroke="#9ab3cf" stroke-width="0.65"/><path d="M 2.5 4.4 Q 8 2.0 13.5 4.4 Q 8 5.5 2.5 4.4 Z" fill="#d99247" stroke="#a86424" stroke-width="0.4"/><circle cx="5.2" cy="4.0" r="0.6" fill="#b56b26"/><circle cx="7.0" cy="3.6" r="0.55" fill="#f2c185"/><circle cx="8.2" cy="2.8" r="0.55" fill="#f2c185"/><circle cx="10.3" cy="3.7" r="0.55" fill="#b56b26"/><path d="M 1.4 4.2 Q 8 5.75 14.6 4.2 C 14.8 7.5 13.4 10.2 11.4 10.7 Q 8 11.4 4.6 10.7 C 2.6 10.2 1.2 7.5 1.4 4.2 Z" fill="#6e88a6" stroke="${theme.background}" stroke-width="0.65" stroke-linejoin="round"/><path d="M 1.9 4.45 Q 8 5.85 14.1 4.45 M 2.9 6.2 Q 3.1 8.3 4.3 9.4" fill="none" stroke="#9ab3cf" stroke-width="0.6" stroke-linecap="round"/><path d="M 8 9.3 C 7 8.6 6.4 7.8 7.05 7.25 C 7.45 6.92 8 7.3 8 7.65 C 8 7.3 8.55 6.92 8.95 7.25 C 9.6 7.8 9 8.6 8 9.3 Z" fill="#b0c7e0"/></g></svg>
           <span class="clock" aria-hidden="true">12:00</span>
         </div>
         <p class="hero-cap" id="hero-cap" aria-live="polite"></p>
@@ -344,6 +361,8 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
       </div>
     </div>
   </header>
+
+  <div class="marquee" aria-hidden="true"><div class="mtrack"><span>💻 codes with you</span><span>🔴 laser chases</span><span>🌧️ weather moods</span><span>🐟 treats, bite by bite</span><span>😴 dreams of fish</span><span>🎨 theme splashes</span><span>🦋 butterfly moments</span><span>📸 a 40-moment album</span><span>🎧 headphones on</span><span>🐀 rat patrol</span><span>💻 codes with you</span><span>🔴 laser chases</span><span>🌧️ weather moods</span><span>🐟 treats, bite by bite</span><span>😴 dreams of fish</span><span>🎨 theme splashes</span><span>🦋 butterfly moments</span><span>📸 a 40-moment album</span><span>🎧 headphones on</span><span>🐀 rat patrol</span></div></div>
 
   <div class="stats">
     <div class="stat"><b id="stat-clips">50+</b><span>animations, all readable at bar size</span></div>
