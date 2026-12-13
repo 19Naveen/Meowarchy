@@ -33,11 +33,18 @@
   h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
   .sub { color: var(--muted); margin: 0; max-width: 52em; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; padding-bottom: 44px; }
-  #stage { position: sticky; top: 78px; height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: center; padding: 22px;
+  #stage { position: sticky; top: 78px; height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: flex-start; padding: 26px 22px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
     box-shadow: 0 30px 70px rgba(0,0,0,.4); }
   #stage > div + div { margin-top: 14px; }
-  #big, #old { display: block; width: 100%; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
+  .panel-size { margin-top: 20px; }
+  .panel-size > span { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
+  .actual-box { position: relative; width: 138px; height: 36px; background: var(--bar); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; overflow: hidden; }
+  .actual-box svg.cat, .actual-box svg.rat { position: absolute; top: 10px; left: 0; height: 16px; transform-origin: center; }
+  .actual-box svg.cat { width: 21.33px; }
+  .actual-box svg.rat { width: 14.40px; }
+  .actual-box svg.actual-bowl { position: absolute; right: 3px; bottom: 4px; width: 24px; height: 18px; }
+  #big, #old { display: block; width: 100%; max-width: 300px; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
   .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .versions figure { margin: 0; }
   .versions figcaption, .tag { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -89,6 +96,14 @@
       <p id="section"></p>
       <h2 id="title"></h2>
       <p id="note"></p>
+      <div class="panel-size">
+        <span>Actual size in your bar · 138 × 36</span>
+        <div class="actual-box lane" aria-hidden="true">
+          <svg class="cat" viewBox="0 0 24 18"><g></g></svg>
+          <svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg>
+          <svg class="actual-bowl" viewBox="0 0 24 18"><g transform="translate(4 3)"><ellipse cx="8" cy="4.2" rx="6.4" ry="1.65" fill="#2c3a49" stroke="#9ab3cf" stroke-width="0.65"/><path d="M 2.5 4.4 Q 8 2.0 13.5 4.4 Q 8 5.5 2.5 4.4 Z" fill="#d99247" stroke="#a86424" stroke-width="0.4"/><circle cx="5.2" cy="4.0" r="0.6" fill="#b56b26"/><circle cx="7.0" cy="3.6" r="0.55" fill="#f2c185"/><circle cx="8.2" cy="2.8" r="0.55" fill="#f2c185"/><circle cx="10.3" cy="3.7" r="0.55" fill="#b56b26"/><path d="M 1.4 4.2 Q 8 5.75 14.6 4.2 C 14.8 7.5 13.4 10.2 11.4 10.7 Q 8 11.4 4.6 10.7 C 2.6 10.2 1.2 7.5 1.4 4.2 Z" fill="#6e88a6" stroke="#101315" stroke-width="0.65" stroke-linejoin="round"/><path d="M 8 9.3 C 7 8.6 6.4 7.8 7.05 7.25 C 7.45 6.92 8 7.3 8 7.65 C 8 7.3 8.55 6.92 8.95 7.25 C 9.6 7.8 9 8.6 8 9.3 Z" fill="#b0c7e0"/></g></svg>
+        </div>
+      </div>
     </div>
   </aside>
   </div>
