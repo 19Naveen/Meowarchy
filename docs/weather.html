@@ -45,11 +45,12 @@
   .side-tip b { color: var(--text); font-weight: 650; }
   .preview-big { background: var(--bar); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
   .preview-big svg { display: block; width: 100%; height: auto; }
-  .strip { margin-top: 12px; color: var(--muted); font-size: 13px; }
-  .actual-box { margin-top: 4px; width: 138px; height: 36px; background: var(--bar); border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
+  .panel-size { margin-top: 18px; }
+  .panel-size > span { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
+  .actual-box { width: 138px; height: 36px; background: var(--bar); border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
   .actual-box svg { display: block; width: 138px; height: 36px; }
-  #title { margin: 0 0 2px; font-size: 26px; font-weight: 750; letter-spacing: -.01em; }
-  #trigger { margin: 0 0 6px; color: var(--brand-2); font-size: 14px; }
+  #title { margin: 0 0 6px; font-size: 24px; font-weight: 750; letter-spacing: -.01em; }
+  #trigger { margin: 0 0 4px; color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; }
   #note { margin: 0 0 6px; color: #d8d9d2; }
   #behavior { margin: 0 0 8px; color: var(--text); opacity: 0.92; font-size: 14px; }
   code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; }
@@ -94,18 +95,19 @@
   <aside id="stage" aria-label="Selected weather theme">
     <div>
       <div class="preview-big"><svg id="bigSvg" viewBox="0 0 138 36" role="img" aria-label="Zoomed weather preview"></svg></div>
-      <div class="strip">In the bar, actual size (138 × 36)
-        <div class="actual-box"><svg id="actualSvg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>
-      </div>
     </div>
     <div>
-      <h2 id="title"></h2>
       <p id="trigger"></p>
+      <h2 id="title"></h2>
       <p id="note"></p>
       <p id="behavior"></p>
       <div id="stageChips" class="stage-chips" aria-label="Behaviors for this weather (★ = immediate transition reaction)"></div>
+      <div class="panel-size">
+        <span>Actual size in your bar · 138 × 36</span>
+        <div class="actual-box"><svg id="actualSvg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>
+      </div>
     </div>
-    <div class="side-tip"><b>Now playing</b> in the sidebar while you browse. The 138 × 36 strip is her true size in your bar.</div>
+    <div class="side-tip"><b>Now playing</b> in the sidebar while you browse. The 138 × 36 panel underneath her is her true size in your bar.</div>
   </aside>
   </div>
 </main>
