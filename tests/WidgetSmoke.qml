@@ -21,10 +21,12 @@ ShellRoot {
     if (!condition) throw new Error(message)
   }
 
-  // Every step runs at noon so the wall clock (evening dinner, night sleep) can't change the result.
+  // Every step runs at the most recent noon so the wall clock (evening dinner, night sleep, or a
+  // post-midnight clock running behind today's 12:00) can't change the result.
   function noon() {
     var day = new Date()
     day.setHours(12, 0, 0, 0)
+    if (day.getTime() > Date.now()) day.setDate(day.getDate() - 1)
     return day
   }
 

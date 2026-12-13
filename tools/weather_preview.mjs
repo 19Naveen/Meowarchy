@@ -7,6 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { model } from "./cat_model.mjs"
+import { REPO, THEMES as PAGE_THEMES, barHtml, baseCss, footerHtml, headHtml, siteClient } from "./site_shell.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
@@ -195,7 +197,7 @@ for (const entry of THEMES) {
   }
 }
 
-function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
+function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme, Site) {
   const $ = s => document.querySelector(s)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
   const state = {
@@ -453,15 +455,18 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
       if (t === "summer") {
         const glow = (0.25 + 0.08 * Math.sin(sim.elapsed * 1.8)).toFixed(2)
         const sunX = (Weather.skyLayout(false).moonU * W).toFixed(1)
-        back += `<circle cx="${sunX}" cy="7" r="5.5" fill="#f6c453" opacity="${glow}"/><circle cx="${sunX}" cy="7" r="3" fill="#fde68a" opacity="0.78"/>`
+        const sunFill = defaultTheme.light ? "#d97706" : "#f6c453"
+        const sunCore = defaultTheme.light ? "#f59e0b" : "#fde68a"
+        back += `<circle cx="${sunX}" cy="7" r="5.5" fill="${sunFill}" opacity="${glow}"/><circle cx="${sunX}" cy="7" r="3" fill="${sunCore}" opacity="0.82"/>`
       } else if (t === "starry") {
         const sky = Weather.skyLayout(false), stars = sky.stars
-        back += `<path transform="translate(${(sky.moonU * W - 12).toFixed(1)} 0)" d="M 11.6 2.0 A 3.6 3.6 0 1 0 14.2 7.8 A 2.9 2.9 0 1 1 11.6 2.0 Z" fill="#fde68a" opacity="0.78"/>`
+        const starGold = defaultTheme.light ? "#d97706" : "#fde68a"
+        back += `<path transform="translate(${(sky.moonU * W - 12).toFixed(1)} 0)" d="M 11.6 2.0 A 3.6 3.6 0 1 0 14.2 7.8 A 2.9 2.9 0 1 1 11.6 2.0 Z" fill="${starGold}" opacity="0.85"/>`
         for (let k = 0; k < 5; k++) {
           const sx = (stars[k].u * W).toFixed(1)
           const sy = (stars[k].v * H).toFixed(1)
           const op = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(sim.elapsed * 2.2 + k * 1.35))).toFixed(2)
-          back += `<circle cx="${sx}" cy="${sy}" r="${k % 2 === 0 ? 1 : 0.75}" fill="${k % 2 === 0 ? "#fde68a" : fg}" opacity="${op}"/>`
+          back += `<circle cx="${sx}" cy="${sy}" r="${k % 2 === 0 ? 1 : 0.75}" fill="${k % 2 === 0 ? starGold : fg}" opacity="${op}"/>`
         }
       }
 
@@ -497,22 +502,24 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
         if (t === "rain" || t === "storm") {
           const h = t === "storm" ? 7 : 5.5
           const ang = (t === "storm" ? 22 : 13) * -dir
-          const col = t === "storm" ? "#9cc2ff" : "#7dcfff"
+          const col = defaultTheme.light ? (t === "storm" ? "#2563eb" : "#0284c7") : (t === "storm" ? "#9cc2ff" : "#7dcfff")
           front += `<rect x="${(px - 0.65).toFixed(1)}" y="${(py - h / 2).toFixed(1)}" width="1.3" height="${h}" rx="0.65" fill="${col}" opacity="${op}" transform="rotate(${ang} ${px.toFixed(1)} ${py.toFixed(1)})"/>`
         } else if (t === "windy" || t === "autumn") {
-          const col = ["#e07a5f", "#e9a15b", "#d9a441", "#c95d47"][i % 4]
+          const col = ["#e07a5f", "#d9822b", "#c97a16", "#b8432f"][i % 4]
           front += `<path d="M 0.5 2.3 Q 3.3 0.1 6.0 2.2 Q 3.3 4.3 0.5 2.3 Z" fill="${col}" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-3.2 -2.2)"/>`
         } else if (t === "snow") {
+          const dotCol = defaultTheme.light ? "#3b82f6" : "#eef7ff"
+          const flakeCol = defaultTheme.light ? "#2563eb" : "#e0f2fe"
           if (i % 2 === 0) {
-            front += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.15" fill="#eef7ff" opacity="${op}"/>`
+            front += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.15" fill="${dotCol}" opacity="${op}"/>`
           } else {
-            front += `<path d="M 2.5 0.4 L 2.5 4.6 M 0.7 1.45 L 4.3 3.55 M 4.3 1.45 L 0.7 3.55" stroke="#e0f2fe" stroke-width="0.7" stroke-linecap="round" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-2.5 -2.5)"/>`
+            front += `<path d="M 2.5 0.4 L 2.5 4.6 M 0.7 1.45 L 4.3 3.55 M 4.3 1.45 L 0.7 3.55" stroke="${flakeCol}" stroke-width="0.7" stroke-linecap="round" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-2.5 -2.5)"/>`
           }
         } else if (t === "spring") {
-          const col = ["#f4a6b8", "#fbcfe8", "#f9c0d0"][i % 3]
+          const col = defaultTheme.light ? ["#e11d48", "#db2777", "#f43f5e"][i % 3] : ["#f4a6b8", "#fbcfe8", "#f9c0d0"][i % 3]
           front += `<path d="M 0.5 1.8 Q 2.5 0.1 4.5 1.7 Q 2.5 3.4 0.5 1.8 Z" fill="${col}" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-2.5 -1.8)"/>`
         } else if (t === "summer" || t === "starry") {
-          const col = i % 2 === 0 ? "#fde68a" : "#f6c453"
+          const col = defaultTheme.light ? (i % 2 === 0 ? "#d97706" : "#b45309") : (i % 2 === 0 ? "#fde68a" : "#f6c453")
           front += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.2" fill="${col}" opacity="${op}"/>`
         } else if (t === "fog") {
           front += `<rect x="${(px - 9).toFixed(1)}" y="${(py - 2).toFixed(1)}" width="18" height="4" rx="2" fill="${fg}" opacity="${op}"/>`
@@ -523,7 +530,7 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
         for (const sp of sim.splashes) {
           if (sp.life <= 0) continue
           const w = 2 + (1 - sp.life) * 5
-          front += `<rect x="${(sp.u * W - w / 2).toFixed(1)}" y="${H - 2.5}" width="${w.toFixed(1)}" height="1.3" rx="0.65" fill="${t === "storm" ? "#a5c4ff" : "#8be0ff"}" opacity="${(sp.life * 0.55).toFixed(2)}"/>`
+          front += `<rect x="${(sp.u * W - w / 2).toFixed(1)}" y="${H - 2.5}" width="${w.toFixed(1)}" height="1.3" rx="0.65" fill="${defaultTheme.light ? "#0284c7" : (t === "storm" ? "#a5c4ff" : "#8be0ff")}" opacity="${(sp.life * 0.55).toFixed(2)}"/>`
         }
       }
     }
@@ -535,13 +542,15 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
   }
 
   const grid = $("#grid")
+  const anchorFor = { rain: "w-storms", snow: "w-seasons", fog: "w-sky" }
   const sims = themes.map((entry, idx) => {
     const sim = createSim(entry)
     const chips = sim.routine.map((p, rIdx) =>
-      `<span class="chip${rIdx === 0 ? " react" : ""}" data-pose="${p}" data-r="${rIdx}">${p}</span>`
+      `<span class="chip${rIdx === 0 && entry.id !== "none" ? " react" : ""}" data-pose="${p}" data-r="${rIdx}">${p}</span>`
     ).join("")
+    const aid = anchorFor[entry.id] ? ` id="${anchorFor[entry.id]}"` : ""
     grid.insertAdjacentHTML("beforeend",
-      `<div class="card" role="button" tabindex="0" data-i="${idx}" aria-pressed="${idx === 0}">` +
+      `<div class="card"${aid} role="button" tabindex="0" data-i="${idx}" aria-pressed="${idx === 0}">` +
       `<div class="card-head"><span class="name">${entry.title}</span><span class="now-pose"></span></div>` +
       `<div class="bar-wrap"><svg class="bar-svg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>` +
       `<div class="trigger">${entry.trigger}</div>` +
@@ -569,7 +578,7 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     const box = $("#stageChips")
     const activePose = currentPoseFor(item.sim)
     box.innerHTML = item.sim.routine.map((p, rIdx) =>
-      `<button type="button" class="chip-btn${p === activePose ? " active" : ""}" data-r="${rIdx}" data-pose="${p}">${rIdx === 0 && item.sim.entry.id !== "none" ? "★ " : ""}${POSE_LABELS[p] || p}</button>`
+      `<button type="button" class="chip-btn${p === activePose ? " active" : ""}${rIdx === 0 && item.sim.entry.id !== "none" ? " react" : ""}" data-r="${rIdx}" data-pose="${p}">${POSE_LABELS[p] || p}</button>`
     ).join("")
     for (const btn of box.querySelectorAll(".chip-btn")) {
       btn.addEventListener("click", () => {
@@ -604,10 +613,34 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     $("#trigger").textContent = entry.trigger
     $("#note").textContent = entry.note
     $("#behavior").textContent = "Kitty: " + entry.behavior
+    const pinBtn = $("#copySeasonBtn")
+    if (pinBtn) pinBtn.dataset.season = entry.id === "none" ? "off" : entry.id
     sims.forEach((s, i) => s.el.setAttribute("aria-pressed", String(i === state.current)))
+    if (history.replaceState) history.replaceState(null, "", "#" + entry.id)
     renderStageChips(item)
     updatePoseLabels()
   }
+
+  const playBtn = $("#playBtn"), windBtn = $("#windBtn"), copySeasonBtn = $("#copySeasonBtn")
+  function syncControls() {
+    if (playBtn) { playBtn.textContent = state.playing ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(!state.playing)) }
+    if (windBtn) windBtn.textContent = state.windDir < 0 ? "Wind ←" : "Wind →"
+  }
+  if (playBtn) playBtn.addEventListener("click", () => { state.playing = !state.playing; syncControls() })
+  if (windBtn) windBtn.addEventListener("click", () => { state.windDir *= -1; syncControls() })
+  if (copySeasonBtn) copySeasonBtn.addEventListener("click", async () => {
+    const val = copySeasonBtn.dataset.season || "rain"
+    const snip = `{ "season": "${val}" }`
+    const prev = copySeasonBtn.textContent
+    try { await navigator.clipboard.writeText(snip); copySeasonBtn.textContent = "Copied!" } catch { copySeasonBtn.textContent = snip }
+    setTimeout(() => { copySeasonBtn.textContent = prev }, 1500)
+  })
+  addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select")) return
+    if (e.key === "ArrowLeft") { e.preventDefault(); select(state.current - 1) }
+    else if (e.key === "ArrowRight") { e.preventDefault(); select(state.current + 1) }
+    else if (e.key === " " && !e.target.closest("button, [role=button], a")) { e.preventDefault(); state.playing = !state.playing; syncControls() }
+  })
 
   const bigSvg = $("#bigSvg")
   const actualSvg = $("#actualSvg")
@@ -636,8 +669,17 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     requestAnimationFrame(loop)
   }
 
-  select(0)
+  // On the website the page theme paints every scene: coat and fog in the foreground, cut-outs in the bar colour.
+  if (Site) {
+    Site.onTheme(t => {
+      Object.assign(defaultTheme, { foreground: t.fg, background: t.well, light: !!t.light })
+      state.coat = t.fg; state.customCoat = false; TINT.fog = t.fg
+    })
+  }
+  syncControls()
+  select(Math.max(0, themes.findIndex(t => "#" + t.id === location.hash)))
   requestAnimationFrame(loop)
+  document.documentElement.dataset.ready = String(themes.length)
 }
 
 const escape = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -646,123 +688,106 @@ const script = s => s.replace(/<\/script/gi, "<\\/script")
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meowarchy weather &amp; seasons</title>
-<meta name="description" content="All nine weather and season themes Kitty plays on your Omarchy bar, animated live.">
-<meta property="og:title" content="Meowarchy weather &amp; seasons">
-<meta property="og:description" content="Rain, storms, snow, spring petals, summer sun and starry nights — watch Kitty react to your weather.">
-<meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2317181b'/%3E%3Cg transform='translate(0 3)'%3E%3Cpath fill='%23f4f2ec' d='M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z'/%3E%3C/g%3E%3C/svg%3E">
+${release ? headHtml({
+    title: "Meowarchy weather &amp; seasons",
+    description: "All nine weather and season themes Kitty plays on your Omarchy bar, animated live.",
+    ogDescription: "Rain, storms, snow, spring petals, summer sun and starry nights: watch Kitty react to your weather."
+  }) : `<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Meowarchy weather &amp; seasons</title>`}
 <style>
-  :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
-    --text: #f4f2ec; --muted: #a3a49c; --brand: #e8a34c; --brand-2: #f5c177; --accent: #e8a34c;
-    --bar: ${theme.background}; }
-  * { box-sizing: border-box; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-  body { margin: 0; color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: radial-gradient(900px 520px at 82% -10%, rgba(232,163,76,.1), transparent 60%),
-      radial-gradient(760px 520px at 8% -4%, rgba(124,140,255,.07), transparent 55%), var(--page); }
-  header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(10,11,13,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-  .site-in { max-width: 1180px; margin: 0 auto; padding: 0 24px; min-height: 62px; display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
-  .site-in a { color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 999px; transition: color .15s, background .15s; }
-  .site-in a:hover, .site-in a[aria-current] { color: var(--text); background: rgba(255,255,255,.07); }
-  .site-logo { color: var(--text) !important; font-weight: 700; display: inline-flex; align-items: center; gap: 9px; margin-right: auto; padding-left: 0 !important; background: none !important; }
-  .site-logo::before { content: ""; width: 32px; height: 32px; flex: none; border-radius: 10px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='translate(0 3)'%3E%3Cpath fill='%23f4f2ec' d='M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z'/%3E%3C/g%3E%3C/svg%3E") center / 21px no-repeat, linear-gradient(145deg, #2b2115, #17181b); border: 1px solid rgba(232,163,76,.35); }
-  @media (max-width: 640px) { .site-in a:not(.site-logo):not(:last-child) { display: none; } }
-  .site-logo small { font: 600 11px ui-monospace, monospace; color: var(--brand-2); background: rgba(232,163,76,.1);
-    border: 1px solid rgba(232,163,76,.3); border-radius: 999px; padding: 2px 8px; }
-  .eyebrow { color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; }
-  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
-  ::selection { background: rgba(232,163,76,.35); }
-  header { padding-top: 44px; padding-bottom: 20px; }
-  h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
-  .sub { color: var(--muted); margin: 0; max-width: 52em; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; padding-bottom: 44px; }
-  #stage { position: sticky; top: 78px; height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: flex-start;
-    padding: 22px; overflow-y: auto;
-    background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
-    box-shadow: 0 30px 70px rgba(0,0,0,.4); }
-  #stage > div + div { margin-top: 16px; }
-  .side-tip { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
-  .side-tip b { color: var(--text); font-weight: 650; }
-  .preview-big { background: var(--bar); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
+${baseCss}
+  :root { --bar: ${release ? "var(--well)" : theme.background}; }
+  body { font-size: 16px; }
+  .page-head { padding: 64px 0 32px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 40px; }
+  h1 { font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; margin: 0; }
+  .sub { color: var(--mu); margin: 0; max-width: 40em; font-size: 16.5px; text-wrap: pretty; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 28px; align-items: start; }
+  #stage { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px;
+    background: var(--sf); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); }
+  .preview-big { background: var(--bar); border-radius: 12px; overflow: hidden; }
   .preview-big svg { display: block; width: 100%; height: auto; }
-  .panel-size { margin-top: 18px; }
-  .panel-size > span { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
-  .actual-box { width: 138px; height: 36px; background: var(--bar); border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
+  #trigger { margin: 0; color: var(--ac); font-size: 13.5px; font-weight: 600; }
+  #title { margin: 2px 0 6px; font: 400 28px/1.15 var(--serif); letter-spacing: -.01em; }
+  #note { margin: 0 0 6px; color: color-mix(in oklab, var(--fg) 88%, var(--bg)); font-size: 14.5px; }
+  #behavior { margin: 0; color: var(--mu); font-size: 14px; }
+  .stage-ctrl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-ctrl button { font: 500 12px var(--mono); color: var(--fg); background: var(--well); border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .15s, background .15s; }
+  .stage-ctrl button:hover { box-shadow: inset 0 0 0 1px var(--ac); }
+  .stage-ctrl button[aria-pressed=true] { color: var(--bg); background: var(--ac); box-shadow: none; }
+  .stage-ctrl .push { margin-left: auto; }
+  .panel-size > span { display: block; color: var(--mu); font-size: 13px; margin-bottom: 8px; }
+  .actual-box { width: 138px; height: 36px; background: var(--bar); border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
   .actual-box svg { display: block; width: 138px; height: 36px; }
-  #title { margin: 0 0 6px; font-size: 24px; font-weight: 750; letter-spacing: -.01em; }
-  #trigger { margin: 0 0 4px; color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; }
-  #note { margin: 0 0 6px; color: #d8d9d2; }
-  #behavior { margin: 0 0 8px; color: var(--text); opacity: 0.92; font-size: 14px; }
-  code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; }
-  button { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
-    border-radius: 10px; padding: 7px 13px; cursor: pointer; transition: border-color .15s, background .15s; }
-  button:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
-  .stage-chips, .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
-  .chip, .chip-btn { font: 11.5px ui-monospace, "JetBrains Mono", monospace; padding: 3px 9px; border-radius: 99px;
-    background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); min-height: 0; }
-  .chip-btn { padding: 5px 11px; font-size: 12px; }
-  .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: rgba(232,163,76,.14); }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; align-content: start; }
-  .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 13px;
-    background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; cursor: pointer;
-    transition: transform .16s, border-color .16s, box-shadow .16s; }
-  .card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.2); box-shadow: 0 14px 30px rgba(0,0,0,.35); }
-  .card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 14px 30px rgba(0,0,0,.35); }
-  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .name { font-weight: 650; font-size: 15px; }
-  .now-pose { font: 12px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
-  .bar-wrap { background: var(--bar); border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,.05); }
+  .side-tip { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--mu); font-size: 13px; line-height: 1.5; }
+  .stage-chips, .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip, .chip-btn { font: 500 11.5px var(--mono); padding: 3px 8px; border-radius: 99px; color: var(--mu); background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--line); }
+  .chip-btn { padding: 5px 11px; font-size: 12px; cursor: pointer; transition: box-shadow .15s, color .15s; }
+  .chip-btn:hover { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .chip.react, .chip-btn.react { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wa) 55%, transparent); }
+  .chip.active { color: var(--fg); background: var(--line); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .chip-btn.active { color: var(--bg); background: var(--ac); box-shadow: none; }
+  .legend { margin: 0; color: var(--mu); font-size: 12.5px; } .legend i { display: inline-block; width: 22px; height: 12px; border-radius: 99px; vertical-align: -1px; margin-right: 4px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wa) 55%, transparent); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-content: start; }
+  .card { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 14px 14px 16px; cursor: pointer; scroll-margin-top: 72px;
+    background: var(--sf); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s cubic-bezier(.22,1,.36,1); }
+  .card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--line-2), 0 16px 32px -18px rgba(0,0,0,.6); }
+  .card[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ac); }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font: 400 20px/1.2 var(--serif); }
+  .now-pose { font: 500 12px var(--mono); color: var(--ac); }
+  .bar-wrap { background: var(--bar); border-radius: 9px; overflow: hidden; }
   .bar-svg { display: block; width: 100%; height: auto; }
-  .trigger { font-size: 12px; color: var(--brand-2); }
-  .behavior { font-size: 12.5px; color: var(--muted); }
-  footer { padding-bottom: 40px; color: var(--muted); font-size: 13px; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; height: auto; } .side-tip { display: none; } }
+  .trigger { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+  .behavior { font-size: 13.5px; line-height: 1.5; color: var(--mu); }
+  .dev-foot { color: var(--mu); font-size: 13px; padding: 24px 0 40px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 16px; }
+    #stage { order: -1; top: 50px; z-index: 15; max-height: none; flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 14px; margin: 0; box-shadow: inset 0 0 0 1px var(--line), 0 12px 24px -12px rgba(0,0,0,.5); }
+    .preview-big { width: 152px; flex: none; } #trigger { font-size: 12px; } #title { font-size: 20px; margin: 0; } #note, #behavior, #stageChips, .stage-ctrl, .legend, .panel-size, .side-tip { display: none; } }
 </style>
 </head>
 <body>
-${release ? `<nav class="site" aria-label="Site"><div class="site-in">
-  <a class="site-logo" href="index.html">Meowarchy <small>${escape(version)}</small></a>
-  <a href="index.html">Home</a><a href="animations.html">Animations</a><a href="weather.html" aria-current="page">Weather</a><a href="https://github.com/19Naveen/Meowarchy">GitHub</a>
-</div></nav>` : ""}
-<header>
-  <p class="eyebrow">Weather &amp; seasons</p>
-  <h1>Meowarchy weather &amp; seasons</h1>
-  <p class="sub">All 9 weather-driven themes and every weather-specific behavior, animated live from the real <code>Weather.js</code> and <code>Pet.js</code> rules (${escape(version)}).</p>
+${release ? barHtml(2, [[REPO, "github"]]) : ""}
+<main class="wrap">
+<header class="page-head">
+  <h1>Weather and seasons</h1>
+  <p class="sub">All ${THEMES.filter(t => t.id !== "none").length} weather themes and every weather-specific behaviour, animated live from the real <code>Weather.js</code> and <code>Pet.js</code> rules (${escape(version)}). Click a card or a pose to watch it in the sidebar.</p>
 </header>
-<main>
   <div class="layout">
   <div id="grid"></div>
   <aside id="stage" aria-label="Selected weather theme">
-    <div>
-      <div class="preview-big"><svg id="bigSvg" viewBox="0 0 138 36" role="img" aria-label="Zoomed weather preview"></svg></div>
-    </div>
+    <div class="preview-big"><svg id="bigSvg" viewBox="0 0 138 36" role="img" aria-label="Zoomed weather preview"></svg></div>
     <div>
       <p id="trigger"></p>
       <h2 id="title"></h2>
       <p id="note"></p>
       <p id="behavior"></p>
-      <div id="stageChips" class="stage-chips" aria-label="Behaviors for this weather (★ = immediate transition reaction)"></div>
-      <div class="panel-size">
-        <span>Actual size in your bar · 138 × 36</span>
-        <div class="actual-box"><svg id="actualSvg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>
-      </div>
     </div>
-    <div class="side-tip"><b>Now playing</b> in the sidebar while you browse. The 138 × 36 panel underneath her is her true size in your bar.</div>
+    <div id="stageChips" class="stage-chips" aria-label="Poses for this weather"></div>
+    <p class="legend"><i></i>Outlined: her first reaction when the weather changes.</p>
+    <div class="stage-ctrl">
+      <button id="playBtn" type="button" aria-pressed="false">Pause</button>
+      <button id="windBtn" type="button">Wind ←</button>
+      <button id="copySeasonBtn" class="push" type="button">Copy season</button>
+    </div>
+    <div class="panel-size">
+      <span>Actual size in your bar: 138 × 36</span>
+      <div class="actual-box"><svg id="actualSvg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>
+    </div>
+    <p class="side-tip">Click a pose chip to lock or step, or switch page themes at top right. Small box is her true bar size.</p>
   </aside>
   </div>
+${release ? "" : `<p class="dev-foot">Regenerate with <code>node tools/weather_preview.mjs</code>.</p>`}
 </main>
-<footer>Click any card or behavior pill to preview it in the sidebar (★ marks the immediate reaction when weather shifts). Regenerate with <code>node tools/weather_preview.mjs</code>.</footer>
+${release ? footerHtml(version) : ""}
 <script>
 const Frames = ${script(sources.Frames)};
 const Pet = ${script(sources.Pet)};
 const Appearance = ${script(sources.Appearance)};
 const Weather = ${script(sources.Weather)};
-(${ui})(Frames, Pet, Appearance, Weather, ${JSON.stringify(THEMES)}, ${JSON.stringify(theme)});
+${release ? `const M = (${model})(Frames, Pet);
+const Site = (${siteClient})(M, ${JSON.stringify(PAGE_THEMES)});` : "const Site = null;"}
+(${ui})(Frames, Pet, Appearance, Weather, ${JSON.stringify(THEMES)}, ${JSON.stringify(theme)}, Site);
 </script>
 </body>
 </html>

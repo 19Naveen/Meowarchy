@@ -468,7 +468,7 @@ BarWidget {
 
   function requestAmbient(name, direction) {
     var now = Date.now()
-    if (careGone || Store.CareStore.away || laserActive || !Pet.canAmbient(action,
+    if (careGone || Store.CareStore.away || laserActive || returningToBox || !Pet.canAmbient(action,
         visible && !underFullscreen, Style.duration(120) > 0,
         pendingPanic || !!pendingPeriodEvent || pendingRecovery, lastAmbientAt, now, playPeriod)) return false
     saveRestPose()
