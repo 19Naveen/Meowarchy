@@ -558,7 +558,6 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
         return
       }
       select(idx)
-      $("#stage").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
     })
     el.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(idx) }
@@ -654,7 +653,7 @@ const html = `<!DOCTYPE html>
 <meta property="og:title" content="Meowarchy weather &amp; seasons">
 <meta property="og:description" content="Rain, storms, snow, spring petals, summer sun and starry nights — watch Kitty react to your weather.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2317181b'/%3E%3Cg transform='translate(0 3)'%3E%3Cpath fill='%23f4f2ec' d='M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
     --text: #f4f2ec; --muted: #a3a49c; --brand: #e8a34c; --brand-2: #f5c177; --accent: #e8a34c;
@@ -670,8 +669,8 @@ const html = `<!DOCTYPE html>
   .site-in a { color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 999px; transition: color .15s, background .15s; }
   .site-in a:hover, .site-in a[aria-current] { color: var(--text); background: rgba(255,255,255,.07); }
   .site-logo { color: var(--text) !important; font-weight: 700; display: inline-flex; align-items: center; gap: 9px; margin-right: auto; padding-left: 0 !important; background: none !important; }
-  .site-logo::before { content: "🐱"; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-size: 16px;
-    background: linear-gradient(145deg, #2b2115, #17181b); border: 1px solid rgba(232,163,76,.35); }
+  .site-logo::before { content: ""; width: 32px; height: 32px; flex: none; border-radius: 10px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='translate(0 3)'%3E%3Cpath fill='%23f4f2ec' d='M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z'/%3E%3C/g%3E%3C/svg%3E") center / 21px no-repeat, linear-gradient(145deg, #2b2115, #17181b); border: 1px solid rgba(232,163,76,.35); }
   @media (max-width: 640px) { .site-in a:not(.site-logo):not(:last-child) { display: none; } }
   .site-logo small { font: 600 11px ui-monospace, monospace; color: var(--brand-2); background: rgba(232,163,76,.1);
     border: 1px solid rgba(232,163,76,.3); border-radius: 999px; padding: 2px 8px; }
@@ -681,9 +680,14 @@ const html = `<!DOCTYPE html>
   header { padding-top: 44px; padding-bottom: 20px; }
   h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
   .sub { color: var(--muted); margin: 0; max-width: 52em; }
-  #stage { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 24px; padding: 24px;
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; padding-bottom: 44px; }
+  #stage { position: sticky; top: 78px; height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 22px; overflow-y: auto;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
     box-shadow: 0 30px 70px rgba(0,0,0,.4); }
+  #stage > div + div { margin-top: 16px; }
+  .side-tip { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .side-tip b { color: var(--text); font-weight: 650; }
   .preview-big { background: var(--bar); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
   .preview-big svg { display: block; width: 100%; height: auto; }
   .strip { margin-top: 12px; color: var(--muted); font-size: 13px; }
@@ -702,7 +706,7 @@ const html = `<!DOCTYPE html>
     background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); min-height: 0; }
   .chip-btn { padding: 5px 11px; font-size: 12px; }
   .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: rgba(232,163,76,.14); }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; padding: 22px 0 40px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; align-content: start; }
   .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 13px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; cursor: pointer;
     transition: transform .16s, border-color .16s, box-shadow .16s; }
@@ -716,7 +720,7 @@ const html = `<!DOCTYPE html>
   .trigger { font-size: 12px; color: var(--brand-2); }
   .behavior { font-size: 12.5px; color: var(--muted); }
   footer { padding-bottom: 40px; color: var(--muted); font-size: 13px; }
-  @media (max-width: 780px) { #stage { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; height: auto; } .side-tip { display: none; } }
 </style>
 </head>
 <body>
@@ -730,7 +734,9 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
   <p class="sub">All 9 weather-driven themes and every weather-specific behavior, animated live from the real <code>Weather.js</code> and <code>Pet.js</code> rules (${escape(version)}).</p>
 </header>
 <main>
-  <section id="stage" aria-label="Selected weather theme">
+  <div class="layout">
+  <div id="grid"></div>
+  <aside id="stage" aria-label="Selected weather theme">
     <div>
       <div class="preview-big"><svg id="bigSvg" viewBox="0 0 138 36" role="img" aria-label="Zoomed weather preview"></svg></div>
       <div class="strip">In the bar, actual size (138 × 36)
@@ -744,11 +750,11 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
       <p id="behavior"></p>
       <div id="stageChips" class="stage-chips" aria-label="Behaviors for this weather (★ = immediate transition reaction)"></div>
     </div>
-  </section>
-
-  <div id="grid"></div>
+    <div class="side-tip"><b>Now playing</b> in the sidebar while you browse. The 138 × 36 strip is her true size in your bar.</div>
+  </aside>
+  </div>
 </main>
-<footer>Click any card or behavior pill to inspect it on stage (★ marks the immediate reaction when weather shifts). Regenerate with <code>node tools/weather_preview.mjs</code>.</footer>
+<footer>Click any card or behavior pill to preview it in the sidebar (★ marks the immediate reaction when weather shifts). Regenerate with <code>node tools/weather_preview.mjs</code>.</footer>
 <script>
 const Frames = ${script(sources.Frames)};
 const Pet = ${script(sources.Pet)};
