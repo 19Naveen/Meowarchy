@@ -9,11 +9,12 @@ node --test tests/*.test.mjs                              # all tests
 node --test tests/pet.test.mjs                            # one file
 node --test --test-name-pattern='laser' tests/*.test.mjs  # one case
 bash tests/widget-smoke.sh                                # QML smoke test on Wayland, with temporary care state
-qmllint -I /usr/share/omarchy/shell $(find src -name '*.qml' | sort)
+bash tests/meowarchy-event.sh                            # screenshot/privacy helper with mocked desktop commands
+bash tests/config-skill.sh                               # skill helper: scan, merge and set with fake apps
 omarchy plugin validate .                                 # silent on success
 ```
 
-`qmllint` cannot catch runtime binding errors. After changing QML, reload and read the journal:
+Use Qt 6 `qmllint` (on Arch: `/usr/lib/qt6/bin/qmllint`); the Qt 5 binary cannot parse typed IPC methods. Static lint cannot catch runtime binding errors. After changing QML, reload and read the journal:
 
 ```bash
 omarchy-restart-shell
@@ -30,22 +31,19 @@ For live work, link the checkout at `~/.config/omarchy/plugins/io.github.19navee
 - `src/core/Appearance.js` — strict `#rrggbb` parsing and contrast ink for custom coats.
 - `src/core/CatFrames.js` — inline SVG path data for every pose; large and easy to break.
 - `src/state/CareStore.qml` — `pragma Singleton` registered by `src/state/qmldir`; atomic JSON at `${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy/care.json`.
+- `src/state/Moments.qml` — shared, session-only screenshot/privacy poses; its IPC only changes visuals, never runs commands.
+- `src/state/UserConfig.qml` — singleton for the user's `${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/` (both live-reloaded): `rules` = `config/apps.json` defaults merged with the user's `apps.json` (the `rules` argument of `Pet.windowActivity/videoPlayer/videoSite/isBrowser/browserVideo/mediaPose`), `settings` = the user's `settings.json`.
+- `config/apps.json` — every app/browser/player/site list. Never put lists back in `Pet.js`; matching is whole-token (`Pet.appMatches`), user entries checked first.
+- `skills/meowarchy-config/` — agent skill plus `config.sh`: `scan` is read-only (desktop entries, window classes via jq, MPRIS bus names); `merge`/`set` write only the user's files, atomically, and only values the widget accepts.
 - `i18n/en.json` — all user-facing strings; only English ships.
 
 ## Test harness quirk
 
-Tests do not load QML. They read `src/core/*.js`, strip the leading `.pragma library`, and run the file in `node:vm` with a fake `module` (see `tests/care.test.mjs`). Keep core JS free of imports/Node APIs and keep the trailing `if (typeof module !== "undefined") module.exports = {...}` guard. QML changes need `qmllint` plus a live shell; tests will not see them.
+Tests do not load QML. They read `src/core/*.js`, strip the leading `.pragma library`, and run the file in `node:vm` with a fake `module` (see `tests/care.test.mjs`). Keep core JS free of imports/Node APIs and keep the trailing `if (typeof module !== "undefined") module.exports = {...}` guard. QML changes need `qmllint` plus a live shell; tests will not see them. `tests/pet.test.mjs` builds its `rules` from the real `config/apps.json`. `widget-smoke.sh` runs on a private D-Bus session with a user `apps.json`, and pins every `step()` to noon; pass a date to any new `step()` call, or the wall clock (evening dinner) leaks in.
 
 ## Appearance config
 
-There are deliberately no appearance controls in the pet card. `catColor` and `bowlLeft` are per-widget options read with `setting(name, fallback)` from the widget's entry in `~/.config/omarchy/shell.json`:
-
-```bash
-omarchy bar set io.github.19naveen.meowarchy catColor '#e07a5f'
-omarchy bar set io.github.19naveen.meowarchy bowlLeft true --json
-```
-
-`omarchy bar set` applies live. Hand-editing `shell.json` needs `omarchy-restart-shell`. Do not move these into `PersistentProperties` (`remembered` holds only routine internals: meal date, panic/scared flags, laser toggle).
+There are deliberately no appearance controls in the pet card. User config lives in `${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/`, never in the plugin: `settings.json` holds `catColor` (`#rrggbb` or `""` for the theme) and `bowlLeft`. `PetWidget.option(name, fallback)` reads `Store.UserConfig.settings` first, then the older bar setting (`setting()` from `shell.json`) for keys the file leaves out. Add a new user option to `settings.json` the same way, plus `config.sh set` validation and the skill's table. Do not move these into `PersistentProperties` (`remembered` holds only routine internals: meal date, panic/scared flags, laser toggle).
 
 Coat color must update both `CatIcon.iconColor` (fill) and `CatIcon.detailColor` (eyes and knockout lines). `detailColor` is the theme background for the default coat and `Appearance.contrastInk()` for a custom coat. A new detail that is "cut out" of the cat should use `detailColor`, not `Commons.Color.background`.
 
@@ -54,9 +52,10 @@ Bowl side is not just a position: `bowlLeft` drives `laneX`, the cat/rat/laser x
 ## Constraints
 
 - Qt 6.12 / marketplace: never write bare `Color.*`; use `Commons.Color.*`. Import `qs.Commons` for `Style`.
-- No network, telemetry, sudo, or reading window titles. Use only the focused window class/app ID, MPRIS playback, and UPower.
+- No network, telemetry, sudo, or reading window titles. Use only the focused window class/app ID, MPRIS playback, and UPower. From MPRIS metadata read only the `xesam:url` host (`Pet.videoSite`); never titles, paths, or queries.
 - Food-only care is intentional. State schema is v3; add a migration in `Care.js` and bump `version` for any shape change.
 - Reduced motion: gate animation on `Style.duration(120) > 0`.
 - Naming: Meowarchy, ID `io.github.19naveen.meowarchy`, state directory `omarchy/meowarchy`. CatBatt appears only as inspiration in README and the required MIT copyright in `LICENSE`; do not add its author as a contributor.
+- `node tools/animation_preview.mjs` writes `animations.html` (gitignored): every pose from the real frame data at widget timing, with a built-in check that each frame draws a body. Its `model()` mirrors the `CatIcon.qml` layer table and `PetWidget.qml` frame timing; update it when either changes, and add a clip for any new pose.
 - `preview.gif` / `preview.png` are generated: run `./tools/render_preview.sh` (needs `qs`, `ffmpeg`, and Omarchy shell `Commons`/`Ui`; env overrides `OMARCHY_SHELL_DIR`, `MEOWARCHY_PREVIEW_OUT`, `MEOWARCHY_PREVIEW_PNG`, `MEOWARCHY_FRAMES`, `MEOWARCHY_FPS`). Do not hand-edit the previews.
 - Marketplace submission requires a root manifest, README with install/removal, LICENSE, `preview.png`, no symlinks, and a free ID. Keep `manifest.json` version in sync with release tags (`vX.Y.Z`).

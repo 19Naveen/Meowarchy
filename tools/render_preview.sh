@@ -34,6 +34,7 @@ cp -a "$shell_dir/Commons" "$config/Commons"
 cp -a "$shell_dir/Ui" "$config/Ui"
 cp -a "$root/src" "$config/src"
 cp -a "$root/i18n" "$config/i18n"
+cp -a "$root/config" "$config/config"
 cp "$root/tools/Preview.qml" "$config/shell.qml"
 
 XDG_CONFIG_HOME="$work/config" \

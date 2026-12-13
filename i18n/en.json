@@ -55,6 +55,7 @@
   "care.laserHint": "Close the card, then hover over the cat to play.",
   "care.laserBusy": "Laser paused while your cat is busy.",
   "care.laserNight": "Laser paused during nighttime sleep.",
+  "care.laserSleep": "Let Kitty finish her nap before playing.",
   "care.laserAway": "Laser paused while your cat is away.",
   "care.laserUnavailable": "Laser needs animations and a horizontal bar.",
   "care.laserDisabled": "Turn the laser on to play."

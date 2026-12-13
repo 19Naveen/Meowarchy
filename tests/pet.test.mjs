@@ -8,8 +8,13 @@ const context = { module: { exports: {} } }
 vm.runInNewContext(source, context)
 const { period, nextActivity, windowActivity, batteryGate, playStage, walkFrame, periodEvent,
   clickReaction, recoveryEdge, canStartEvent, canMeow, canAmbient,
-  canRatChase, canLaser, laserMoved, laserDotCenter, laserStep, musicMode, tickStride,
-  workspaceDirection, napNext, playPetStage, canWakeFromIdle } = context.module.exports
+  canRatChase, canLaser, laserMoved, laserDotCenter, laserStep, tickStride,
+  workspaceDirection, napNext, playPetStage, canWakeFromIdle,
+  videoPlayer, mediaPose, idleGreeting, laserOutcome, videoSite, focusRepeat,
+  isBrowser, browserVideo, appRules, appMatches } = context.module.exports
+// The shipped app lists, as the widget sees them with no user file.
+const defaults = JSON.parse(readFileSync(new URL("../config/apps.json", import.meta.url), "utf8"))
+const rules = appRules(defaults, {})
 
 test("the routine rests after active poses and keeps dinner and nighttime sleep", () => {
   assert.equal(period(5), "night")
@@ -161,6 +166,13 @@ test("crash rat chase respects visibility, reduced motion and meals", () => {
   assert.equal(canRatChase("walk", true, false), false)
 })
 
+test("idle greetings use total time away, including the first minute", () => {
+  assert.equal(idleGreeting(60000), "idleBlink")
+  assert.equal(idleGreeting(299999), "idleBlink")
+  assert.equal(idleGreeting(300000), "returnWake")
+  assert.equal(idleGreeting(900000), "returnWake")
+})
+
 test("dynamic laser pointer chases, stalks, pounces and swats without jitter", () => {
   assert.equal(canLaser("walk", "day", true, true), true)
   assert.equal(canLaser("boxSit", "evening", true, true), true)
@@ -205,15 +217,120 @@ test("laser dot stays inside narrow lanes and motion re-arms in either axis", ()
   assert.equal(laserMoved({x: 4, y: 7}, {x: 4, y: 10}), true)
 })
 
-test("headphones follow playback rather than a short timer", () => {
-  assert.equal(musicMode("rest", true, "day"), "start")
-  assert.equal(musicMode("boxSit", true, "evening"), "start")
-  assert.equal(musicMode("music", true, "evening"), "keep")
-  assert.equal(musicMode("music", false, "evening"), "stop")
-  assert.equal(musicMode("music", true, "night"), "stop")
-  assert.equal(musicMode("rest", true, "night"), "")
-  for (const action of ["sleep", "careEat", "coding", "pet", "zoomies"])
-    assert.equal(musicMode(action, true, "day"), "")
+test("a swat or one pounce step catches only within reach", () => {
+  assert.equal(laserOutcome(20, 31, 0), "laserCatch")
+  assert.equal(laserOutcome(20, 8, 0), "laserMiss")
+  assert.equal(laserOutcome(20, 8, 2.6), "laserCatch")
+  assert.equal(laserOutcome(20, 34, 2.6), "laserMiss")
+  assert.equal(laserOutcome(20, 47, 20), "laserMiss")
+})
+
+test("video players normalize exact desktop and MPRIS IDs", () => {
+  for (const [id, desktop] of [
+    ["mpv", "io.mpv.Mpv"],
+    ["vlc", "org.videolan.VLC"],
+    ["celluloid", "io.github.celluloid_player.Celluloid"],
+    ["haruna", "org.kde.haruna"],
+    ["totem", "org.gnome.Totem"],
+    ["showtime", "org.gnome.Showtime"],
+    ["freetube", "io.freetubeapp.FreeTube"],
+    ["stremio", "com.stremio.Stremio"]
+  ]) {
+    assert.equal(videoPlayer(id, rules), id)
+    assert.equal(videoPlayer(` ${desktop}.desktop `, rules), id)
+    assert.equal(videoPlayer(`org.mpris.MediaPlayer2.${id}`, rules), id)
+  }
+  assert.equal(videoPlayer("org.mpris.MediaPlayer2.vlc.instance1234", rules), "vlc")
+  for (const id of ["Brave-browser", "chromium", "chrome-youtube", "mpv-wrapper", "constructor", "__proto__", null])
+    assert.equal(videoPlayer(id, rules), "")
+})
+
+test("popcorn requires matching focused video playback while other playback stays generic", () => {
+  const vlc = ["org.mpris.MediaPlayer2.vlc.instance42"]
+  assert.equal(mediaPose(true, "org.videolan.VLC.desktop", vlc, "day", rules), "movie")
+  assert.equal(mediaPose(true, "io.mpv.Mpv", ["vlc", "mpv"], "evening", rules), "movie")
+  assert.equal(mediaPose(true, "mpv", vlc, "day", rules), "music")
+  assert.equal(mediaPose(true, "vlc", [], "day", rules), "music")
+  assert.equal(mediaPose(true, "Brave-browser", ["org.mpris.MediaPlayer2.chromium.instance42"], "day", rules), "music")
+  assert.equal(mediaPose(true, "Brave-browser", vlc, "day", rules), "music")
+  assert.equal(mediaPose(true, "vlc", vlc, "night", rules), "")
+  assert.equal(mediaPose(false, "vlc", vlc, "day", rules), "")
+})
+
+test("a focused browser playing video gets popcorn: Gecko by host, Chromium by playback", () => {
+  for (const url of ["https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://www.netflix.com/watch/1", "https://m.twitch.tv/x"])
+    assert.equal(videoSite(url, rules), true, url)
+  for (const url of ["https://music.youtube.com/watch?v=x", "https://open.spotify.com/x", "https://notyoutube.com/x",
+    "https://evil.com/?u=https://youtube.com", "file:///home/x.mp4", "", undefined])
+    assert.equal(videoSite(url, rules), false, String(url))
+  for (const app of ["firefox", "org.mozilla.firefox", "zen", "app.zen_browser.zen", "librewolf", "floorp",
+    "chromium", "google-chrome", "Brave-browser", "vivaldi-stable", "microsoft-edge", "chrome-www.youtube.com__-Default"])
+    assert.equal(isBrowser(app, rules), true, app)
+  for (const app of ["kitty", "zenity", "spotify", "mpv", "", null])
+    assert.equal(isBrowser(app, rules), false, String(app))
+  // Gecko reports the URL, so the host decides; Chromium reports none, so playback counts.
+  const gecko = ["firefox", "org.mpris.MediaPlayer2.firefox.instance_1_54", "Mozilla firefox"]
+  assert.equal(browserVideo(gecko, "https://www.youtube.com/watch?v=x", rules), true)
+  assert.equal(browserVideo(gecko, "https://music.youtube.com/watch?v=x", rules), false)
+  assert.equal(browserVideo(["chromium", "org.mpris.MediaPlayer2.chromium.instance42", "Chromium"], undefined, rules), true)
+  assert.equal(browserVideo(["spotify", "org.mpris.MediaPlayer2.spotify", "Spotify"], "https://www.youtube.com/x", rules), false)
+  assert.equal(browserVideo(["spotify", "org.mpris.MediaPlayer2.spotify", "Spotify"], undefined, rules), false)
+  assert.equal(mediaPose(true, "firefox", ["browser"], "day", rules), "movie")
+  assert.equal(mediaPose(true, "zen", ["browser"], "evening", rules), "movie")
+  assert.equal(mediaPose(true, "Brave-browser", ["browser"], "day", rules), "movie")
+  assert.equal(mediaPose(true, "kitty", ["browser"], "day", rules), "music")
+  assert.equal(mediaPose(true, "mpv", ["browser"], "day", rules), "music")
+})
+
+test("the user's apps.json wins over the defaults and adds players, browsers and sites", () => {
+  const mine = appRules(defaults, {
+    apps: { reading: ["obsidian"], none: ["kitty"], gaming: ["my-emulator"] },
+    browsers: ["ladybird"],
+    videoPlayers: { mpv: ["mpv-wrapper"], "__proto__": ["sneaky"] },
+    videoSites: ["example.tv"],
+    notVideoSites: ["clips.example.tv"]
+  })
+  assert.equal(windowActivity("obsidian", mine), "reading")
+  assert.equal(windowActivity("kitty", mine), "")
+  assert.equal(windowActivity("com.example.my-emulator", mine), "gaming")
+  assert.equal(windowActivity("alacritty", mine), "coding")
+  assert.equal(windowActivity("ladybird", mine), "reading")
+  assert.equal(videoPlayer("mpv-wrapper", mine), "mpv")
+  assert.equal(videoPlayer("constructor", mine), "")
+  assert.equal(Object.getPrototypeOf(mine.videoPlayers), null)
+  assert.equal(videoSite("https://www.example.tv/x", mine), true)
+  assert.equal(videoSite("https://clips.example.tv/x", mine), false)
+  assert.equal(videoSite("https://www.youtube.com/x", mine), true)
+  assert.equal(browserVideo(["zen"], "https://example.tv/x", mine), true)
+})
+
+test("broken or missing config falls back to the defaults, and nothing at all means no reactions", () => {
+  for (const user of [null, undefined, [], "kitty", 5, { apps: [], browsers: "zen", videoPlayers: [], videoSites: {} },
+    { apps: { coding: [null, 5, "", "  "] } }])
+    assert.deepEqual(appRules(defaults, user), rules, JSON.stringify(user))
+  assert.equal(windowActivity("kitty", appRules(null, null)), "")
+  assert.equal(windowActivity("kitty", undefined), "")
+  assert.equal(mediaPose(true, "firefox", ["browser"], "day", undefined), "music")
+})
+
+test("app entries match whole parts of an app ID only", () => {
+  assert.equal(appMatches("app.zen_browser.zen", "zen"), true)
+  assert.equal(appMatches("zenity", "zen"), false)
+  assert.equal(appMatches("steam_app_620", "steam"), true)
+  assert.equal(appMatches("vscode", "code"), false)
+  assert.equal(appMatches("code-url-handler", "code"), true)
+  assert.equal(appMatches("github desktop", "github desktop"), true)
+  assert.equal(appMatches("chrome-docs.google.com__-default", "docs.google.com"), true)
+  assert.equal(appMatches("codex", "code"), false)
+})
+
+test("a still-focused app repeats its pose after three quiet minutes", () => {
+  assert.equal(focusRepeat("coding", -1, 0), true)
+  assert.equal(focusRepeat("coding", 1000, 1000 + 179999), false)
+  assert.equal(focusRepeat("coding", 1000, 1000 + 180000), true)
+  assert.equal(focusRepeat("reading", 0, 180000), true)
+  assert.equal(focusRepeat("movie", -1, 0), false)
+  assert.equal(focusRepeat("", -1, 0), false)
 })
 
 test("quiet poses trigger far less frequently than active motions", () => {
@@ -225,24 +342,37 @@ test("quiet poses trigger far less frequently than active motions", () => {
     assert.equal(tickStride(action), 1)
 })
 
-test("focused app classifier ignores window titles and music-player focus", () => {
-  assert.equal(windowActivity("code-oss", "PetWidget.qml - Visual Studio Code"), "coding")
-  assert.equal(windowActivity("ghostty", "claude code — Meowarchy"), "coding")
-  assert.equal(windowActivity("firefox", "Gemini AI Agent - Chat"), "reading")
-  assert.equal(windowActivity("firefox", "Lo-fi Cat Video - YouTube"), "reading")
-  assert.equal(windowActivity("firefox", "YouTube Music - Chill Mix"), "reading")
-  assert.equal(windowActivity("brave-browser", "YouTube - video"), "reading")
-  assert.equal(windowActivity("Brave-browser", "YouTube Music"), "reading")
-  assert.equal(windowActivity("mpv", "Interstellar.mkv"), "movie")
-  for (const app of ["org.videolan.VLC", "io.github.celluloid_player.Celluloid", "org.kde.haruna", "org.gnome.Showtime"])
-    assert.equal(windowActivity(app), "movie")
-  assert.equal(windowActivity("Spotify", "Spotify Premium"), "")
-  assert.equal(windowActivity("steam", "Hollow Knight"), "gaming")
-  assert.equal(windowActivity("gamescope", "Cyberpunk 2077"), "gaming")
-  assert.equal(windowActivity("firefox", "Wikipedia - Cat behavior"), "reading")
-  assert.equal(windowActivity("obsidian", "Daily Notes"), "reading")
-  assert.equal(windowActivity("discord", "#general - Discord"), "chat")
-  assert.equal(windowActivity("thunar", "Downloads"), "")
+test("focused app classifier uses the app ID only, from the shipped lists", () => {
+  const by = (app) => windowActivity(app, rules)
+  assert.equal(by("code-oss"), "coding")
+  assert.equal(by("ghostty"), "coding")
+  for (const app of ["firefox", "brave-browser", "Brave-browser", "zen", "app.zen_browser.zen"])
+    assert.equal(by(app), "reading", app)
+  for (const app of ["mpv", "org.videolan.VLC", "io.github.celluloid_player.Celluloid", "org.kde.haruna",
+    "org.gnome.Showtime", "chrome-www.youtube.com__-Default"])
+    assert.equal(by(app), "movie", app)
+  assert.equal(by("steam"), "gaming")
+  assert.equal(by("steam_app_620"), "gaming")
+  assert.equal(by("gamescope"), "gaming")
+  assert.equal(by("discord"), "chat")
+  assert.equal(by("chrome-mail.google.com__-Default"), "chat")
+  assert.equal(by("proton-mail"), "chat")
+  // Editors, IDEs, AI coding apps and terminals.
+  for (const app of ["Code", "code-url-handler", "com.visualstudio.code", "VSCodium", "com.vscodium.codium", "Cursor",
+    "Antigravity", "Windsurf", "dev.zed.Zed", "Kiro", "Trae", "nvim", "gvim", "neovide", "Emacs", "sublime_text",
+    "org.kde.kate", "jetbrains-idea", "jetbrains-pycharm", "Claude", "ChatGPT", "chrome-claude.ai__-Default",
+    "kitty", "Alacritty", "com.mitchellh.ghostty", "org.wezfurlong.wezterm", "foot", "dev.warp.Warp",
+    "org.kde.konsole", "org.gnome.Ptyxis", "GitHub Desktop", "DBeaver", "org.omarchy.agent", "org.omarchy.claude"])
+    assert.equal(by(app), "coding", app)
+  // Office suites, writing and note apps, design and video tools.
+  for (const app of ["libreoffice-writer", "libreoffice-calc", "soffice", "ONLYOFFICE", "typora", "obsidian", "Notion",
+    "logseq", "Joplin", "com.github.xournalpp.xournalpp", "gimp", "Pinta", "com.github.PintaProject.Pinta", "org.inkscape.Inkscape", "krita", "blender",
+    "chrome-www.figma.com__-Default", "com.obsproject.Studio"])
+    assert.equal(by(app), "writing", app)
+  for (const app of ["Zotero", "com.github.johnfactotum.Foliate", "anki", "org.pwmt.zathura", "librewolf", "microsoft-edge"])
+    assert.equal(by(app), "reading", app)
+  for (const app of ["zenity", "spotify", "Spotify", "pavucontrol", "org.gnome.Nautilus", "thunar", "", "  ", null])
+    assert.equal(by(app), "", String(app))
 })
 
 test("playful clicks bow, wiggle, pounce and land", () => {
@@ -261,7 +391,9 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
     "pet", "sleepPet", "recover", "meow", "sleepMeow", "groom", "returnWake",
     "returnWalk", "glance", "music", "yawn", "petBow", "petWiggle", "petPounce",
     "petLand", "yarn", "ratChase", "laserChase", "laserStalk", "laserPounce",
-    "laserSwat", "laserLost", "boxSit", "butterfly", "knead", "zoomies", "coding", "movie", "gaming", "reading", "chat", "careEat", "careLeave", "careReturn"
+    "laserSwat", "laserLost", "boxSit", "butterfly", "knead", "zoomies", "coding", "writing", "movie", "gaming", "reading", "chat",
+    "careEat", "careLeave", "careReturn", "cameraShy", "privacy", "napTwitch", "groomPause", "refillAlert",
+    "sniffBowl", "idleBlink", "mediaOff", "laserCatch", "laserMiss", "hungryMeow"
   ]
   for (const pose of poses) {
     for (let frame = 0; frame < 8; frame++) {
@@ -279,6 +411,15 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.ok(frames.boxPaws(0).startsWith("M "))
   assert.ok(frames.butterfly(0).startsWith("M "))
   assert.ok(frames.kneadPaws(0).startsWith("M "))
+  assert.ok(frames.clipboardProp().startsWith("M "))
+  assert.ok(frames.clipboardClip().startsWith("M "))
+  for (let frame = 0; frame < 6; frame++) {
+    for (const prop of ["handwriting", "writingArm", "pencilBody", "pencilTip", "writingPaw"])
+      assert.ok(/^M [0-9]/.test(frames[prop](frame)) && !/NaN/.test(frames[prop](frame)), `${prop}@${frame}`)
+  }
+  // Handwriting grows across the page, then a fresh page starts.
+  assert.ok(frames.handwriting(5).length > frames.handwriting(0).length)
+  assert.equal(frames.handwriting(6), frames.handwriting(0))
   assert.ok(frames.zoomiesDust(0).startsWith("M "))
   assert.ok(frames.heart(0).startsWith("M "))
   assert.ok(frames.musicNote(0).startsWith("M "))
@@ -288,6 +429,17 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.ok(frames.typingPaws(0).startsWith("M "))
   assert.ok(frames.popcornBucket().startsWith("M "))
   assert.ok(frames.popcornTop(0).startsWith("M "))
+  assert.ok(frames.popcornStripes().startsWith("M "))
+  assert.ok(frames.popcornKernels(0).startsWith("M "))
+  assert.ok(frames.popcornTop(1).length > frames.popcornTop(0).length, "a kernel hops out on frame 1")
+  assert.ok(frames.cameraFlash(0).startsWith("M "))
+  assert.equal(frames.cameraFlash(1), "")
+  assert.notEqual(frames.reactionPaw("cameraShy", 0), frames.reactionPaw("cameraShy", 1))
+  assert.ok(frames.bookLines().startsWith("M "))
+  for (let frame = 0; frame < 4; frame++) {
+    assert.ok(/^M [0-9]/.test(frames.fishEye(frame)) && !/NaN/.test(frames.fishEye(frame)), `fishEye@${frame}`)
+    assert.ok(!/NaN/.test(frames.yarnThread(frame)), `yarnThread@${frame}`)
+  }
   assert.ok(frames.headphones(0).startsWith("M "))
   assert.ok(frames.chatBubble(0).startsWith("M "))
   assert.ok(frames.chatDots(0).startsWith("M "))
@@ -302,6 +454,11 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.face("meow", 0), frames.face("meow", 4))
   assert.notEqual(frames.body("laserLost", 0), frames.body("laserLost", 4))
   assert.notEqual(frames.face("laserLost", 4), frames.face("laserLost", 8))
+  assert.notEqual(frames.face("cameraShy", 0), frames.face("cameraShy", 1))
+  assert.notEqual(frames.body("napTwitch", 0), frames.body("napTwitch", 1))
+  assert.notEqual(frames.face("movie", 1), frames.face("movie", 2))
+  assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
+  assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
   for (const pose of ["wake", "tuck", "pet", "sleepPet", "recover", "sleepMeow", "groom"])
     assert.notEqual(frames.body(pose, 0), frames.body(pose, 9))
 })

@@ -18,15 +18,20 @@ Item {
   property color noteColor: "#f4d35e"
   property color headphoneColor: "#72b4eb"
   property color popcornColor: "#e05252"
+  property color fishColor: "#e9a15b"
   property color screenColor: "#7df9aa"
   property int lookDirection: 0
+  readonly property real pawStroke: 0.6
   width: iconSize * Frames.VIEWBOX_WIDTH / Frames.VIEWBOX_HEIGHT
   height: iconSize
 
-  readonly property bool isCurledSleep: root.pose === "sleep"
+  readonly property bool isNapping: root.pose === "sleep" || root.pose === "napTwitch"
+  readonly property int sleepFrame: root.pose === "napTwitch" ? 0 : root.frameIndex
+  readonly property bool isCurledSleep: root.isNapping
     || (root.pose === "sleepPet" && root.frameIndex < 2)
     || root.pose === "sleepMeow" || root.pose === "yawn"
     || (root.pose === "tuck" && root.frameIndex >= 8)
+  readonly property bool showHoverHead: root.lookDirection !== 0 && (root.pose === "walk" || root.pose === "groom")
 
   Shape {
     width: Frames.VIEWBOX_WIDTH
@@ -50,9 +55,9 @@ Item {
 
     // Subtle head turn when hovered (non-laser fallback)
     ShapePath {
-      fillColor: root.lookDirection ? root.iconColor : "transparent"
+      fillColor: root.iconColor
       strokeWidth: 0
-      PathSvg { path: root.lookDirection ? Frames.hoverHead(root.lookDirection) : "" }
+      PathSvg { path: root.showHoverHead ? Frames.hoverHead(root.lookDirection) : "" }
     }
 
     // Crisp 2-eye face expressions & head contours
@@ -62,7 +67,7 @@ Item {
       strokeWidth: 0.95
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
-      PathSvg { path: root.lookDirection ? Frames.hoverFace(root.lookDirection) : Frames.face(root.pose, root.frameIndex) }
+      PathSvg { path: root.showHoverHead ? Frames.hoverFace(root.lookDirection) : Frames.face(root.pose, root.frameIndex) }
     }
 
     // Layered bordered fluffy tail wrapping across the front for Curled-Up Cat Nap
@@ -72,17 +77,17 @@ Item {
       strokeWidth: 0.95
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
-      PathSvg { path: root.isCurledSleep ? Frames.sleepTail(root.frameIndex) : "" }
+      PathSvg { path: root.isCurledSleep ? Frames.sleepTail(root.sleepFrame) : "" }
     }
 
-    // Clearly bordered & highlighted bent paw during paw wash
+    // Highlight the paw when held in front of the cat.
     ShapePath {
-      fillColor: root.pose === "groom" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
-      strokeColor: root.pose === "groom" ? root.detailColor : "transparent"
-      strokeWidth: 1.05
+      fillColor: root.iconColor
+      strokeColor: root.detailColor
+      strokeWidth: root.pawStroke
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
-      PathSvg { path: root.pose === "groom" ? Frames.groomPaw(root.frameIndex) : "" }
+      PathSvg { path: Frames.reactionPaw(root.pose, root.frameIndex) }
     }
 
     // Cardboard box + rim paws ("If I fits, I sits!")
@@ -102,9 +107,9 @@ Item {
       PathSvg { path: root.pose === "boxSit" ? Frames.boxDetail() : "" }
     }
     ShapePath {
-      fillColor: root.pose === "boxSit" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
+      fillColor: root.pose === "boxSit" ? root.iconColor : "transparent"
       strokeColor: root.pose === "boxSit" ? root.detailColor : "transparent"
-      strokeWidth: 0.85
+      strokeWidth: root.pawStroke
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "boxSit" ? Frames.boxPaws(root.frameIndex) : "" }
@@ -112,9 +117,9 @@ Item {
 
     // Alternating highlighted kneading paws ("making biscuits")
     ShapePath {
-      fillColor: root.pose === "knead" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
+      fillColor: root.pose === "knead" ? root.iconColor : "transparent"
       strokeColor: root.pose === "knead" ? root.detailColor : "transparent"
-      strokeWidth: 0.95
+      strokeWidth: root.pawStroke
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "knead" ? Frames.kneadPaws(root.frameIndex) : "" }
@@ -124,32 +129,91 @@ Item {
     ShapePath {
       fillColor: root.pose === "coding" ? "#8c9aaf" : "transparent"
       strokeColor: root.pose === "coding" ? root.detailColor : "transparent"
-      strokeWidth: 0.7
+      strokeWidth: 0.6
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "coding" ? Frames.laptopProp() : "" }
     }
     ShapePath {
       fillColor: "transparent"
       strokeColor: root.pose === "coding" ? root.screenColor : "transparent"
-      strokeWidth: 0.8
+      strokeWidth: 0.6
       capStyle: ShapePath.RoundCap
       PathSvg { path: root.pose === "coding" ? Frames.laptopScreen(root.frameIndex) : "" }
     }
     ShapePath {
-      fillColor: root.pose === "coding" ? Qt.lighter(root.iconColor, 1.16) : "transparent"
+      fillColor: root.pose === "coding" ? root.iconColor : "transparent"
       strokeColor: root.pose === "coding" ? root.detailColor : "transparent"
-      strokeWidth: 0.85
+      strokeWidth: root.pawStroke
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "coding" ? Frames.typingPaws(root.frameIndex) : "" }
     }
 
-    // Movie / YouTube: fluffy popcorn + red bucket
+    // Writing / office / design: clipboard filling with handwriting, pencil in paw
+    ShapePath {
+      fillColor: root.pose === "writing" ? "#f4efe1" : "transparent"
+      strokeColor: root.pose === "writing" ? root.detailColor : "transparent"
+      strokeWidth: 0.7
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "writing" ? Frames.clipboardProp() : "" }
+    }
+    ShapePath {
+      fillColor: root.pose === "writing" ? "#8c9aaf" : "transparent"
+      strokeColor: root.pose === "writing" ? root.detailColor : "transparent"
+      strokeWidth: 0.5
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "writing" ? Frames.clipboardClip() : "" }
+    }
+    ShapePath {
+      fillColor: "transparent"
+      strokeColor: root.pose === "writing" ? "#4f6a9a" : "transparent"
+      strokeWidth: 0.55
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "writing" ? Frames.handwriting(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: "transparent"
+      strokeColor: root.pose === "writing" ? root.iconColor : "transparent"
+      strokeWidth: 1.7
+      capStyle: ShapePath.RoundCap
+      PathSvg { path: root.pose === "writing" ? Frames.writingArm(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: root.pose === "writing" ? root.noteColor : "transparent"
+      strokeColor: root.pose === "writing" ? root.detailColor : "transparent"
+      strokeWidth: 0.35
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "writing" ? Frames.pencilBody(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: root.pose === "writing" ? "#4a4a55" : "transparent"
+      strokeWidth: 0
+      PathSvg { path: root.pose === "writing" ? Frames.pencilTip(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: root.pose === "writing" ? root.iconColor : "transparent"
+      strokeColor: root.pose === "writing" ? root.detailColor : "transparent"
+      strokeWidth: root.pawStroke
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "writing" ? Frames.writingPaw(root.frameIndex) : "" }
+    }
+
+    // Movie / YouTube: heaped popcorn in a striped cinema tub, one kernel tossed up
     ShapePath {
       fillColor: root.pose === "movie" ? "#fff4c2" : "transparent"
       strokeColor: root.pose === "movie" ? root.detailColor : "transparent"
       strokeWidth: 0.6
+      joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "movie" ? Frames.popcornTop(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: "transparent"
+      strokeColor: root.pose === "movie" ? "#d9a441" : "transparent"
+      strokeWidth: 0.45
+      capStyle: ShapePath.RoundCap
+      PathSvg { path: root.pose === "movie" ? Frames.popcornKernels(root.frameIndex) : "" }
     }
     ShapePath {
       fillColor: root.pose === "movie" ? root.popcornColor : "transparent"
@@ -158,14 +222,31 @@ Item {
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "movie" ? Frames.popcornBucket() : "" }
     }
+    ShapePath {
+      fillColor: root.pose === "movie" ? "#f7f3ea" : "transparent"
+      strokeWidth: 0
+      PathSvg { path: root.pose === "movie" ? Frames.popcornStripes() : "" }
+    }
+
+    // Screenshot helper: camera flash while she hides her eyes
+    ShapePath {
+      fillColor: root.pose === "cameraShy" ? "#fffbe6" : "transparent"
+      strokeColor: root.pose === "cameraShy" ? root.detailColor : "transparent"
+      strokeWidth: 0.4
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.pose === "cameraShy" ? Frames.cameraFlash(root.frameIndex) : "" }
+    }
 
     // Music: cute headphones + golden floating music note
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "music" ? root.headphoneColor : "transparent"
+      strokeColor: root.headphoneColor
       strokeWidth: 1.15
       capStyle: ShapePath.RoundCap
-      PathSvg { path: root.pose === "music" ? Frames.headphones(root.frameIndex) : "" }
+      PathSvg {
+        path: root.pose === "music" || (root.pose === "mediaOff" && root.frameIndex === 0)
+          ? Frames.headphones(root.frameIndex) : ""
+      }
     }
     ShapePath {
       fillColor: "transparent"
@@ -219,16 +300,32 @@ Item {
     ShapePath {
       fillColor: root.pose === "reading" ? "#eee8d5" : "transparent"
       strokeColor: root.pose === "reading" ? root.detailColor : "transparent"
-      strokeWidth: 0.65
+      strokeWidth: 0.6
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "reading" ? Frames.bookProp() : "" }
     }
-
-    // Fish prop during evening dinner
     ShapePath {
-      fillColor: root.pose === "eat" ? root.iconColor : "transparent"
-      strokeWidth: 0
+      fillColor: "transparent"
+      strokeColor: root.pose === "reading" ? "#8c9aaf" : "transparent"
+      strokeWidth: 0.4
+      capStyle: ShapePath.RoundCap
+      PathSvg { path: root.pose === "reading" ? Frames.bookLines() : "" }
+    }
+
+    // Fish prop during evening dinner and treats
+    ShapePath {
+      fillColor: root.pose === "eat" ? root.fishColor : "transparent"
+      strokeColor: root.pose === "eat" ? root.detailColor : "transparent"
+      strokeWidth: 0.5
+      joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.pose === "eat" ? Frames.fish(root.frameIndex) : "" }
+    }
+    ShapePath {
+      fillColor: "transparent"
+      strokeColor: root.pose === "eat" ? root.detailColor : "transparent"
+      strokeWidth: 0.8
+      capStyle: ShapePath.RoundCap
+      PathSvg { path: root.pose === "eat" ? Frames.fishEye(root.frameIndex) : "" }
     }
 
     // Woolen yarn ball + thread prop
@@ -253,13 +350,15 @@ Item {
       PathSvg { path: root.pose === "butterfly" ? Frames.butterfly(root.frameIndex) : "" }
     }
 
-    // Zoomies speed-dust streaks
+    // Dust trails the zoomies or the skid after a missed pounce.
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "zoomies" ? "#a5aebe" : "transparent"
+      strokeColor: root.pose === "laserMiss" ? root.iconColor : "#a5aebe"
       strokeWidth: 0.9
       capStyle: ShapePath.RoundCap
-      PathSvg { path: root.pose === "zoomies" ? Frames.zoomiesDust(root.frameIndex) : "" }
+      PathSvg {
+        path: root.pose === "zoomies" || root.pose === "laserMiss" ? Frames.zoomiesDust(root.frameIndex) : ""
+      }
     }
 
     // Happy pets and kneading get a heart; a disturbed nap gets an exclamation.
@@ -279,11 +378,11 @@ Item {
     // Floating Z while curled up asleep
     ShapePath {
       fillColor: "transparent"
-      strokeColor: root.pose === "sleep" ? root.iconColor : "transparent"
+      strokeColor: root.isNapping ? root.iconColor : "transparent"
       strokeWidth: 1.35
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
-      PathSvg { path: root.pose === "sleep" ? Frames.sleepZ(root.frameIndex) : "" }
+      PathSvg { path: root.isNapping ? Frames.sleepZ(root.sleepFrame) : "" }
     }
   }
 }

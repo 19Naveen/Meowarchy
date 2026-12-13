@@ -30,27 +30,66 @@ function nextActivity(hour, ateToday, random, calm, previous) {
   return { pose: "knead", ticks: 44 }
 }
 
+// The app lists are data: config/apps.json ships the defaults and the user's
+// ${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/apps.json is merged on top.
+// Checked in this order; "none" makes an app do nothing.
+var ACTIVITIES = ["none", "movie", "coding", "writing", "gaming", "chat", "reading"]
+
+function plainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+function entryList(list) {
+  return (Array.isArray(list) ? list : []).filter(function(entry) { return typeof entry === "string" })
+    .map(function(entry) { return entry.trim().toLowerCase() })
+    .filter(function(entry) { return entry !== "" })
+}
+
+// Merge shipped defaults with the user's file. The user's app entries are
+// checked first, so they win; browsers, players and sites add up.
+function appRules(defaults, user) {
+  var sources = [plainObject(user) ? user : {}, plainObject(defaults) ? defaults : {}]
+  var apps = []
+  sources.forEach(function(source) {
+    var lists = plainObject(source.apps) ? source.apps : {}
+    ACTIVITIES.forEach(function(activity) {
+      var entries = entryList(lists[activity])
+      if (entries.length) apps.push([activity, entries])
+    })
+  })
+  var players = Object.create(null)
+  sources.slice().reverse().forEach(function(source) {
+    var map = plainObject(source.videoPlayers) ? source.videoPlayers : {}
+    Object.keys(map).forEach(function(name) {
+      var canonical = name.trim().toLowerCase()
+      if (canonical) entryList(map[name]).concat([canonical]).forEach(function(id) { players[id] = canonical })
+    })
+  })
+  function joined(key) { return entryList(sources[1][key]).concat(entryList(sources[0][key])) }
+  return { apps: apps, browsers: joined("browsers"), videoPlayers: players,
+    videoSites: joined("videoSites"), notVideoSites: joined("notVideoSites") }
+}
+
+// An entry matches the whole app ID or a whole part of it between . - _ or spaces:
+// "zen" matches "app.zen_browser.zen" but not "zenity"; "steam" matches "steam_app_620".
+function appMatches(id, entry) {
+  for (var at = id.indexOf(entry); at >= 0; at = id.indexOf(entry, at + 1)) {
+    var before = at === 0 ? "." : id.charAt(at - 1)
+    var after = at + entry.length === id.length ? "." : id.charAt(at + entry.length)
+    if (". -_".indexOf(before) >= 0 && ". -_".indexOf(after) >= 0) return true
+  }
+  return false
+}
+
 // Use the app identifier only; window titles can contain private text.
-function windowActivity(appClass) {
-  var hay = (appClass || "").toLowerCase()
-  if (!hay.trim()) return ""
-  // Specific web/app media & AI contexts take priority over generic browser match
-  if (/(youtube|netflix|prime video|twitch|vlc|mpv|celluloid|haruna|totem|showtime|plex|jellyfin|disney\+|stremio|freetube|cinema|movie|anime)/.test(hay)) {
-    return "movie"
+function windowActivity(appClass, rules) {
+  var id = typeof appClass === "string" ? appClass.trim().toLowerCase() : ""
+  if (!id || !rules) return ""
+  for (var i = 0; i < rules.apps.length; i++) {
+    if (rules.apps[i][1].some(function(entry) { return appMatches(id, entry) }))
+      return rules.apps[i][0] === "none" ? "" : rules.apps[i][0]
   }
-  if (/(vscode|code-oss|\bcode\b|cursor|neovim|nvim|\bvim\b|\bzed\b|jetbrains|pycharm|intellij|webstorm|alacritty|kitty|ghostty|wezterm|\bfoot\b|tmux|claude|gemini|chatgpt|copilot|antigravity|opencode|aider|terminal|github)/.test(hay)) {
-    return "coding"
-  }
-  if (/(steam|lutris|heroic|minecraft|retroarch|gamescope|\bcs2\b|valorant|dota|elden ring|hollow knight|balatro|stardew|cyberpunk|\bwine\b|proton)/.test(hay)) {
-    return "gaming"
-  }
-  if (/(discord|slack|telegram|whatsapp|signal|thunderbird|gmail|protonmail|element|teams|messages)/.test(hay)) {
-    return "chat"
-  }
-  if (/(firefox|chromium|chrome|brave|zen-browser|\bzen\b|vivaldi|obsidian|notion|zathura|okular|evince|calibre|\.pdf|wikipedia|reddit|hacker news)/.test(hay)) {
-    return "reading"
-  }
-  return ""
+  return isBrowser(id, rules) ? "reading" : ""
 }
 
 function batteryGate(armed, present, percent, discharging, charging) {
@@ -82,7 +121,7 @@ function clickReaction(action, motionEnabled, cooldown) {
   if (!motionEnabled || cooldown > 0) return ""
   if (action === "sleep") return "sleepPet"
   if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) return "playPet"
-  if (["rest", "walk", "returnWalk", "glance", "yawn", "groom", "boxSit", "knead", "coding", "movie", "music", "gaming", "reading", "chat"].indexOf(action) >= 0) return "pet"
+  if (["rest", "walk", "returnWalk", "glance", "yawn", "groom", "boxSit", "knead", "coding", "writing", "movie", "music", "gaming", "reading", "chat"].indexOf(action) >= 0) return "pet"
   return ""
 }
 
@@ -97,7 +136,7 @@ function canStartEvent(action) {
 
 function canMeow(action, visible, motionEnabled, dnd, pendingVital, lastAt, now) {
   if (!visible || !motionEnabled || dnd !== false || pendingVital) return false
-  if (["rest", "walk", "play", "yarn", "butterfly", "boxSit", "knead", "coding", "movie", "music", "gaming", "reading", "chat", "sleep", "groom"].indexOf(action) < 0) return false
+  if (["rest", "walk", "play", "yarn", "butterfly", "boxSit", "knead", "coding", "writing", "movie", "music", "gaming", "reading", "chat", "sleep", "groom"].indexOf(action) < 0) return false
   return lastAt < 0 || (now >= lastAt && now - lastAt >= 30000)
 }
 
@@ -117,10 +156,56 @@ function canLaser(action, time, visible, motionEnabled, pendingVital) {
     && ["rest", "sleep", "walk", "boxSit", "groom", "knead", "play", "yarn", "butterfly", "music"].includes(action)
 }
 
-function musicMode(action, playing, time) {
-  var listening = playing && (time === "day" || time === "evening")
-  if (action === "music") return listening ? "keep" : "stop"
-  return listening && (action === "rest" || action === "boxSit") ? "start" : ""
+// App IDs, desktop entries and MPRIS service IDs reduce to one lower-case key.
+function appKey(appId) {
+  if (typeof appId !== "string") return ""
+  return appId.trim().toLowerCase()
+    .replace(/^org\.mpris\.mediaplayer2\./, "")
+    .replace(/(?:\.desktop|\.instance[0-9_]+)$/, "")
+}
+
+// Known video players match by exact ID or alias from the rules' videoPlayers.
+function videoPlayer(appId, rules) {
+  var id = appKey(appId)
+  return rules && Object.prototype.hasOwnProperty.call(rules.videoPlayers, id) ? rules.videoPlayers[id] : ""
+}
+
+// Only the host of a player's xesam:url is read; path, query and track title stay private.
+// A listed site matches itself and its subdomains.
+function videoSite(url, rules) {
+  var host = /^https?:\/\/([^\/?#:]+)/i.exec(typeof url === "string" ? url : "")
+  if (!host || !rules) return false
+  var name = host[1].toLowerCase()
+  function listed(sites) {
+    return sites.some(function(site) { return name === site || name.slice(-site.length - 1) === "." + site })
+  }
+  return listed(rules.videoSites) && !listed(rules.notVideoSites)
+}
+
+function isBrowser(appId, rules) {
+  var id = appKey(appId)
+  return !!id && !!rules && rules.browsers.some(function(entry) { return appMatches(id, entry) })
+}
+
+// Gecko sends the page URL, so only video sites count. Chromium sends none.
+// ponytail: a playing Chromium browser always counts as video, so YouTube Music there gets popcorn too.
+function browserVideo(playerIds, url, rules) {
+  if (!(playerIds || []).some(function(id) { return isBrowser(id, rules) })) return false
+  return typeof url === "string" && url !== "" ? videoSite(url, rules) : true
+}
+
+// playingVideoPlayers holds native video players and "browser" for a browser playing video.
+function mediaPose(playing, focusedAppId, playingVideoPlayers, time, rules) {
+  if (!playing || (time !== "day" && time !== "evening")) return ""
+  var focused = videoPlayer(focusedAppId, rules) || (isBrowser(focusedAppId, rules) ? "browser" : "")
+  if (focused && (playingVideoPlayers || []).some(function(id) { return (videoPlayer(id, rules) || id) === focused }))
+    return "movie"
+  return "music"
+}
+
+// A still-focused app gets its pose again after three quiet minutes.
+function focusRepeat(activity, lastAt, now) {
+  return !!activity && activity !== "movie" && (lastAt < 0 || now - lastAt >= 180000)
 }
 
 // Express quiet-state intervals in 120 ms ticks; moving poses still use one.
@@ -141,20 +226,29 @@ function laserDotCenter(x, laneWidth, diameter) {
   return Math.max(radius, Math.min(laneWidth - radius, x))
 }
 
+var laserSwatReach = 11
+var laserPounceRange = 26
+
 function laserStep(catCenterX, laserX, currentFacingLeft, laserStillTicks) {
   var dx = laserX - catCenterX
   var dist = Math.abs(dx)
   var facingLeft = dist > 3 ? (dx < 0) : !!currentFacingLeft
-  if (dist > 26) {
+  if (dist > laserPounceRange) {
     return { pose: "laserChase", speed: 3.4, facingLeft: facingLeft }
   }
-  if (dist > 11) {
+  if (dist > laserSwatReach) {
     if (laserStillTicks >= 4) {
       return { pose: "laserPounce", speed: 2.6, facingLeft: facingLeft }
     }
     return { pose: "laserStalk", speed: 1.1, facingLeft: facingLeft }
   }
   return { pose: "laserSwat", speed: 0, facingLeft: facingLeft }
+}
+
+// Speed is the distance covered in one tick toward the target.
+function laserOutcome(center, target, speed) {
+  var reach = Math.min(laserPounceRange, laserSwatReach + Math.max(0, speed))
+  return Math.abs(target - center) <= reach ? "laserCatch" : "laserMiss"
 }
 
 function workspaceDirection(previous, current) {
@@ -168,14 +262,21 @@ function canWakeFromIdle(action, time, visible, motionEnabled, pendingVital) {
     && ["sleep", "rest", "boxSit"].includes(action)
 }
 
+function idleGreeting(elapsedMs) {
+  return elapsedMs >= 5 * 60 * 1000 ? "returnWake" : "idleBlink"
+}
+
 if (typeof module !== "undefined") module.exports = {
   period: period, nextActivity: nextActivity, windowActivity: windowActivity,
+  appRules: appRules, appMatches: appMatches,
   batteryGate: batteryGate, playStage: playStage, playPetStage: playPetStage,
   walkFrame: walkFrame, periodEvent: periodEvent, clickReaction: clickReaction,
   recoveryEdge: recoveryEdge, canStartEvent: canStartEvent,
   canMeow: canMeow, canAmbient: canAmbient, canRatChase: canRatChase,
   canLaser: canLaser, laserMoved: laserMoved, laserDotCenter: laserDotCenter, laserStep: laserStep,
-  musicMode: musicMode, tickStride: tickStride,
+  laserOutcome: laserOutcome, videoPlayer: videoPlayer, mediaPose: mediaPose,
+  videoSite: videoSite, isBrowser: isBrowser, browserVideo: browserVideo,
+  focusRepeat: focusRepeat, tickStride: tickStride,
   workspaceDirection: workspaceDirection,
-  napNext: napNext, canWakeFromIdle: canWakeFromIdle
+  napNext: napNext, canWakeFromIdle: canWakeFromIdle, idleGreeting: idleGreeting
 }

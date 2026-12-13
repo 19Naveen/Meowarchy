@@ -36,9 +36,14 @@ var FISH_FRAMES = [
 // Round tucked cat body + distinct Fish-Dinner cat head nestled in front +
 // SEPARATE bordered fluffy tail curling around the front paws under the chin!
 // ============================================================================
+function curledNapBody(earX, earY) {
+  return "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 8.4 L 14.0 4.6 L 16.2 7.0 Q 17.4 6.8 18.4 7.1 L "
+    + earX + " " + earY + " L 20.6 8.4 Q 22.2 10.2 21.4 13.4 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z"
+}
+
 var SLEEP_FRAMES = [
   // Frame 0: Cozy curled cat croissant (exhale)
-  "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 8.4 L 14.0 4.6 L 16.2 7.0 Q 17.4 6.8 18.4 7.1 L 20.2 4.8 L 20.6 8.4 Q 22.2 10.2 21.4 13.4 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z",
+  curledNapBody(20.2, 4.8),
   // Frame 1: Gentle breathing rise (inhale)
   "M 3.6 16.4 Q 1.6 14.6 2.4 10.2 Q 3.6 6.0 8.8 6.0 Q 11.6 6.0 13.2 7.8 L 14.0 4.2 L 16.2 6.6 Q 17.4 6.4 18.4 6.7 L 20.2 4.4 L 20.6 8.0 Q 22.2 9.8 21.4 13.2 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z"
 ]
@@ -89,6 +94,10 @@ var CROUCH_FRAME =
 
 var CROUCH_WIGGLE_FRAME =
   "M 4.4 10.8 Q 2.0 9.8 1.2 7.8 Q 0.8 6.6 2.0 6.4 Q 3.2 6.4 4.0 8.0 Q 4.8 9.2 6.0 9.2 Q 9.4 8.0 13.6 9.0 L 14.6 8.4 L 15.2 4.8 L 17.8 7.0 Q 19.0 6.8 20.0 7.2 L 21.6 5.0 L 22.0 8.6 Q 23.4 10.2 22.8 12.2 Q 22.0 13.6 20.0 13.8 L 21.6 15.6 Q 22.0 16.8 20.4 16.8 L 16.8 16.8 Q 15.8 16.8 15.4 15.4 L 14.8 14.4 Q 11.4 14.8 8.4 14.6 Q 7.4 16.8 4.8 16.8 Q 3.0 16.8 3.2 14.4 Q 3.4 12.4 4.4 10.8 Z"
+
+var CROUCH_CLOSED = "M 16.1 9.6 Q 16.9 10.5 17.7 10.0 M 19.6 10.0 Q 20.4 10.5 21.2 9.6"
+var CROUCH_PEEK = "M 17.3 9.2 L 17.3 10.3 M 19.6 10.0 Q 20.4 10.5 21.2 9.6"
+var CROUCH_OPEN = "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
 
 // Bowls are drawn by the widget, so the feeding cat only lowers its muzzle.
 var CARE_LOWERED = "M 4.2 10.8 Q 2.1 10.0 1.0 8.4 Q 0.3 7.2 1.5 6.7 Q 2.6 6.5 3.5 7.7 Q 4.7 9.0 6.1 9.0 Q 9.7 7.4 13.8 9.0 Q 15.0 9.7 16.3 10.0 L 17.0 6.5 L 19.1 8.7 Q 20.1 8.7 20.9 9.1 L 22.5 7.1 L 22.8 10.8 Q 24.0 12.6 23.8 14.6 Q 23.1 15.7 21.6 15.7 L 20.7 16.7 L 17.4 16.7 Q 16.1 16.7 15.5 14.5 Q 12.1 15.3 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 10.8 Z"
@@ -142,12 +151,14 @@ var YARN_BALL_FRAMES = [
   "M 18.8 13.2 Q 18.8 11.0 21.0 11.0 Q 23.2 11.0 23.2 13.2 Q 23.2 15.4 21.0 15.4 Q 18.8 15.4 18.8 13.2 Z",
   "M 18.0 14.8 Q 18.0 12.6 20.2 12.6 Q 22.4 12.6 22.4 14.8 Q 22.4 17.0 20.2 17.0 Q 18.0 17.0 18.0 14.8 Z"
 ]
-var YARN_THREAD_FRAMES = [
-  "M 19.2 13.8 Q 20.6 14.6 21.8 13.8 M 19.4 15.6 Q 20.6 14.8 21.6 15.8 M 18.2 16.4 Q 16.6 17.2 15.4 16.4",
-  "M 20.2 13.4 Q 21.4 14.6 22.6 13.6 M 20.4 15.6 Q 21.6 14.8 22.6 15.4 M 19.2 16.2 Q 17.4 17.4 16.0 16.4",
-  "M 19.8 12.2 Q 21.0 13.2 22.2 12.4 M 20.0 14.2 Q 21.0 13.4 22.2 14.2 M 18.8 14.8 Q 17.2 16.8 15.8 16.2",
-  "M 19.0 13.8 Q 20.2 14.8 21.4 13.8 M 19.2 15.6 Q 20.2 14.8 21.4 15.8 M 18.0 16.4 Q 16.4 17.2 15.2 16.6"
-]
+// Wraps cross the ball diagonally (alternating as it rolls) and a loose strand trails on the floor.
+function yarnWraps(cx, cy, flip) {
+  function p(dx, dy) { return (cx + (flip ? -dx : dx)).toFixed(1) + " " + (cy + dy).toFixed(1) }
+  return "M " + p(-1.7, -0.9) + " Q " + p(0.0, -0.2) + " " + p(0.9, 1.9)
+    + " M " + p(-0.7, -2.0) + " Q " + p(1.0, -0.9) + " " + p(2.0, 0.5)
+    + " M " + (cx - 1.5).toFixed(1) + " " + (cy + 1.6).toFixed(1) + " Q " + (cx - 2.6).toFixed(1) + " 16.9 " + (cx - 4.2).toFixed(1) + " 16.7"
+}
+var YARN_THREAD_FRAMES = [yarnWraps(20.4, 14.8, false), yarnWraps(21.4, 14.6, true), yarnWraps(21.0, 13.2, false), yarnWraps(20.2, 14.8, true)]
 
 // ============================================================================
 // IF I FITS, I SITS! (boxSit)
@@ -164,14 +175,20 @@ var BOX_FACE_FRAMES = [
   "M 9.4 7.8 Q 10.2 7.0 11.0 7.8 M 13.0 7.8 Q 13.8 7.0 14.6 7.8",
   "M 9.4 8.6 Q 10.2 9.2 11.0 8.6 M 13.0 8.6 Q 13.8 9.2 14.6 8.6"
 ]
-var BOX_PROP_PATH = "M 4.4 10.4 L 19.6 10.4 L 19.6 16.8 L 4.4 16.8 Z M 4.4 10.4 L 2.2 12.2 L 4.4 13.0 Z M 19.6 10.4 L 21.8 12.2 L 19.6 13.0 Z"
+// Box with both top flaps folded open outward, hinged on the rim.
+var BOX_PROP_PATH = "M 4.4 10.4 L 19.6 10.4 L 19.6 16.8 L 4.4 16.8 Z M 4.4 10.4 L 1.4 8.8 L 1.6 11.6 L 4.4 12.8 Z M 19.6 10.4 L 22.6 8.8 L 22.4 11.6 L 19.6 12.8 Z"
 var BOX_DETAIL_PATH = "M 4.4 10.4 L 19.6 10.4 M 9.0 13.6 L 15.0 13.6"
-var BOX_PAWS_FRAMES = [
-  "M 7.4 10.4 Q 7.4 9.2 8.8 9.2 Q 10.0 9.2 10.0 10.6 Q 10.0 11.6 8.8 11.6 Q 7.4 11.6 7.4 10.4 Z M 14.0 10.4 Q 14.0 9.2 15.4 9.2 Q 16.6 9.2 16.6 10.6 Q 16.6 11.6 15.4 11.6 Q 14.0 11.6 14.0 10.4 Z",
-  "",
-  "M 7.4 10.2 Q 7.4 9.0 8.8 9.0 Q 10.0 9.0 10.0 10.4 Q 10.0 11.4 8.8 11.4 Q 7.4 11.4 7.4 10.2 Z M 14.0 10.2 Q 14.0 9.0 15.4 9.0 Q 16.6 9.0 16.6 10.4 Q 16.6 11.4 15.4 11.4 Q 14.0 11.4 14.0 10.2 Z",
-  "M 7.4 10.4 Q 7.4 9.2 8.8 9.2 Q 10.0 9.2 10.0 10.6 Q 10.0 11.6 8.8 11.6 Q 7.4 11.6 7.4 10.4 Z M 14.0 10.4 Q 14.0 9.2 15.4 9.2 Q 16.6 9.2 16.6 10.6 Q 16.6 11.6 15.4 11.6 Q 14.0 11.6 14.0 10.4 Z"
-]
+// Paws hooked over the rim at the cat's sides, well below and outside the eyes.
+function boxRimPaws(dy) {
+  function paw(x) {
+    var y = 10.0 + dy
+    return "M " + x + " " + (y + 0.6).toFixed(1) + " Q " + x + " " + y.toFixed(1) + " " + (x + 1.0).toFixed(1) + " " + y.toFixed(1)
+      + " L " + (x + 1.6).toFixed(1) + " " + y.toFixed(1) + " Q " + (x + 2.6).toFixed(1) + " " + y.toFixed(1) + " " + (x + 2.6).toFixed(1) + " " + (y + 0.6).toFixed(1)
+      + " L " + (x + 2.6).toFixed(1) + " " + (y + 1.6).toFixed(1) + " L " + x + " " + (y + 1.6).toFixed(1) + " Z"
+  }
+  return paw(5.6) + " " + paw(15.8)
+}
+var BOX_PAWS_FRAMES = [boxRimPaws(0), "", boxRimPaws(-0.2), boxRimPaws(0)]
 
 // ============================================================================
 // BUTTERFLY CHASE (butterfly) - TWO CLEAR SEPARATE EYES!
@@ -223,11 +240,12 @@ var CODING_FACE_FRAMES = [
   "M 10.4 8.2 L 10.4 9.0 M 13.6 8.2 L 13.6 9.0",
   "M 11.2 9.2 L 11.2 10.0 M 14.4 9.2 L 14.4 10.0"
 ]
-// Mini glowing laptop on the right + rapid alternating typing paws!
-var LAPTOP_PROP_PATH = "M 15.2 15.2 L 20.2 15.2 L 21.8 9.0 L 23.4 9.0 L 21.8 16.8 L 15.2 16.8 Z"
+// Open laptop beside her: lid frame with a see-through screen (odd-even hole) and a keyboard base.
+var LAPTOP_PROP_PATH = "M 16.8 8.6 L 23.6 8.6 L 23.6 14.6 L 16.8 14.6 Z M 17.5 9.3 L 22.9 9.3 L 22.9 13.9 L 17.5 13.9 Z M 15.4 16.8 L 16.6 14.6 L 23.6 14.6 L 23.9 16.8 Z"
+// Code lines grow as she types.
 var LAPTOP_SCREEN_FRAMES = [
-  "M 21.8 10.4 L 20.6 14.4 M 16.2 15.6 L 19.6 15.6",
-  "M 22.2 10.0 L 20.8 14.6 M 16.2 15.6 L 19.6 15.6"
+  "M 18.2 10.4 L 20.6 10.4 M 18.9 11.6 L 21.9 11.6 M 18.9 12.8 L 19.8 12.8",
+  "M 18.2 10.4 L 20.6 10.4 M 18.9 11.6 L 21.9 11.6 M 18.9 12.8 L 21.2 12.8"
 ]
 var TYPING_PAWS_FRAMES = [
   "M 14.4 14.6 Q 14.4 13.4 15.8 13.4 Q 17.0 13.4 17.0 14.8 Q 17.0 15.8 15.8 15.8 Q 14.4 15.8 14.4 14.6 Z M 16.8 15.6 Q 16.8 14.6 18.0 14.6 Q 19.0 14.6 19.0 15.8 Q 19.0 16.6 18.0 16.6 Q 16.8 16.6 16.8 15.6 Z",
@@ -239,13 +257,19 @@ var MOVIE_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[1], EAT_FRAMES
 var MOVIE_FACE_FRAMES = [
   "M 10.2 8.2 L 10.2 9.0 M 13.4 8.2 L 13.4 9.0",
   "M 10.2 7.8 L 10.2 8.6 M 13.4 7.8 L 13.4 8.6",
-  "M 10.6 9.4 Q 11.3 8.6 12.0 9.4 M 13.6 9.4 Q 14.3 8.6 15.0 9.4",
+  "M 10.4 9.4 L 12.0 9.4 M 13.6 9.4 L 15.2 9.4",
   "M 10.2 8.2 L 10.2 9.0 M 13.4 8.2 L 13.4 9.0"
 ]
-var POPCORN_BUCKET_PATH = "M 17.4 12.6 L 22.8 12.6 L 22.0 16.8 L 18.2 16.8 Z"
-var POPCORN_TOP_FRAMES = [
-  "M 17.6 12.4 Q 18.4 10.8 19.6 11.6 Q 20.4 10.4 21.4 11.6 Q 22.4 11.0 22.6 12.4 Z",
-  "M 17.8 12.4 Q 18.6 11.0 19.6 11.8 Q 20.4 10.8 21.4 11.8 Q 22.2 11.2 22.4 12.4 Z"
+// Striped cinema tub with a heaped, overflowing pile; one kernel hops toward her mouth.
+var POPCORN_BUCKET_PATH = "M 17.4 11.4 L 23.6 11.4 L 22.7 16.8 L 18.3 16.8 Z"
+var POPCORN_STRIPES_PATH = "M 18.64 11.4 L 19.88 11.4 L 20.06 16.8 L 19.18 16.8 Z M 21.12 11.4 L 22.36 11.4 L 21.82 16.8 L 20.94 16.8 Z"
+var POPCORN_PILE = "M 17.3 11.6 Q 16.7 10.4 17.9 9.9 Q 17.9 8.4 19.4 8.6 Q 20.0 7.3 21.4 8.0 Q 22.8 7.6 23.0 9.1 Q 24.0 9.7 23.7 10.8 Q 23.9 11.6 23.4 11.6 Z"
+var POPCORN_PILE_LOW = "M 17.3 11.6 Q 16.8 10.6 17.9 10.2 Q 18.0 8.8 19.4 9.0 Q 20.1 7.8 21.4 8.4 Q 22.7 8.0 22.9 9.4 Q 23.9 9.9 23.7 10.9 Q 23.9 11.6 23.4 11.6 Z"
+var POPCORN_KERNEL = " M 16.2 5.4 Q 16.2 4.6 17.0 4.6 Q 17.8 4.6 17.8 5.4 Q 17.8 6.2 17.0 6.2 Q 16.2 6.2 16.2 5.4 Z"
+var POPCORN_TOP_FRAMES = [POPCORN_PILE, POPCORN_PILE + POPCORN_KERNEL, POPCORN_PILE_LOW, POPCORN_PILE_LOW]
+var POPCORN_KERNEL_LINES = [
+  "M 18.9 10.6 Q 19.4 9.9 20.1 10.4 M 20.7 9.2 Q 21.4 8.6 22.0 9.3 M 21.9 10.9 Q 22.5 10.3 23.1 10.8",
+  "M 18.9 10.8 Q 19.4 10.2 20.1 10.7 M 20.7 9.6 Q 21.4 9.0 22.0 9.7 M 21.9 11.0 Q 22.5 10.5 23.1 10.9"
 ]
 
 // Music: Cute headphones arc + earcups on the cat!
@@ -302,7 +326,74 @@ var GLASSES_FRAMES = [
   "M 8.8 8.7 Q 8.8 7.3 10.2 7.3 Q 11.6 7.3 11.6 8.7 Q 11.6 10.1 10.2 10.1 Q 8.8 10.1 8.8 8.7 Z M 11.6 8.6 L 12.2 8.6 M 12.2 8.7 Q 12.2 7.3 13.6 7.3 Q 15.0 7.3 15.0 8.7 Q 15.0 10.1 13.6 10.1 Q 12.2 10.1 12.2 8.7 Z",
   "M 9.4 9.7 Q 9.4 8.3 10.8 8.3 Q 12.2 8.3 12.2 9.7 Q 12.2 11.1 10.8 11.1 Q 9.4 11.1 9.4 9.7 Z M 12.2 9.6 L 12.8 9.6 M 12.8 9.7 Q 12.8 8.3 14.2 8.3 Q 15.6 8.3 15.6 9.7 Q 15.6 11.1 14.2 11.1 Q 12.8 11.1 12.8 9.7 Z"
 ]
-var BOOK_PROP_PATH = "M 16.6 16.8 L 19.8 15.8 L 23.0 16.8 L 22.6 13.8 L 19.8 13.0 L 17.0 13.8 Z M 19.8 13.0 L 19.8 15.8"
+// Open book held up in front of her chest: two curved pages meeting at the spine, with text lines.
+var BOOK_PROP_PATH = "M 8.2 11.6 Q 10.1 10.8 12.0 11.6 L 12.0 15.8 Q 10.1 15.0 8.2 15.8 Z M 12.0 11.6 Q 13.9 10.8 15.8 11.6 L 15.8 15.8 Q 13.9 15.0 12.0 15.8 Z"
+var BOOK_LINES_PATH = "M 9.0 12.6 L 11.2 12.6 M 9.0 13.6 L 11.2 13.6 M 9.0 14.6 L 10.6 14.6 M 12.8 12.6 L 15.0 12.6 M 12.8 13.6 L 15.0 13.6 M 12.8 14.6 L 14.2 14.6"
+
+// ============================================================================
+// WRITING (LibreOffice / OnlyOffice / Obsidian / Notion / GIMP / Figma)
+// Busy cat filling a clipboard with handwriting, pencil in paw. Six steps per
+// page: half a line, the full line, for three lines; then a fresh page.
+// ============================================================================
+var WRITING_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[3], EAT_FRAMES[0], EAT_FRAMES[3], EAT_FRAMES[0], EAT_FRAMES[3]]
+var WRITING_FACE_FRAMES = [
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  "M 11.8 9.0 L 11.8 9.7 M 14.8 9.0 L 14.8 9.7",
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  "M 11.8 9.0 L 11.8 9.7 M 14.8 9.0 L 14.8 9.7",
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  EAT_FACE_FRAMES[3]
+]
+var CLIPBOARD_PATH = "M 17.8 8.2 L 22.4 8.2 Q 22.8 8.2 22.8 8.6 L 22.8 16.4 Q 22.8 16.8 22.4 16.8 L 17.8 16.8 Q 17.4 16.8 17.4 16.4 L 17.4 8.6 Q 17.4 8.2 17.8 8.2 Z"
+var CLIPBOARD_CLIP_PATH = "M 19.3 7.4 L 20.9 7.4 Q 21.2 7.4 21.2 7.7 L 21.2 9.0 L 19.0 9.0 L 19.0 7.7 Q 19.0 7.4 19.3 7.4 Z"
+var WRITING_LINE_Y = [10.4, 12.0, 13.6]
+// The pencil leans down-left from its tip at 60 degrees; the paw holds its far end.
+var PENCIL_DIR = [-0.5, 0.866]
+var PENCIL_NORMAL = [0.866, 0.5]
+
+function writingStep(index) { return ((Math.floor(index) % 6) + 6) % 6 }
+function writingTip(index) {
+  var step = writingStep(index)
+  return [step % 2 ? 22.0 : 20.2, WRITING_LINE_Y[Math.floor(step / 2)]]
+}
+// A point `along` the pencil from its tip, offset `side` across it.
+function pencilPoint(index, along, side) {
+  var tip = writingTip(index)
+  return (tip[0] + PENCIL_DIR[0] * along + PENCIL_NORMAL[0] * side).toFixed(2) + " "
+    + (tip[1] + PENCIL_DIR[1] * along + PENCIL_NORMAL[1] * side).toFixed(2)
+}
+function handwriting(index) {
+  var step = writingStep(index)
+  var current = Math.floor(step / 2)
+  var path = []
+  for (var line = 0; line <= current; line++) {
+    var y = WRITING_LINE_Y[line]
+    var d = "M 18.2 " + y + " Q 18.7 " + (y - 0.5).toFixed(1) + " 19.2 " + y + " Q 19.7 " + (y + 0.5).toFixed(1) + " 20.2 " + y
+    if (line < current || step % 2)
+      d += " Q 20.7 " + (y - 0.5).toFixed(1) + " 21.2 " + y + " Q 21.6 " + (y + 0.4).toFixed(1) + " 22.0 " + y
+    path.push(d)
+  }
+  return path.join(" ")
+}
+function pencilTip(index) {
+  return "M " + pencilPoint(index, 0, 0) + " L " + pencilPoint(index, 0.7, 0.42) + " L " + pencilPoint(index, 0.7, -0.42) + " Z"
+}
+function pencilBody(index) {
+  return "M " + pencilPoint(index, 0.7, 0.42) + " L " + pencilPoint(index, 3.6, 0.42)
+    + " L " + pencilPoint(index, 3.6, -0.42) + " L " + pencilPoint(index, 0.7, -0.42) + " Z"
+}
+// Coat-coloured arm from her chest to the paw, so the paw never floats.
+function writingArm(index) {
+  return "M 14.4 14.0 L " + pencilPoint(index, 3.6, 0)
+}
+function writingPaw(index) {
+  var tip = writingTip(index)
+  var x = tip[0] + PENCIL_DIR[0] * 3.6
+  var y = tip[1] + PENCIL_DIR[1] * 3.6
+  function p(dx, dy) { return (x + dx).toFixed(2) + " " + (y + dy).toFixed(2) }
+  return "M " + p(-1.1, 0) + " Q " + p(-1.1, -0.9) + " " + p(0, -0.9) + " Q " + p(1.1, -0.9) + " " + p(1.1, 0)
+    + " Q " + p(1.1, 0.9) + " " + p(0, 0.9) + " Q " + p(-1.1, 0.9) + " " + p(-1.1, 0) + " Z"
+}
 
 // ============================================================================
 // ZOOMIES, HEARTS, MUSIC NOTES, RAT, LASER
@@ -365,11 +456,6 @@ var EVENT_BODY = {
     SLEEP_FRAMES[1]
   ],
   groom: [GROOM_BODY_FRAMES[0], GROOM_BODY_FRAMES[1], GROOM_BODY_FRAMES[2]],
-  recover: [
-    "M 4.4 9.0 Q 1.8 6.4 2.2 3.6 Q 2.6 2.2 4.0 2.6 Q 5.0 3.0 4.8 4.8 Q 5.0 6.4 6.2 6.8 Q 9.4 4.6 13.6 6.8 L 14.6 6.2 L 15.2 2.4 L 17.8 4.8 Q 19.0 4.6 20.0 5.0 L 21.6 2.6 L 22.0 6.4 Q 23.4 8.0 22.8 10.2 Q 22.0 11.6 20.2 11.8 L 19.8 15.6 Q 19.6 16.8 18.4 16.8 Q 17.2 16.8 17.2 15.4 L 16.8 12.4 Q 13.0 12.2 9.2 12.4 L 8.0 15.6 Q 7.6 16.8 6.4 16.8 Q 5.2 16.8 5.4 15.4 L 5.4 11.8 Q 4.6 10.6 4.4 9.0 Z",
-    EAT_FRAMES[2],
-    WALK_FRAMES[1]
-  ],
   returnWalk: [
     "M 4.4 9.4 Q 2.6 6.4 2.8 3.2 Q 3.0 1.8 4.4 2.0 Q 5.4 2.4 5.2 4.4 Q 5.2 6.4 6.2 7.2 Q 8.8 6.4 13.2 7.0 L 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 21.0 15.6 Q 21.0 16.8 19.6 16.8 Q 18.4 16.8 18.2 15.4 L 17.6 12.6 Q 15.6 12.8 13.2 12.8 L 9.8 15.6 Q 9.4 16.8 8.2 16.8 Q 7.0 16.8 7.2 15.4 L 6.8 12.6 L 5.4 15.8 Q 4.8 16.8 3.6 16.6 Q 2.6 16.2 3.2 14.8 L 4.4 11.4 Q 4.2 10.4 4.4 9.4 Z",
     "M 4.4 9.2 Q 2.8 6.0 3.0 2.8 Q 3.2 1.6 4.6 1.8 Q 5.6 2.2 5.4 4.2 Q 5.4 6.2 6.2 7.0 Q 8.8 6.2 13.2 6.8 L 14.6 5.8 L 15.2 2.0 L 17.8 4.4 Q 19.0 4.2 20.0 4.6 L 21.6 2.2 L 22.0 6.0 Q 23.4 7.6 22.8 9.8 Q 22.0 11.2 20.2 11.4 L 19.8 15.6 Q 19.6 16.8 18.4 16.8 Q 17.2 16.8 17.2 15.4 L 16.8 12.6 Q 14.8 12.8 12.6 12.6 L 8.4 15.6 Q 8.0 16.8 6.8 16.8 Q 5.6 16.8 5.8 15.4 L 6.0 12.6 L 5.0 15.4 Q 4.6 16.6 3.6 16.6 Q 2.6 16.4 3.2 15.0 L 4.4 11.2 Q 4.2 10.2 4.4 9.2 Z",
@@ -390,6 +476,7 @@ var EVENT_BODY = {
   laserLost: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[0]]
 }
 EVENT_BODY.returnWake = EVENT_BODY.wake
+EVENT_BODY.recover = [CROUCH_FRAME, EVENT_BODY.wake[1], EVENT_BODY.wake[2]]
 
 var EVENT_FACE = {
   wake: [
@@ -411,11 +498,6 @@ var EVENT_FACE = {
     "M 14.8 9.1 L 15.7 9.7 M 18.6 9.1 L 17.7 9.7 M 15.5 11.5 Q 16.7 10.2 17.9 11.5",
     "M 9.7 7.9 L 11.1 8.6 M 14.4 7.9 L 13.0 8.6 M 11.2 10.9 Q 12.0 9.7 12.8 10.9",
     "M 9.7 8.1 Q 10.4 8.7 11.1 8.1 M 13.0 8.1 Q 13.7 8.7 14.4 8.1 M 11.3 10.4 Q 12.0 9.7 12.7 10.4"
-  ],
-  recover: [
-    "M 17.4 7.2 L 17.4 7.9 M 20.2 7.2 L 20.2 7.9",
-    "M 9.8 8.2 Q 10.5 7.4 11.2 8.2 M 13.0 8.2 Q 13.7 7.4 14.4 8.2",
-    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
   ],
   meow: [
     "M 10.2 8.2 L 10.2 8.9 M 13.4 8.2 L 13.4 8.9",
@@ -464,6 +546,57 @@ var EVENT_FACE = {
   ]
 }
 EVENT_FACE.returnWake = EVENT_FACE.wake
+EVENT_FACE.recover = [CROUCH_PEEK, EVENT_FACE.wake[1], EVENT_FACE.wake[2]]
+
+var MEDIA_TILT_FRAME =
+  "M 7.8 7.3 L 9.0 3.5 L 11.4 6.2 Q 12.8 6.2 13.8 6.8 L 16.0 4.9 L 16.1 8.6 Q 17.4 10.4 16.5 12.4 Q 15.8 13.7 14.2 13.6 L 14.8 16.0 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.4 10.0 Q 3.0 10.6 1.4 9.4 Q 0.6 8.4 1.6 7.4 Q 2.8 6.8 4.2 8.0 Q 5.2 8.8 6.2 8.8 Q 7.0 8.0 7.8 7.3 Z"
+var LASER_SKID_FRAME =
+  "M 5.8 11.0 Q 3.2 10.2 2.0 7.8 Q 1.4 6.4 2.8 6.0 Q 4.0 5.6 4.7 7.0 Q 5.6 8.8 7.2 9.0 Q 10.8 8.6 14.0 9.6 L 15.4 9.0 L 15.8 5.4 L 18.3 7.7 Q 19.4 7.6 20.4 8.0 L 22.2 6.2 L 22.4 9.8 Q 23.8 11.6 23.0 13.2 Q 22.2 14.2 20.4 14.2 L 23.0 15.5 Q 24.0 16.8 22.2 16.8 L 18.6 16.8 Q 16.8 16.8 15.8 15.2 L 15.0 14.4 Q 12.2 14.7 9.6 14.0 L 8.0 16.0 Q 7.2 16.8 5.8 16.8 Q 4.4 16.8 4.8 15.5 L 6.0 13.2 Q 5.6 12.0 5.8 11.0 Z"
+
+var SHY_MOUTH = "M 11.4 11.2 Q 11.85 11.6 12.3 11.2"
+var COVER_PAW_LEFT = "M 8.9 12.4 Q 8.6 10.8 8.9 9.6 Q 8.5 8.4 9.3 7.5 Q 10.3 6.8 11.3 7.4 Q 11.9 8.2 11.6 9.4 Q 11.3 10.4 10.9 11.0 L 10.8 12.4 Q 9.85 13.2 8.9 12.4 Z"
+var COVER_PAW_RIGHT = " M 14.9 12.4 Q 15.2 10.8 14.9 9.6 Q 15.3 8.4 14.5 7.5 Q 13.5 6.8 12.5 7.4 Q 11.9 8.2 12.2 9.4 Q 12.5 10.4 12.9 11.0 L 13.0 12.4 Q 13.95 13.2 14.9 12.4 Z"
+var CAMERA_FLASH = "M 20.5 0.6 L 21.1 2.8 L 23.3 3.4 L 21.1 4.0 L 20.5 6.2 L 19.9 4.0 L 17.7 3.4 L 19.9 2.8 Z"
+
+// Brief reactions use direct frame indices and hold their last [body, face] pair.
+var REACTION_FRAMES = {
+  // Sitting up, both paws over her eyes ("see no evil"); the camera peek drops one paw.
+  cameraShy: [[EAT_FRAMES[0], SHY_MOUTH], [EAT_FRAMES[0], "M 13.6 8.0 L 13.6 9.0 " + SHY_MOUTH]],
+  privacy: [[EAT_FRAMES[0], SHY_MOUTH]],
+  napTwitch: [[SLEEP_FRAMES[0], SLEEP_FACE_FRAMES[0]], [curledNapBody(21.6, 5.8), SLEEP_FACE_FRAMES[0]]],
+  groomPause: [[GROOM_BODY_FRAMES[2], EAT_FACE_FRAMES[0]]],
+  refillAlert: [[EVENT_BODY.wake[2], EVENT_FACE.wake[2]]],
+  sniffBowl: [
+    [CROUCH_FRAME, CROUCH_OPEN],
+    [CARE_LOWERED, "M 18.5 11.1 L 18.5 11.9 M 21.5 11.7 L 21.5 12.4 M 22.2 13.9 L 23.0 14.0"]
+  ],
+  idleBlink: [[EAT_FRAMES[0], "M 9.5 8.6 L 11.1 8.6 M 12.7 8.6 L 14.3 8.6"]],
+  mediaOff: [
+    [EVENT_BODY.music[0], EVENT_FACE.music[0]],
+    [MEDIA_TILT_FRAME, "M 10.7 8.5 L 10.6 9.4 M 14.0 9.3 L 13.9 10.2"]
+  ],
+  laserCatch: [[CROUCH_FRAME, CROUCH_OPEN]],
+  laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
+  hungryMeow: [
+    [EAT_FRAMES[0], "M 10.0 7.7 L 10.0 8.7 M 13.5 7.7 L 13.5 8.7 M 11.5 10.2 Q 12.0 9.7 12.5 10.2 Q 12.0 11.0 11.5 10.2 Z"],
+    [EVENT_BODY.meow[1], EVENT_FACE.meow[1]],
+    [EVENT_BODY.meow[2], EVENT_FACE.meow[2]]
+  ]
+}
+
+function reactionFrame(pose, index) {
+  var frames = REACTION_FRAMES[pose]
+  return frames && frames[Math.max(0, Math.min(Math.floor(index), frames.length - 1))]
+}
+
+function reactionPaw(pose, index) {
+  if (pose === "groom") return groomPaw(index)
+  if (pose === "groomPause") return groomPaw(8)
+  if (pose === "privacy" || (pose === "cameraShy" && index < 1)) return COVER_PAW_LEFT + COVER_PAW_RIGHT
+  if (pose === "cameraShy") return COVER_PAW_LEFT
+  if (pose === "laserCatch") return "M 19.4 16.8 Q 19.2 14.4 21.4 14.2 Q 23.6 14.2 23.6 16.0 Q 23.6 16.8 22.6 16.8 Z"
+  return ""
+}
 
 var PET_BOW = EVENT_BODY.wake[1]
 var PET_WIGGLE = CROUCH_WIGGLE_FRAME
@@ -486,6 +619,8 @@ function sleepPetIndex(index) { return index < 2 ? 0 : index < 8 ? 1 : 2 }
 function careHeadDown(index) { return index % 4 !== 0 }
 
 function body(pose, index) {
+  var reaction = reactionFrame(pose, index)
+  if (reaction) return reaction[0]
   if (pose === "rest") return EAT_FRAMES[0]
   if (pose === "careEat") return careHeadDown(index) ? CARE_LOWERED : CROUCH_FRAME
   if (pose === "careLeave") return pick(WALK_FRAMES, index)
@@ -497,6 +632,7 @@ function body(pose, index) {
   if (pose === "butterfly") return pick(BUTTERFLY_CAT_FRAMES, index)
   if (pose === "knead") return pick(KNEAD_BODY_FRAMES, index)
   if (pose === "coding") return pick(CODING_BODY_FRAMES, index)
+  if (pose === "writing") return pick(WRITING_BODY_FRAMES, index)
   if (pose === "movie") return pick(MOVIE_BODY_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_BODY_FRAMES, index)
   if (pose === "reading") return pick(READING_BODY_FRAMES, index)
@@ -517,11 +653,13 @@ function body(pose, index) {
 }
 
 function face(pose, index) {
+  var reaction = reactionFrame(pose, index)
+  if (reaction) return reaction[1]
   if (pose === "rest") return EAT_FACE_FRAMES[index ? 2 : 0]
   if (pose === "careEat") {
     return careHeadDown(index)
       ? "M 18.2 11.6 Q 18.9 11.1 19.5 11.7 M 21.0 12.1 Q 21.7 11.6 22.2 12.2"
-      : "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
+      : CROUCH_OPEN
   }
   if (pose === "careLeave") return "M 17.1 7.5 L 18.4 7.9 M 20.1 7.5 L 21.4 7.9"
   if (pose === "careReturn") return pick(EVENT_FACE.returnWalk, index)
@@ -532,15 +670,16 @@ function face(pose, index) {
   if (pose === "butterfly") return pick(BUTTERFLY_FACE_FRAMES, index)
   if (pose === "knead") return pick(KNEAD_FACE_FRAMES, index)
   if (pose === "coding") return pick(CODING_FACE_FRAMES, index)
+  if (pose === "writing") return pick(WRITING_FACE_FRAMES, index)
   if (pose === "movie") return pick(MOVIE_FACE_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_FACE_FRAMES, index)
   if (pose === "reading") return pick(READING_FACE_FRAMES, index)
   if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies") return pick(RUN_FACE_FRAMES, index)
-  if (pose === "laserStalk" || pose === "stalk" || pose === "land" || pose === "petLand") return "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
+  if (pose === "laserStalk" || pose === "stalk" || pose === "land" || pose === "petLand") return CROUCH_OPEN
   if (pose === "laserPounce" || pose === "pounce" || pose === "petPounce") return "M 17.6 6.8 L 17.6 7.5 M 20.4 6.8 L 20.4 7.5"
   if (pose === "laserSwat") return pick(LASER_SWAT_FACE, index)
   if (pose === "petBow") return "M 17.8 11.0 Q 18.5 11.7 19.2 11.0 M 20.4 11.0 Q 21.1 11.7 21.8 11.0"
-  if (pose === "petWiggle") return "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
+  if (pose === "petWiggle") return CROUCH_OPEN
   if (pose === "sleepPet") return EVENT_FACE.sleepPet[sleepPetIndex(index)]
   if (EVENT_FACE[pose]) return EVENT_FACE[pose][eventIndex(index)]
   if (pose === "walk") return "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
@@ -563,6 +702,9 @@ function laptopScreen(index) { return pick(LAPTOP_SCREEN_FRAMES, index) }
 function typingPaws(index) { return pick(TYPING_PAWS_FRAMES, index) }
 function popcornBucket() { return POPCORN_BUCKET_PATH }
 function popcornTop(index) { return pick(POPCORN_TOP_FRAMES, index) }
+function popcornStripes() { return POPCORN_STRIPES_PATH }
+function popcornKernels(index) { return POPCORN_KERNEL_LINES[pick([0, 0, 1, 1], index)] }
+function cameraFlash(index) { return index < 1 ? CAMERA_FLASH : "" }
 function headphones(index) { return pick(HEADPHONES_FRAMES, eventIndex(index)) }
 function chatBubble(index) { return pick(CHAT_BUBBLE_FRAMES, index) }
 function chatDots(index) { return pick(CHAT_DOTS_FRAMES, index) }
@@ -574,3 +716,11 @@ function gamepadProp(index) { return pick(GAMEPAD_PROP_FRAMES, index) }
 function gamepadButtons(index) { return pick(GAMEPAD_BUTTONS_FRAMES, index) }
 function glasses(index) { return pick(GLASSES_FRAMES, index) }
 function bookProp() { return BOOK_PROP_PATH }
+function bookLines() { return BOOK_LINES_PATH }
+function fishEye(index) {
+  var f = pick(FISH_FRAMES, index).split(" ")
+  var x = parseFloat(f[1]) + 1.5, y = parseFloat(f[2]) - 0.3
+  return "M " + x.toFixed(1) + " " + y.toFixed(1) + " L " + (x + 0.05).toFixed(2) + " " + y.toFixed(1)
+}
+function clipboardProp() { return CLIPBOARD_PATH }
+function clipboardClip() { return CLIPBOARD_CLIP_PATH }

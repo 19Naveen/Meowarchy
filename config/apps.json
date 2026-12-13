@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "apps": {
+    "movie": [
+      "youtube", "netflix", "primevideo", "twitch", "plex", "jellyfin", "disneyplus", "hotstar", "crunchyroll",
+      "vlc", "mpv", "celluloid", "haruna", "totem", "showtime", "stremio", "freetube"
+    ],
+    "coding": [
+      "code", "code-oss", "vscode", "vscodium", "codium", "cursor", "windsurf", "antigravity", "zed", "trae", "kiro", "pearai",
+      "vim", "gvim", "nvim", "neovim", "neovide", "emacs", "sublime", "kate", "lapce", "geany", "qtcreator", "kdevelop",
+      "jetbrains", "pycharm", "intellij", "webstorm", "dbeaver",
+      "claude", "chatgpt", "gemini", "copilot", "codex", "opencode", "aider", "goose", "agy", "org.omarchy.agent",
+      "alacritty", "kitty", "ghostty", "wezterm", "foot", "footclient", "warp", "konsole", "xterm", "tilix", "terminator",
+      "ptyxis", "tmux", "terminal", "github desktop", "github-desktop"
+    ],
+    "writing": [
+      "libreoffice", "soffice", "onlyoffice", "calligra", "desktopeditors", "wpsoffice", "abiword", "gnumeric", "docs.google.com",
+      "typora", "zettlr", "marktext", "ghostwriter", "apostrophe",
+      "obsidian", "notion", "logseq", "joplin", "anytype", "xournal", "xournalpp",
+      "gimp", "inkscape", "krita", "pinta", "blender", "darktable", "figma", "penpot",
+      "kdenlive", "shotcut", "davinci", "resolve", "obs", "obsproject"
+    ],
+    "gaming": [
+      "steam", "lutris", "heroic", "bottles", "minecraft", "minecraft-launcher", "prismlauncher", "retroarch", "gamescope",
+      "cs2", "dota2", "balatro", "stardew valley", "hollow_knight"
+    ],
+    "chat": [
+      "discord", "vesktop", "webcord", "slack", "telegram", "telegramdesktop", "whatsapp", "signal", "element", "fractal",
+      "teams", "zoom", "beeper", "thunderbird", "evolution", "geary", "mail.google.com", "proton-mail", "messages"
+    ],
+    "reading": [
+      "zathura", "okular", "evince", "papers", "sioyek", "mupdf", "calibre", "foliate", "koreader", "zotero", "anki",
+      "wikipedia", "reddit", "news.ycombinator.com"
+    ],
+    "none": []
+  },
+  "browsers": [
+    "firefox", "librewolf", "waterfox", "floorp", "zen", "mullvad-browser", "tor browser", "torbrowser", "icecat",
+    "chromium", "chrome", "brave", "vivaldi", "microsoft-edge", "msedge", "opera", "thorium", "cromite", "helium", "yandex",
+    "epiphany", "qutebrowser"
+  ],
+  "videoPlayers": {
+    "mpv": ["io.mpv.mpv"],
+    "vlc": ["org.videolan.vlc"],
+    "celluloid": ["io.github.celluloid_player.celluloid"],
+    "haruna": ["org.kde.haruna"],
+    "totem": ["org.gnome.totem"],
+    "showtime": ["org.gnome.showtime"],
+    "freetube": ["io.freetubeapp.freetube"],
+    "stremio": ["com.stremio.stremio"]
+  },
+  "videoSites": [
+    "youtube.com", "youtu.be", "netflix.com", "primevideo.com", "twitch.tv", "vimeo.com", "disneyplus.com", "hotstar.com",
+    "crunchyroll.com", "max.com", "dailymotion.com"
+  ],
+  "notVideoSites": ["music.youtube.com"]
+}

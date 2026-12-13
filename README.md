@@ -36,33 +36,92 @@ omarchy plugin update io.github.19naveen.meowarchy --yes
 
 ## Use
 
-- **Hover** the cat lane to offer the red laser. Kitty looks around if the dot disappears; move the pointer again if it times out. Laser play pauses from 22:00 to 06:00 local time.
+- **Hover** the lane while Kitty is awake to offer the red laser. A still dot can be caught; flick it away mid-pounce to see her skid. Move the pointer again if the dot times out. Laser play pauses from 22:00 to 06:00 local time.
 - **Left-click** to pet Kitty when she's awake. If you disturb her sleep, she gets upset, loses 2 happiness (down to a minimum of 0), then goes back to sleep.
+- **Hover** over sleeping Kitty to see one ear twitch without waking her. Pet her during a paw wash and she holds up her paw, gives you a look, then finishes washing.
 - **Right-click** the cat or the food bowl to open the pet card.
 - **Left-click** the bowl to refill food.
 - In the card you can rename the cat, refill food, pet, give a treat, or toggle the laser.
 
-Food does not decay with time. A finished meal deducts one 20% serving, then Kitty washes her paws. Treats add happiness rather than food. Low food slowly lowers happiness; a neglected cat can leave. Refill the bowl to welcome it back.
+Food does not decay with time. A finished meal deducts one 20% serving, then Kitty washes her paws. A low bowl can get one quiet visual meow; refill it while Kitty is awake and idle to see her trot over and sniff it. She only eats if a meal is due. Treats add happiness rather than food. Low food slowly lowers happiness; a neglected cat can leave. Refill the bowl to welcome it back.
 
-The cat reacts to the active app's class or app ID. Known video players such as mpv, VLC, Celluloid, and Haruna can get a popcorn reaction when focused.
+During the day, Kitty blinks at you after a short idle break (at least one minute). After five minutes or more she stretches and greets you. Plug in after a low-battery scare to see her relax and stretch.
 
-Playback has its own reaction: Kitty wears headphones when an app reports `Playing` over MPRIS during the day or evening. This can include music players and browser media such as YouTube in Brave, as long as the browser exposes playback to the desktop. Opening a tab alone doesn't count. Kitty doesn't read window titles, track metadata, or URLs to tell music and video apart.
+**Movie time:** When a known video player such as mpv, VLC, Celluloid, or Haruna has focus **and that player reports `Playing` over MPRIS**, Kitty settles in with popcorn. The same goes for a focused browser playing video. Gecko browsers (Firefox, Zen, LibreWolf, Floorp, Waterfox…) report the page address, so only listed video sites count: YouTube, Netflix, Twitch, Prime Video, Vimeo, Disney+, Hotstar, Crunchyroll, Max, and Dailymotion out of the box, plus any you add (see [Your apps](#your-apps)). Chromium-based browsers (Chromium, Chrome, Brave, Vivaldi, Edge, Omarchy web apps…) don't report an address, so anything they play while focused counts, YouTube Music included. Other playback, including a video in a browser you aren't looking at, gets headphones during the day and evening if the app reports it. When the last player stops, Kitty takes her headphones off and returns to her routine. Opening a tab alone doesn't count. Meowarchy uses app IDs, MPRIS player identity and status, and only the host name of the URL the browser reports over MPRIS (for example `www.youtube.com`). It never reads window titles, track titles, or the rest of the URL, and nothing is stored or sent.
+
+**Work buddy:** Switch to an editor, IDE, terminal, or AI coding app (VS Code, VSCodium, Cursor, Windsurf, Antigravity, Zed, Kiro, Vim, Neovim, Emacs, JetBrains IDEs, Claude, ChatGPT, kitty, Ghostty, Warp…) and Kitty types on her laptop; coding agents in a terminal count through the terminal. Office suites, notes, writing, and design apps (LibreOffice, OnlyOffice, Obsidian, Notion, Logseq, Joplin, Typora, GIMP, Inkscape, Krita, Blender, Figma) get her clipboard and pencil, filling a page line by line. Browsers and PDF or e-book readers get her glasses and book; chat apps and games get their own short poses. While that app stays focused, she does it again every three minutes or so whenever she's resting. She doesn't do it at night. Every one of these lists is data you can change; see [Your apps](#your-apps).
+
+### Screenshots and private browsing
+
+Use the included shortcut helper from the installed plugin:
+
+```bash
+pet="$HOME/.config/omarchy/plugins/io.github.19naveen.meowarchy/tools/meowarchy-event.sh"
+bash "$pet" screenshot save   # Fullscreen screenshot on the focused display; `copy` also works
+bash "$pet" privacy           # Toggle the closed-eyes paw-cover pose
+bash "$pet" private-brave     # Turn on the pose, then open Brave incognito
+bash "$pet" privacy off       # Leave the pose when done, including after closing Brave
+```
+
+The fullscreen helper cues Kitty before capture, then she peeks back out. Other screenshot shortcuts are unchanged. Privacy mode is a cosmetic reaction, not a privacy tool: it does not detect incognito windows, inspect the browser, or turn itself off when the window closes. It lasts until toggled off or the shell restarts. Neither pose changes Kitty's care stats.
+
+To make them keyboard shortcuts, add these bindings to `~/.config/hypr/bindings.lua`:
+
+```lua
+local meowarchy = 'bash "$HOME/.config/omarchy/plugins/io.github.19naveen.meowarchy/tools/meowarchy-event.sh"'
+o.bind("SUPER + SHIFT + PRINT", "Fullscreen screenshot (Meowarchy)", meowarchy .. " screenshot save")
+o.bind("SUPER + ALT + I", "Toggle Meowarchy privacy pose", meowarchy .. " privacy")
+o.bind("SUPER + ALT + SHIFT + I", "Brave incognito with Meowarchy", meowarchy .. " private-brave")
+```
 
 ## Customize
 
-Appearance is configuration, not UI. The widget reads two options from its entry in `~/.config/omarchy/shell.json`; `omarchy bar set` updates them live.
+Everything you can change lives in your own folder, `${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/meowarchy/`, kept apart from the plugin so updates never touch it. Edit the files and the cat changes at once; a new file is picked up within 10 seconds. A file that isn't valid JSON is ignored with a warning in the shell journal, and the defaults keep working.
+
+**The easy way: ask your agent.** The plugin includes an agent skill, `skills/meowarchy-config`. Tell your agent "make my cat ginger", "match my theme", "put her bowl on the left", or "tune Meowarchy to my apps". It picks the color, scans the apps installed and open on your machine (app IDs only, never titles), asks about anything unclear, and writes the files for you. Link it into your agent's skills folder once:
 
 ```bash
-# Coat color: any #rrggbb. Empty returns to the theme foreground.
-omarchy bar set io.github.19naveen.meowarchy catColor '#e07a5f'
-omarchy bar set io.github.19naveen.meowarchy catColor ''
-
-# Food bowl side: true = left, false = right (the default).
-omarchy bar set io.github.19naveen.meowarchy bowlLeft true --json
-omarchy bar set io.github.19naveen.meowarchy bowlLeft false --json
+ln -s ~/.config/omarchy/plugins/io.github.19naveen.meowarchy/skills/meowarchy-config ~/.claude/skills/   # or ~/.agents/skills, ~/.codex/skills…
 ```
 
-The cat's eyes and knockout lines switch between near-black and near-white automatically so they stay readable on the chosen coat. Invalid colors fall back to the theme. If you edit `shell.json` by hand, run `omarchy-restart-shell` to reload the widget.
+### Her look: `settings.json`
+
+```json
+{ "catColor": "#e07a5f", "bowlLeft": true }
+```
+
+- `catColor`: any `#rrggbb`. Leave it as `""` (the default) to follow the theme's foreground color.
+- `bowlLeft`: `true` puts the food bowl on the left; `false` (the default) puts it on the right.
+
+Her eyes and the lines cut into her coat switch between near-black and near-white so they stay readable on any coat. An invalid color falls back to the theme. Values set earlier with `omarchy bar set io.github.19naveen.meowarchy catColor …` still work for any key `settings.json` leaves out.
+
+### Your apps: `apps.json`
+
+Which app makes Kitty code, write, read, game, chat, or watch a movie is plain data:
+
+- `config/apps.json` in the plugin ships the defaults. Don't edit it; updates replace it.
+- Your `apps.json` has the same shape, and every key is optional. Your `apps` entries are checked first, so they win, and `"none"` silences an app. Your `browsers`, `videoPlayers`, `videoSites`, and `notVideoSites` add to the defaults.
+
+```json
+{
+  "version": 1,
+  "apps": { "coding": ["my-editor"], "reading": ["obsidian"], "none": ["kitty"] },
+  "videoPlayers": { "mpv": ["mpv-wrapper"] },
+  "videoSites": ["example.tv"]
+}
+```
+
+Entries are lower-case app IDs, the Hyprland classes that `hyprctl clients` lists. An entry matches the whole ID, or a whole part of it between `.`, `-`, `_`, or a space: `zen` matches `app.zen_browser.zen` but not `zenity`. A web app's site works too, for example `chat.example.com`.
+
+The skill's helper also works without an agent:
+
+```bash
+cd ~/.config/omarchy/plugins/io.github.19naveen.meowarchy/skills/meowarchy-config
+bash config.sh show                       # both files
+bash config.sh set catColor '#e0823d'     # or '' for the theme color
+bash config.sh set bowlLeft true
+bash config.sh scan                       # what's installed and open, with suggested activities
+```
 
 ## Data and privacy
 
@@ -80,10 +139,11 @@ The save file holds the cat's name, food, and happiness. New saves start as **Ki
 omarchy plugin remove io.github.19naveen.meowarchy --yes
 ```
 
-Removing the plugin leaves the save file in place. To remove the pet's state as well:
+Removing the plugin leaves the save file and your config folder in place. To remove those as well:
 
 ```bash
-rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy"
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy" "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/meowarchy"
+rm -f ~/.claude/skills/meowarchy-config   # if you linked the skill
 ```
 
 ## Project layout
@@ -91,10 +151,12 @@ rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy"
 - `src/PetWidget.qml` — bar widget entry point
 - `src/components/` — cat and food-bowl drawing components
 - `src/core/` — activity logic, care model, appearance helpers, and SVG frame paths
-- `src/state/` — persistent care-state singleton
+- `src/state/` — care state, shared screenshot/privacy moments, and your config files (`UserConfig.qml`)
+- `config/apps.json` — default app lists (apps per activity, browsers, video players and sites)
+- `skills/meowarchy-config/` — agent skill and `config.sh` helper that set your coat, bowl side, and app lists
 - `i18n/` — translations
 - `tests/` — Node tests for the care model, activity logic, and frame coverage
-- `tools/` — optional artwork renderer for the README
+- `tools/` — optional screenshot/privacy shortcut helper and README artwork renderer
 
 ## Development
 
@@ -102,8 +164,16 @@ Run the checks from a checkout:
 
 ```bash
 node --test tests/*.test.mjs
+bash tests/widget-smoke.sh
+bash tests/meowarchy-event.sh
+bash tests/config-skill.sh
+node tools/animation_preview.mjs   # writes animations.html: every pose, playable
 omarchy plugin validate .
 ```
+
+For a daytime animation check after bedtime, run
+`omarchy-shell io.github.19naveen.meowarchy wakeForTest`. The five-minute
+override is session-only. Use `endWakeTest` in place of `wakeForTest` to end it early.
 
 Regenerate the README artwork with the real cat components:
 
@@ -113,7 +183,7 @@ Regenerate the README artwork with the real cat components:
 
 The renderer builds a throwaway Quickshell config, writes `preview.gif` plus a full-resolution `preview.png` fallback, and needs Quickshell and ffmpeg. None of that is part of the plugin runtime.
 
-To try the working tree live, copy or link it into `~/.config/omarchy/plugins/io.github.19naveen.meowarchy`, rescan plugins, and enable it. The plugin is a single-directory bar widget; its only runtime state is the file listed above.
+To try the working tree live, copy or link it into `~/.config/omarchy/plugins/io.github.19naveen.meowarchy`, rescan plugins, and enable it. The plugin is a single-directory bar widget; its only runtime files are the save file and your config folder above.
 
 ## License
 

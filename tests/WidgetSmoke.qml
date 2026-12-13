@@ -3,6 +3,7 @@ import Quickshell
 import qs.Commons
 import "src" as Plugin
 import "src/state" as State
+import "src/core/Pet.js" as Pet
 
 ShellRoot {
   Plugin.PetWidget {
@@ -20,8 +21,15 @@ ShellRoot {
     if (!condition) throw new Error(message)
   }
 
+  // Every step runs at noon so the wall clock (evening dinner, night sleep) can't change the result.
+  function noon() {
+    var day = new Date()
+    day.setHours(12, 0, 0, 0)
+    return day
+  }
+
   function reachBowl(pet) {
-    for (var i = 0; pet.action === "careTripFood" && i < 300; i++) pet.step()
+    for (var i = 0; pet.action === "careTripFood" && i < 300; i++) pet.step(1, noon())
     check(pet.action === "careEat", "cat did not reach the bowl")
     check(pet.catX === (pet.bowlLeft ? 0 : pet.travel), "meal is in the wrong lane position")
     check(pet.facingLeft === pet.bowlLeft, "cat is facing away from the bowl")
@@ -33,10 +41,40 @@ ShellRoot {
     running: true
     onTriggered: {
       var store = State.CareStore
-      if (!store.ready) return
+      var mine = State.UserConfig
+      // widget-smoke.sh writes the user's apps.json (silences one app, adds a game) and settings.json (a coat).
+      if (!store.ready || !mine.loaded || !mine.rules.browsers.length) return
       stop()
       try {
         Style.reduceMotion = false
+        check(Pet.windowActivity("alacritty", mine.rules) === "coding", "shipped app lists did not load")
+        check(Pet.windowActivity("smoke-quiet", mine.rules) === "", "the user's apps.json did not override a default")
+        check(Pet.windowActivity("smoke-game", mine.rules) === "gaming", "the user's apps.json did not add an app")
+        check(first.catColor === "#e07a5f", "settings.json did not color the coat")
+        first.settings = {catColor: "#000000", bowlLeft: true}
+        check(first.catColor === "#e07a5f", "the bar setting beat settings.json")
+        check(first.bowlLeft, "a key settings.json leaves out did not fall back to the bar setting")
+        first.settings = {}
+        var target = "io.github.19naveen.meowarchy"
+        var start = IpcRegistry.call(target, "cameraStart", [])
+        var latest = IpcRegistry.call(target, "cameraStart", [])
+        check(start.ran && +latest.output > +start.output, "camera IPC did not issue a newer token")
+        check(first.displayPose === "cameraShy" && second.displayPose === "cameraShy", "camera pose was not shared")
+        IpcRegistry.call(target, "cameraEnd", [start.output])
+        check(second.eyesCovered, "stale token stopped the new capture")
+        IpcRegistry.call(target, "privacyToggle", [])
+        IpcRegistry.call(target, "cameraEnd", [latest.output])
+        check(second.displayPose === "privacy" && !second.cameraPeeking, "camera interrupted privacy mode")
+        IpcRegistry.call(target, "privacyOff", [])
+        var single = IpcRegistry.call(target, "cameraStart", [])
+        IpcRegistry.call(target, "cameraEnd", [single.output])
+        check(second.cameraPeeking && !second.eyesCovered, "camera did not peek after capture")
+        Style.reduceMotion = true
+        IpcRegistry.call(target, "privacyOn", [])
+        check(second.displayPose === "privacy", "reduced motion did not allow the static privacy pose")
+        IpcRegistry.call(target, "privacyOff", [])
+        Style.reduceMotion = false
+
         check(second.acceptsUnderFullscreen, "widget does not opt in to the host's fullscreen updates")
         check(first.startCare(false), "first cat could not claim a meal")
         first.visible = false
@@ -55,7 +93,7 @@ ShellRoot {
 
         check(second.startCare(false), "right-side meal could not start")
         reachBowl(second)
-        second.step(second.actionLength)
+        second.step(second.actionLength, noon())
         check(store.data.food === 80 && !store.visitOwner, "right-side meal did not complete once")
         check(second.action === "groom", "cat did not wash up after the meal")
 
@@ -64,7 +102,7 @@ ShellRoot {
         second.settings = {bowlLeft: true}
         check(second.action === "careTripFood" && store.data.food === 80, "side flip ate at the old bowl")
         reachBowl(second)
-        second.step(second.actionLength)
+        second.step(second.actionLength, noon())
         check(store.data.food === 60 && !store.visitOwner, "left-side meal did not complete once")
         check(second.action === "groom", "left-side meal did not end with a paw wash")
 
@@ -103,7 +141,7 @@ ShellRoot {
         check(second.action === "sleepPet" && store.data.happiness === before.happiness - 2,
           "sleepy pet did not show distress and deduct happiness")
         second.petClicked()
-        second.step(second.actionLength)
+        second.step(second.actionLength, noon())
         check(second.action === "sleep" && second.actionLength === 260, "cat did not resume the interrupted nap")
         check(store.data.happiness === before.happiness - 2 && store.data.petCount === before.petCount,
           "sleepy pet was charged twice or rewarded")
@@ -114,9 +152,96 @@ ShellRoot {
         second.petClicked()
         check(second.action === "pet" && second.laserLostFrame < 0,
           "petting a cat visibly searching for the laser counted as interrupting sleep")
-        second.step(second.actionLength)
+        second.step(second.actionLength, noon())
         check(store.data.happiness === before.happiness && store.data.petCount === before.petCount + 1,
           "awake pet did not earn its normal reward")
+
+        var day = noon()
+        second.timePeriod = "day"
+        second.focusPending = ""
+        second.action = "rest"
+        second.updateListening("movie", day.getTime(), 1)
+        check(second.displayPose === "movie", "focused video did not show popcorn")
+        for (var n = 0; n < 100; n++) second.updateListening("movie", day.getTime(), 1)
+        check(second.action === "movie", "popcorn timed out during playback")
+        second.updateListening("music", day.getTime(), 1)
+        check(second.action === "music", "another playing source did not keep headphones on")
+        second.updateListening("", day.getTime(), 1)
+        check(second.action === "mediaOff", "last pause did not animate taking headphones off")
+        second.step(second.actionLength, day)
+        check(second.action === "rest", "last pause did not restore the routine")
+
+        second.startEvent("groom")
+        second.actionTick = 8
+        var previousCare = store.data
+        second.petClicked()
+        second.step(1, day)
+        check(second.displayPose === "groomPause" && second.actionTick === 8 && store.data === previousCare,
+          "grooming did not pause without changing care")
+        Style.reduceMotion = true
+        Style.reduceMotion = false
+        second.step(1, day)
+        check(second.action === "groom" && second.actionTick === 9, "grooming did not resume from the same frame")
+
+        second.action = "rest"
+        store.data = Object.assign({}, store.data, {food: 40, lastFood: day.getTime()})
+        second.step(1, day)
+        check(second.action === "hungryMeow", "low food did not give a quiet cue")
+        second.action = "rest"
+        second.step(1, day)
+        check(second.action === "rest", "hungry cue repeated without refill")
+        second.refillBowl()
+        check(second.action === "refillAlert" && store.data.food === 100, "low refill did not perk up Kitty")
+        second.step(second.actionLength, day)
+        for (var w = 0; second.action === "refillWalk" && w < 300; w++) second.step(1, day)
+        check(second.action === "sniffBowl", "Kitty did not reach the refilled bowl")
+        second.step(second.actionLength, day)
+        check(second.action !== "careEat" && store.data.food === 100, "refill consumed a meal that wasn't due")
+        second.action = "rest"
+        second.refillBowl()
+        check(second.action === "rest", "a full bowl started a refill greeting")
+
+        store.data = Object.assign({}, store.data, {food: 40, lastFood: day.getTime() - 3600000})
+        second.refillBowl()
+        second.step(second.actionLength, day)
+        for (var due = 0; second.action === "refillWalk" && due < 300; due++) second.step(1, day)
+        second.step(second.actionLength, day)
+        check(second.action === "careTripFood", "a due meal did not follow the refill greeting: " + second.action + " food=" + store.data.food + " len=" + second.actionLength + " owner=" + (store.visitOwner === first ? "first" : store.visitOwner === second ? "second" : String(store.visitOwner)) + " period=" + second.timePeriod + " due=" + second.mealDue(day) + " firstAction=" + first.action + " firstVisible=" + first.visible)
+        second.underFullscreen = true
+        second.underFullscreen = false
+
+        second.catX = 0
+        var near = Qt.point(20, second.height / 2)
+        second.laserCanCatch = true
+        second.laserAnchor = near
+        second.laserStillTicks = 4
+        second.advanceLaser(near)
+        check(second.laserAirTicks > 0, "laser did not commit to a pounce")
+        for (var air = 0; air < 4; air++) second.advanceLaser(near)
+        check(second.laserPose === "laserCatch", "parked laser dot was not caught")
+        second.laserLandTicks = 0
+        second.laserCanCatch = true
+        second.laserStillTicks = 4
+        second.advanceLaser(near)
+        var far = Qt.point(second.laneWidth - 4, near.y)
+        for (var miss = 0; miss < 4; miss++) second.advanceLaser(far)
+        check(second.laserPose === "laserMiss", "moving the dot mid-pounce did not produce a miss")
+
+        var night = new Date()
+        night.setHours(2, 0, 0, 0)
+        second.timePeriod = "night"
+        second.startEvent("sleep")
+        second.pendingPeriodEvent = "tuck"
+        second.focusPending = ""
+        var careBeforeWake = store.data
+        check(!second.laserAllowed, "normal nighttime sleep allowed laser play")
+        check(IpcRegistry.call(target, "wakeForTest", []).ran, "wake-test shortcut was not registered")
+        check(second.action === "rest" && second.laserAllowed && second.timePeriod === "night",
+          "test wake changed the real period or left Kitty asleep")
+        second.step(1, night)
+        check(!second.careBusy && store.data === careBeforeWake, "test wake started a meal or changed care")
+        IpcRegistry.call(target, "endWakeTest", [])
+        check(second.action === "sleep" && !second.laserAllowed, "test end did not restore bedtime")
         console.log("MEOWARCHY_SMOKE_PASS")
       } catch (error) {
         console.error("MEOWARCHY_SMOKE_FAIL", error.message)

@@ -49,11 +49,12 @@ Singleton {
     return data.happiness !== before.happiness || data.away !== before.away || data.motion !== before.motion
   }
   function refill(kind) {
-    if (!ready || kind !== "food") return
+    if (!ready || kind !== "food") return false
     var changed = update()
     var before = data
     data = Care.refill(before, kind)
     if (changed || data !== before) save()
+    return !before.away && before.food <= 50 && data.food > before.food
   }
   function giveTreat() {
     if (!ready || away) return false
