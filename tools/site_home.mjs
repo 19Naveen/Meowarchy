@@ -122,7 +122,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   const card = (icon, title, text, clips) => `
       <article class="feature" data-clips="${clips}">
         <div class="stage"><svg viewBox="0 0 24 18" aria-hidden="true"><g></g></svg></div>
-        <h3><span aria-hidden="true">${icon}</span> ${title}</h3>
+        <h3><span class="ficon" aria-hidden="true">${icon}</span> ${title}</h3>
         <p>${text}</p>
       </article>`
   const copy = cmd => `<div class="cmd"><code>${escape(cmd)}</code><button type="button" data-copy="${escape(cmd)}">Copy</button></div>`
@@ -132,119 +132,170 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowarchy · a virtual pet cat for your Omarchy bar</title>
-<meta name="description" content="An animated virtual pet cat for the Omarchy bar. Kitty naps, chases your laser pointer, eats from her food bowl, and reacts to your apps, music and videos. No network, no window titles, no keystrokes.">
+<meta name="description" content="An animated virtual pet cat for the Omarchy bar. Kitty naps, chases your laser pointer, eats from her food bowl, and reacts to your apps, music and videos. No telemetry, no window titles, no keystrokes.">
+<meta property="og:title" content="Meowarchy · a virtual pet cat for your Omarchy bar">
+<meta property="og:description" content="She types when you code, chases your laser, and curls up at night. Free and open source for Omarchy.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
 <style>
-  :root { color-scheme: dark; --page: #0d0e10; --panel: #16171a; --panel-2: #1c1e22; --line: #2a2c31; --text: #ecece6; --muted: #9d9e97;
-    --brand: #d9a066; --green: #7df9aa; --bar: ${theme.background}; --coat: ${theme.foreground}; }
+  :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
+    --text: #f4f2ec; --muted: #a3a49c; --brand: #e8a34c; --brand-2: #f5c177; --green: #7bd88f; --red: #ff8580; --blue: #7db8f0;
+    --bar: ${theme.background}; --coat: ${theme.foreground}; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
-  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+  body { margin: 0; color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(900px 520px at 82% -10%, rgba(232,163,76,.11), transparent 60%),
+      radial-gradient(760px 520px at 8% -4%, rgba(124,140,255,.08), transparent 55%), var(--page); }
   a { color: inherit; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: rgba(232,163,76,.35); }
 
-  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(13,14,16,.86); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  nav.site .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
-  .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; text-decoration: none; font-size: 17px; }
-  .logo svg { width: 30px; }
-  .logo small { font: 600 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
-  nav.site ul { display: flex; gap: 18px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14.5px; }
-  nav.site ul a { text-decoration: none; color: var(--muted); } nav.site ul a:hover, nav.site ul a[aria-current] { color: var(--text); }
-  @media (max-width: 760px) { nav.site ul li.opt { display: none; } }
+  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(10,11,13,.82); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  nav.site .wrap { display: flex; align-items: center; gap: 20px; min-height: 62px; padding-top: 6px; padding-bottom: 6px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; font-size: 17px; letter-spacing: -.01em; }
+  .logo .mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+    background: linear-gradient(145deg, #2b2115, #17181b); border: 1px solid rgba(232,163,76,.35); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .logo .mark svg { width: 21px; }
+  .logo small { font: 600 11px ui-monospace, monospace; color: var(--brand-2); background: rgba(232,163,76,.1);
+    border: 1px solid rgba(232,163,76,.3); border-radius: 999px; padding: 2px 8px; }
+  nav.site ul { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14.5px; }
+  nav.site ul a { text-decoration: none; color: var(--muted); padding: 7px 12px; border-radius: 999px; transition: color .15s, background .15s; }
+  nav.site ul a:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  nav.site ul a[aria-current] { color: var(--text); background: rgba(255,255,255,.09); }
+  @media (max-width: 760px) { nav.site ul li.opt { display: none; } .desk-right { display: none; } }
 
-  .hero { padding: 64px 0 40px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-  @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 40px; } }
-  .eyebrow { color: var(--brand); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
-  h1 { overflow-wrap: break-word; font-size: clamp(34px, 5vw, 54px); line-height: 1.06; margin: 10px 0 16px; letter-spacing: -0.02em; }
-  .lede { font-size: 18.5px; color: #c9cac3; margin: 0 0 24px; max-width: 34em; }
+  .hero { padding: 84px 0 52px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 52px; align-items: center; }
+  @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 44px; } }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--brand-2);
+    border: 1px solid rgba(232,163,76,.35); background: rgba(232,163,76,.09); border-radius: 999px; padding: 5px 13px; }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(123,216,143,.18); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .eyebrow { color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; }
+  h1 { overflow-wrap: break-word; font-size: clamp(38px, 5.4vw, 60px); font-weight: 750; line-height: 1.05; margin: 18px 0 18px; letter-spacing: -.025em; }
+  h1 .grad { background: linear-gradient(92deg, var(--brand), #f7d08a 60%, var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 18.5px; color: #c9cac3; margin: 0 0 26px; max-width: 34em; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 15px; border: 1px solid var(--line); background: var(--panel-2); }
-  .btn.primary { background: var(--brand); color: #1a1209; border-color: var(--brand); }
-  .btn:hover { filter: brightness(1.08); }
-  .cmd { min-width: 0; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #0a0b0c; }
-  .cmd code { flex: 1; min-width: 0; padding: 11px 14px; font: 13.5px ui-monospace, "JetBrains Mono", monospace; overflow-x: auto; white-space: nowrap; }
-  .cmd button { font: inherit; font-size: 13px; color: var(--text); background: var(--panel-2); border: 0; border-left: 1px solid var(--line); padding: 0 14px; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px; font-weight: 600; text-decoration: none;
+    font-size: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.045); transition: transform .15s, border-color .15s, filter .15s; }
+  .btn.primary { background: linear-gradient(135deg, #f0ad55, #dd9435); color: #221503; border-color: transparent; box-shadow: 0 10px 26px rgba(232,163,76,.28); }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); border-color: rgba(255,255,255,.22); }
+  .btn.primary:hover { border-color: transparent; }
+  .trust { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; margin: 20px 0 0; padding: 0; font-size: 13.5px; color: var(--muted); }
+  .trust li::before { content: "✓"; color: var(--green); font-weight: 700; margin-right: 7px; }
+  .cmd { min-width: 0; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    background: #070809; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 30px rgba(0,0,0,.3); }
+  .cmd code { flex: 1; min-width: 0; padding: 12px 15px; font: 13.5px ui-monospace, "JetBrains Mono", monospace; overflow-x: auto; white-space: nowrap; }
+  .cmd code::before { content: "$  "; color: var(--brand); }
+  .cmd button { font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: var(--panel-2); border: 0; border-left: 1px solid var(--line); padding: 0 16px; cursor: pointer; transition: color .15s; }
+  .cmd button:hover { color: var(--brand-2); }
 
-  /* Mock Omarchy bar */
-  .desk { padding: 26px 22px !important; background: radial-gradient(120% 140% at 80% 0%, #2a2238 0%, #151620 45%, #0f1013 100%); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .mockbar { height: 64px; background: var(--bar); border-radius: 10px; display: flex; align-items: center; gap: 14px; padding: 0 14px; font: 13px ui-monospace, monospace; color: var(--coat); }
+  .desk { background: linear-gradient(180deg, #17181d, #101114); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+    box-shadow: 0 40px 90px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.02) inset; }
+  .desk-head { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line);
+    font: 12px ui-monospace, monospace; color: var(--muted); background: rgba(255,255,255,.025); }
+  .desk-head .dots { display: flex; gap: 6px; } .desk-head .dots i { width: 9px; height: 9px; border-radius: 50%; background: #34363c; }
+  .desk-head .dots i:first-child { background: #e8a34c; }
+  .desk-body { padding: 24px 22px 20px; background: radial-gradient(120% 160% at 82% 0%, #2a2238 0%, #151620 48%, #0f1013 100%); }
+  .mockbar { height: 64px; background: var(--bar); border-radius: 12px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
+    font: 13px ui-monospace, monospace; color: var(--coat); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 14px 34px rgba(0,0,0,.4); }
   .ws { display: flex; gap: 6px; } .ws i { width: 9px; height: 9px; border-radius: 50%; background: #3a3d44; } .ws i.on { background: var(--coat); }
   .lane { position: relative; flex: 1; height: 100%; }
   .lane .cat { position: absolute; left: 0; top: 10px; height: 44px; width: ${(44 * 24 / 18).toFixed(1)}px; transform-origin: center; transition: transform .07s linear; }
   #laser-dot { position: absolute; left: 0; top: 38px; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px 2px rgba(255,59,59,.7); transition: transform .07s linear; }
   .bowl { width: 36px; flex: none; }
   .clock { opacity: .85; }
-  .hero-cap { margin: 14px 2px 0; color: #c9cac3; font-size: 14.5px; min-height: 24px; }
-  .coats { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
-  .coats button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-  .coats button[aria-pressed=true] { border-color: var(--text); }
+  .hero-cap { margin: 16px 2px 0; padding-left: 12px; border-left: 3px solid var(--brand); color: #d8d9d2; font-size: 14.5px; min-height: 24px; }
+  .coats { display: flex; gap: 9px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .coats button { width: 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px rgba(10,11,13,.9), 0 0 0 3px rgba(255,255,255,.14); transition: transform .12s, box-shadow .12s; }
+  .coats button:hover { transform: scale(1.12); }
+  .coats button[aria-pressed=true] { box-shadow: 0 0 0 2px rgba(10,11,13,.9), 0 0 0 4px var(--brand); }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 8px; }
   @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
-  .stat b { display: block; font-size: 30px; line-height: 1.1; color: var(--brand); }
+  .stat { position: relative; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--brand), transparent 75%); }
+  .stat b { display: block; font-size: 32px; font-weight: 750; line-height: 1.1; letter-spacing: -.02em;
+    background: linear-gradient(92deg, var(--brand-2), var(--brand)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .stat span { color: var(--muted); font-size: 14px; }
 
-  section { padding: 44px 0; }
-  h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 0 0 8px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); margin: 0 0 26px; max-width: 46em; }
+  section { padding: 58px 0; }
+  h2 { font-size: clamp(27px, 3.4vw, 36px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
   .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 980px) { .features { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
-  .feature { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-  .feature .stage { background: var(--bar); border-radius: 10px; height: 96px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-  .feature .stage svg { height: 76px; width: auto; }
-  .feature h3 { margin: 0 0 4px; font-size: 16.5px; }
+  .feature { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px; transition: transform .18s, border-color .18s, box-shadow .18s; }
+  .feature:hover { transform: translateY(-3px); border-color: rgba(232,163,76,.38); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .feature .stage { background: radial-gradient(130% 170% at 50% 0%, rgba(255,255,255,.08), transparent 60%), var(--bar);
+    border: 1px solid rgba(255,255,255,.06); border-radius: 12px; height: 100px; display: flex; align-items: center; justify-content: center; margin-bottom: 13px; }
+  .feature .stage svg { height: 78px; width: auto; }
+  .feature h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 5px; font-size: 16.5px; font-weight: 650; }
+  .feature .ficon { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; font-size: 14px;
+    background: rgba(232,163,76,.12); border: 1px solid rgba(232,163,76,.28); }
   .feature p { margin: 0; color: #c2c3bc; font-size: 14.5px; }
 
   .album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 900px) { .album { grid-template-columns: 1fr; } }
-  .grp { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
-  .grp-name { font-size: 13px; color: var(--muted); font-weight: 600; }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-  .tile { background: var(--bar); border-radius: 7px; aspect-ratio: 24/18; display: flex; align-items: center; justify-content: center; }
+  .grp { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 14px; transition: border-color .18s; }
+  .grp:hover { border-color: rgba(255,255,255,.18); }
+  .grp-name { font-size: 12.5px; color: var(--brand-2); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .tile { background: radial-gradient(130% 170% at 50% 0%, rgba(255,255,255,.06), transparent 60%), var(--bar);
+    border: 1px solid rgba(255,255,255,.05); border-radius: 9px; aspect-ratio: 24/18; display: flex; align-items: center; justify-content: center; }
   .tile svg { width: 86%; } .tile.dim svg { opacity: .2; }
 
-  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; }
+  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; }
   @media (max-width: 760px) { .when { grid-template-columns: 1fr; } }
-  .when div { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .when b { font-weight: 600; min-width: 46%; color: #dcdcd5; } .when span { color: #b7b8b1; }
+  .when div { display: flex; gap: 12px; align-items: baseline; padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .when b { font-weight: 650; min-width: 46%; color: var(--text); } .when span { color: #b7b8b1; }
 
   .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   @media (max-width: 860px) { .privacy { grid-template-columns: 1fr; } }
-  .p-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  .p-card h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
-  .p-card ul { margin: 0; padding-left: 18px; color: #c2c3bc; font-size: 14.5px; } .p-card li { margin: 4px 0; }
-  .reads h3 { color: #72b4eb; } .runs h3 { color: var(--green); } .never h3 { color: #ff7a7a; }
+  .p-card { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .p-card h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: 13.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .p-card .picon { display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; font-size: 13px; letter-spacing: 0; }
+  .p-card ul { margin: 0; padding-left: 18px; color: #c2c3bc; font-size: 14.5px; } .p-card li { margin: 5px 0; }
+  .reads h3 { color: var(--blue); } .runs h3 { color: var(--green); } .never h3 { color: var(--red); }
+  .reads .picon { background: rgba(125,184,240,.12); border: 1px solid rgba(125,184,240,.3); }
+  .runs .picon { background: rgba(123,216,143,.12); border: 1px solid rgba(123,216,143,.3); }
+  .never .picon { background: rgba(255,133,128,.12); border: 1px solid rgba(255,133,128,.3); }
 
   .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
-  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-  .step h3 { margin: 0; font-size: 16.5px; } .step p { margin: 0; color: #c2c3bc; font-size: 14.5px; overflow-wrap: anywhere; }
-  .num { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #1a1209; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; margin-right: 8px; }
-  pre.json { margin: 0; background: #0a0b0c; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 13px ui-monospace, monospace; overflow-x: auto; }
+  .step { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 11px; }
+  .step h3 { display: flex; align-items: center; margin: 0; font-size: 16.5px; }
+  .step p { margin: 0; color: #c2c3bc; font-size: 14.5px; overflow-wrap: anywhere; }
+  .step .cmd { margin-top: auto; }
+  .num { width: 29px; height: 29px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #f0ad55, #dd9435); color: #221503;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 750; margin-right: 10px; box-shadow: 0 6px 16px rgba(232,163,76,.3); }
+  pre.json { margin: 0; background: #070809; border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; font: 13px ui-monospace, monospace; overflow-x: auto; }
 
-  .band { background: linear-gradient(135deg, #2b2015, #16171a 60%); border: 1px solid var(--line); border-radius: 20px; padding: 34px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .band h2 { margin: 0; }
-  footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 26px 0 50px; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
-  footer a { color: var(--muted); }
+  .band { background: linear-gradient(135deg, #3d2712, #1d150d 52%, #121317); border: 1px solid rgba(232,163,76,.32); border-radius: 24px;
+    padding: 40px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; box-shadow: 0 30px 70px rgba(0,0,0,.4); }
+  .band h2 { margin: 0 0 6px; } .band p { margin: 0; color: #d8c9ae; }
+  footer { border-top: 1px solid var(--line); margin-top: 56px; padding: 34px 0 54px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; }
+  footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+  footer a { color: var(--muted); text-decoration: none; } footer a:hover { color: var(--text); }
 </style>
 </head>
 <body>
 <nav class="site" aria-label="Site">
   <div class="wrap">
     <a class="logo" href="index.html">
-      <svg viewBox="0 0 24 18" aria-hidden="true"><path fill="${theme.foreground}" d="M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z"/></svg>
+      <span class="mark"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill="${theme.foreground}" d="M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z"/></svg></span>
       Meowarchy <small>${escape(version)}</small>
     </a>
     <ul>
       <li class="opt"><a href="#features">Features</a></li>
       <li class="opt"><a href="#privacy">Privacy</a></li>
       <li class="opt"><a href="#install">Install</a></li>
-      <li><a href="animations.html">Animations</a></li>
-      <li><a href="weather.html">Weather</a></li>
+      <li class="opt"><a href="animations.html">Animations</a></li>
+      <li class="opt"><a href="weather.html">Weather</a></li>
       <li><a href="${repo}">GitHub</a></li>
     </ul>
   </div>
@@ -254,8 +305,8 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
 <div class="wrap">
   <header class="hero">
     <div>
-      <div class="eyebrow">For the Omarchy bar</div>
-      <h1>A tiny cat who lives in your bar.</h1>
+      <div class="badge"><span class="dot" aria-hidden="true"></span>Free &amp; open source · MIT · for Omarchy 4.6+</div>
+      <h1>A tiny cat who <span class="grad">lives in your bar.</span></h1>
       <p class="lede">Kitty naps, chases your laser pointer, eats from her food bowl and keeps you company while you code, read, or watch. She never reads your windows or keystrokes.</p>
       ${copy(install)}
       <div class="cta">
@@ -263,9 +314,14 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
         <a class="btn" href="animations.html">See every animation</a>
         <a class="btn" href="${market}">♥ On Omarchy plugins</a>
       </div>
+      <ul class="trust">
+        <li>No telemetry, ever</li><li>Offline by default</li><li>No extra packages</li>
+      </ul>
     </div>
     <div>
       <div class="desk">
+        <div class="desk-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Omarchy bar · live demo</span><span class="desk-right" style="margin-left:auto">watch her day ↻</span></div>
+        <div class="desk-body">
         <div class="mockbar" role="img" aria-label="Kitty in an Omarchy bar, playing through her day">
           <div class="ws" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
           <div class="lane" id="lane">
@@ -284,6 +340,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
           <button type="button" data-coat="#f1e3c8" aria-pressed="false" style="background:#f1e3c8" aria-label="Cream"></button>
           <button type="button" data-coat="#8fa3b8" aria-pressed="false" style="background:#8fa3b8" aria-label="Blue grey"></button>
         </div>
+        </div>
       </div>
     </div>
   </header>
@@ -296,6 +353,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   </div>
 
   <section id="features">
+    <p class="eyebrow">Features</p>
     <h2>She notices what you're doing</h2>
     <p class="sub">Every animation below is the real art from the plugin, playing at bar speed. Each moment gets a bold little sign beside her, so you can tell what she's up to in a 16 px bar.</p>
     <div class="features">
@@ -311,12 +369,14 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   </section>
 
   <section id="moments">
+    <p class="eyebrow">Moment album</p>
     <h2>Collect her moments</h2>
     <p class="sub">Her pet card keeps an album of 40 moments in six groups, each with the date she first did it. It lives only in her save file on your machine.</p>
     <div class="album" id="album-grid"></div>
   </section>
 
   <section id="when">
+    <p class="eyebrow">Behaviour</p>
     <h2>What she does, and when</h2>
     <p class="sub">She reacts to app IDs, playback and battery. Never to what's in your windows.</p>
     <div class="when">
@@ -333,18 +393,19 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   </section>
 
   <section id="privacy">
+    <p class="eyebrow">Privacy</p>
     <h2>Private by design</h2>
     <p class="sub">A cat in your bar shouldn't watch you. Here is everything Meowarchy touches.</p>
     <div class="privacy">
-      <div class="p-card reads"><h3>Reads</h3><ul>
+      <div class="p-card reads"><h3><span class="picon" aria-hidden="true">◉</span>Reads</h3><ul>
         <li>the focused app's ID, never its title</li>
         <li>player status, and only the host of a browser video (www.youtube.com)</li>
         <li>battery, theme colours, weather from Omarchy's own <code>omarchy-weather</code> scripts (same wttr.in lookup), workspace number, idle</li>
         <li>her own save and your settings files</li></ul></div>
-      <div class="p-card runs"><h3>Runs</h3><ul>
+      <div class="p-card runs"><h3><span class="picon" aria-hidden="true">▶</span>Runs</h3><ul>
         <li><code>mkdir</code> for her save folder</li>
         <li>Omarchy's weather scripts once an hour while <code>season</code> is <code>auto</code> (plus the optional screenshot helper or config skill when you start them)</li></ul></div>
-      <div class="p-card never"><h3>Never</h3><ul>
+      <div class="p-card never"><h3><span class="picon" aria-hidden="true">✕</span>Never</h3><ul>
         <li>keystrokes or keyboard access</li>
         <li>window titles or notification content</li>
         <li>telemetry, analytics, or hidden background uploads</li></ul></div>
@@ -352,6 +413,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   </section>
 
   <section id="install">
+    <p class="eyebrow">Install</p>
     <h2>Get Kitty</h2>
     <p class="sub">Needs Omarchy 4.6 or newer with the Quickshell bar. No extra packages.</p>
     <div class="steps">
@@ -362,7 +424,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
   </section>
 
   <div class="band">
-    <h2>Like her? Leave a ♥</h2>
+    <div><h2>Like her? Leave a ♥</h2><p>Hearts on the marketplace help other Omarchy users find Kitty.</p></div>
     <div class="cta" style="margin:0">
       <a class="btn primary" href="${market}">♥ on Omarchy plugins</a>
       <a class="btn" href="${repo}">★ Star on GitHub</a>
@@ -374,7 +436,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
 <footer>
   <div class="wrap">
     <span>Meowarchy ${escape(version)} · MIT licence · made for <a href="https://omarchy.org">Omarchy</a></span>
-    <span><a href="animations.html">Animations</a> · <a href="weather.html">Weather</a> · <a href="${repo}/releases">Releases</a> · <a href="${repo}">Source</a> · <a href="${market}">Marketplace</a></span>
+    <nav aria-label="Footer"><a href="animations.html">Animations</a><a href="weather.html">Weather</a><a href="${repo}/releases">Releases</a><a href="${repo}">Source</a><a href="${market}">Marketplace</a></nav>
   </div>
 </footer>
 

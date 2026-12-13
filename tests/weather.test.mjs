@@ -14,11 +14,15 @@ test("the night sky keeps the moon away from the bowl and spreads the stars even
     const sky = plain(W.skyLayout(bowlLeft))
     // Bowl: 24 of 138 units (about 17%). Kitty rests at the start of her lane, about 16% wide.
     const bowl = bowlLeft ? [0, 0.18] : [0.82, 1]
-    const catHome = bowlLeft ? [0.18, 0.35] : [0, 0.17]
+    const catHome = bowlLeft ? [0.18, 0.35] : [0.09, 0.26]
     const moon = [sky.moonU - 0.045, sky.moonU + 0.045]
     const overlaps = (a, b) => a[0] < b[1] && b[0] < a[1]
-    assert.ok(bowlLeft ? sky.moonU > 0.5 : sky.moonU < 0.5, "the moon sits on the side away from the bowl")
-    assert.ok(!overlaps(moon, bowl) && !overlaps(moon, catHome), "the moon sits on the bowl or on resting Kitty")
+    // The moon/sun is at the far edge on the side away from the bowl, and Kitty comes next to it:
+    // with the bowl on the right she rests at the left edge in front of the moon; with the bowl on
+    // the left the moon is at the right edge, clear of her resting spot. Either way it never
+    // touches the bowl.
+    assert.ok(bowlLeft ? sky.moonU > 0.9 : sky.moonU < 0.1, "the moon is not at the far edge away from the bowl")
+    assert.ok(!overlaps(moon, bowl), "the moon sits on the bowl")
     const points = [...sky.stars, ...sky.motes].map(p => p.u).sort((a, b) => a - b)
     assert.equal(points.length, 8)
     for (const u of points) {

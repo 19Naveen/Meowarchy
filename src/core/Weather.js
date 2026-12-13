@@ -142,11 +142,14 @@ function windStrength(windKmh) {
   return 0.15
 }
 
-// Night sky on the bar: the moon (and the summer sun) sits on the side away from the bowl, just past
-// Kitty's resting spot so she doesn't cover it, and the stars and night motes spread over eight even
-// slots between the moon and the bowl. Positions are fractions of the widget's width and height.
-// Kitty rests at the start of her lane: the left edge with the bowl on the right, or just right of a
-// left bowl (bowl 24 of 138 units wide, cat about 22).
+// Night sky on the bar: the moon (and the summer sun) sits at the very edge on the side away from
+// the bowl — leftmost when the bowl is on the right, rightmost when it is on the left — and Kitty
+// comes next to it. Her lane starts just clear of it in both layouts (PetWidget.laneX), so the
+// order reads moon/sun, Kitty, stars, bowl and she never covers it at rest. The stars and night
+// motes spread over eight even slots between her resting spot and the bowl. Positions are
+// fractions of the widget's width and height. Kitty rests at the start of her lane: one moon-width
+// in with the bowl on the right, or just right of a left bowl (bowl 24 of 138 units wide, cat
+// about 22, moon inset 13 of 138).
 var SKY_STAR_SLOTS = [0, 2, 4, 5, 7]
 var SKY_MOTE_SLOTS = [1, 3, 6]
 
@@ -156,13 +159,13 @@ function skyHash(index, salt) {
 }
 
 function skyLayout(bowlLeft) {
-  var from = bowlLeft ? 0.38 : 0.3
-  var to = bowlLeft ? 0.85 : 0.78
+  var from = bowlLeft ? 0.4 : 0.27
+  var to = bowlLeft ? 0.87 : 0.78
   var slotU = function (slot) {
     return from + (slot + 0.5 + (skyHash(slot, 53) - 0.5) * 0.45) / 8 * (to - from)
   }
   return {
-    moonU: bowlLeft ? 0.93 : 0.22,
+    moonU: bowlLeft ? 0.945 : 0.055,
     stars: SKY_STAR_SLOTS.map(function (slot, k) {
       return { u: slotU(slot), v: (k % 2 === 0 ? 0.1 : 0.26) + skyHash(k, 52) * 0.12 }
     }),

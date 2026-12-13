@@ -235,8 +235,11 @@ BarWidget {
     }
     return Pet.mediaPose(playing, monitor === Hyprland.focusedMonitor ? focusedWindowClass : "", videoPlayers, playPeriod, rules)
   }
-  readonly property real laneX: vertical || !bowlLeft ? 0 : Math.min(width, bowl.width + Style.space(2))
-  readonly property real laneWidth: vertical ? width : Math.max(0, width - bowl.width - Style.space(2))
+  // With the bowl on the right the lane starts one moon-width in, so the night sky reads
+  // moon/sun, then Kitty, then the stars, then the bowl. With the bowl on the left the lane
+  // starts after the bowl and the moon/sun takes the far right edge instead.
+  readonly property real laneX: vertical ? 0 : bowlLeft ? Math.min(width, bowl.width + Style.space(2)) : Style.space(13)
+  readonly property real laneWidth: vertical ? width : Math.max(0, width - bowl.width - Style.space(2) - (bowlLeft ? 0 : Style.space(13)))
   readonly property real catHeight: Math.max(0, Math.min(Style.space(16), (vertical ? height - bowl.height : height) - 2, width * 0.75))
   readonly property real travel: Math.max(0, laneWidth - cat.width)
   readonly property string displayPose: eyesCovered ? (Store.Moments.privacy ? "privacy" : "cameraShy")

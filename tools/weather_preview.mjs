@@ -299,7 +299,7 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     const speed = poseSpeed(pose, sim.poseTick)
     if (speed > 0) {
       sim.x += sim.left ? -speed : speed
-      if (sim.x <= 2) { sim.x = 2; sim.left = false }
+      if (sim.x <= 14) { sim.x = 14; sim.left = false }
       else if (sim.x >= 90) { sim.x = 90; sim.left = true }
     } else if (pose !== "walk" && pose !== "play" && pose !== "butterfly" && pose !== "yarn" && pose !== "zoomies") {
       sim.left = false
@@ -686,60 +686,87 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowarchy weather &amp; seasons</title>
+<meta name="description" content="All nine weather and season themes Kitty plays on your Omarchy bar, animated live.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
 <style>
-  :root { color-scheme: dark; --page: #0f1012; --panel: #17181b; --line: #2c2e33; --text: #e8e8e3; --muted: #a6a79f;
-    --bar: ${theme.background}; --accent: ${theme.accent}; }
+  :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
+    --text: #f4f2ec; --muted: #a3a49c; --brand: #e8a34c; --brand-2: #f5c177; --accent: #e8a34c;
+    --bar: ${theme.background}; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  body { margin: 0; color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(900px 520px at 82% -10%, rgba(232,163,76,.1), transparent 60%),
+      radial-gradient(760px 520px at 8% -4%, rgba(124,140,255,.07), transparent 55%), var(--page); }
   header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-  header { padding-top: 28px; padding-bottom: 18px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0; }
-  #stage { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 24px; padding: 20px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-  .preview-big { background: var(--bar); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(10,11,13,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .site-in { max-width: 1180px; margin: 0 auto; padding: 0 24px; min-height: 62px; display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
+  .site-in a { color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 999px; transition: color .15s, background .15s; }
+  .site-in a:hover, .site-in a[aria-current] { color: var(--text); background: rgba(255,255,255,.07); }
+  .site-logo { color: var(--text) !important; font-weight: 700; display: inline-flex; align-items: center; gap: 9px; margin-right: auto; padding-left: 0 !important; background: none !important; }
+  .site-logo::before { content: "🐱"; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-size: 16px;
+    background: linear-gradient(145deg, #2b2115, #17181b); border: 1px solid rgba(232,163,76,.35); }
+  @media (max-width: 640px) { .site-in a:not(.site-logo):not(:last-child) { display: none; } }
+  .site-logo small { font: 600 11px ui-monospace, monospace; color: var(--brand-2); background: rgba(232,163,76,.1);
+    border: 1px solid rgba(232,163,76,.3); border-radius: 999px; padding: 2px 8px; }
+  .eyebrow { color: var(--brand); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: rgba(232,163,76,.35); }
+  header { padding-top: 44px; padding-bottom: 20px; }
+  h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0; max-width: 52em; }
+  #stage { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 24px; padding: 24px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 30px 70px rgba(0,0,0,.4); }
+  .preview-big { background: var(--bar); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
   .preview-big svg { display: block; width: 100%; height: auto; }
   .strip { margin-top: 12px; color: var(--muted); font-size: 13px; }
-  .actual-box { margin-top: 4px; width: 138px; height: 36px; background: var(--bar); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .actual-box { margin-top: 4px; width: 138px; height: 36px; background: var(--bar); border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
   .actual-box svg { display: block; width: 138px; height: 36px; }
-  #title { margin: 0 0 2px; font-size: 24px; }
+  #title { margin: 0 0 2px; font-size: 26px; font-weight: 750; letter-spacing: -.01em; }
   #key { margin: 0 0 8px; color: var(--muted); font: 13px ui-monospace, "JetBrains Mono", monospace; }
-  #trigger { margin: 0 0 6px; color: var(--accent); font-size: 14px; }
-  #note { margin: 0 0 6px; }
+  #trigger { margin: 0 0 6px; color: var(--brand-2); font-size: 14px; }
+  #note { margin: 0 0 6px; color: #d8d9d2; }
   #behavior { margin: 0 0 8px; color: var(--text); opacity: 0.92; font-size: 14px; }
-  #nowPose { margin: 0 0 8px; font: 600 13px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
-  code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: #222429; padding: 2px 6px; border-radius: 5px; }
+  #nowPose { margin: 0 0 8px; font: 600 13px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
+  code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-  button, select, input[type=color] { font: inherit; color: var(--text); background: #222429; border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 12px; min-height: 34px; cursor: pointer; }
+  button, select, input[type=color] { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
+    border-radius: 10px; padding: 7px 13px; min-height: 37px; cursor: pointer; transition: border-color .15s, background .15s; }
   input[type=color] { padding: 2px; width: 42px; }
+  button:hover, select:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
   label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
   .stage-chips, .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
-  .chip, .chip-btn { font: 11.5px ui-monospace, "JetBrains Mono", monospace; padding: 2px 7px; border-radius: 99px;
-    background: #222429; border: 1px solid var(--line); color: var(--muted); min-height: 0; }
-  .chip-btn { padding: 4px 10px; font-size: 12px; }
-  .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: #2b2e36; }
-  .mapper { margin-top: 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-  .mapper h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; }
-  #simResult { margin: 10px 0 0; font: 13px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; padding: 20px 0 36px; }
-  .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 12px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
-  .card:hover { border-color: var(--muted); }
-  .card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .chip, .chip-btn { font: 11.5px ui-monospace, "JetBrains Mono", monospace; padding: 3px 9px; border-radius: 99px;
+    background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); min-height: 0; }
+  .chip-btn { padding: 5px 11px; font-size: 12px; }
+  .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: rgba(232,163,76,.14); }
+  .mapper { margin-top: 16px; padding: 16px 18px; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 14px; }
+  .mapper h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--brand-2); margin: 0 0 8px; }
+  #simResult { margin: 10px 0 0; font: 13px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; padding: 22px 0 40px; }
+  .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 13px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; cursor: pointer;
+    transition: transform .16s, border-color .16s, box-shadow .16s; }
+  .card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.2); box-shadow: 0 14px 30px rgba(0,0,0,.35); }
+  .card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 14px 30px rgba(0,0,0,.35); }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .name { font-weight: 600; font-size: 15px; }
-  .now-pose { font: 12px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
-  .bar-wrap { background: var(--bar); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .name { font-weight: 650; font-size: 15px; }
+  .now-pose { font: 12px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
+  .bar-wrap { background: var(--bar); border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,.05); }
   .bar-svg { display: block; width: 100%; height: auto; }
-  .trigger { font-size: 12px; color: var(--accent); }
+  .trigger { font-size: 12px; color: var(--brand-2); }
   .behavior { font-size: 12.5px; color: var(--muted); }
-  footer { padding-bottom: 36px; color: var(--muted); font-size: 13px; }
+  footer { padding-bottom: 40px; color: var(--muted); font-size: 13px; }
   @media (max-width: 780px) { #stage { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
+${release ? `<nav class="site" aria-label="Site"><div class="site-in">
+  <a class="site-logo" href="index.html">Meowarchy <small>${escape(version)}</small></a>
+  <a href="index.html">Home</a><a href="animations.html">Animations</a><a href="weather.html" aria-current="page">Weather</a><a href="https://github.com/19Naveen/Meowarchy">GitHub</a>
+</div></nav>` : ""}
 <header>
+  <p class="eyebrow">Weather &amp; seasons</p>
   <h1>Meowarchy weather &amp; seasons</h1>
   <p class="sub">All 9 weather-driven themes and every weather-specific behavior, animated live from the real <code>Weather.js</code> and <code>Pet.js</code> rules (${escape(version)}).</p>
 </header>
