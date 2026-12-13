@@ -323,7 +323,7 @@ function baselineLayers(F, lighter, pose, i, c) {
 function ui(M, Appearance, theme, B) {
   const $ = s => document.querySelector(s)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
-  const state = { coat: theme.foreground, custom: false, speed: 1, playing: !reduce, auto: false, current: 0 }
+  const state = { coat: theme.foreground, custom: false, playing: !reduce, current: 0 }
   const colors = () => ({
     coat: state.coat, warning: theme.warning,
     // The theme-switch paint is the accent; if the accent equals the coat, use a visible blue.
@@ -341,8 +341,6 @@ function ui(M, Appearance, theme, B) {
   const beforeMarkup = f => svg(B.layers(f.pose, f.index, { coat: state.coat, warning: theme.warning, detail: theme.background }))
   const newMarkup = `<text x="12" y="10.4" text-anchor="middle" font-size="2.6" fill="#a6a79f" font-family="system-ui, sans-serif">New in this version</text>`
   const ratMarkup = f => f.rat ? `<path d="${M.rat(f.rat.index)}" fill="#a5aebe" fill-rule="evenodd"/>` : ""
-  const seconds = clip => (clip.ms * clip.frames.length / 1000).toFixed(1)
-
   // Grid cards, one per clip, grouped by section.
   const grid = $("#grid")
   let section = ""
@@ -357,7 +355,6 @@ function ui(M, Appearance, theme, B) {
         `<span><svg viewBox="0 0 24 18" aria-hidden="true"><g class="after"></g></svg><span class="tag">now</span></span></span>`
         : `<svg viewBox="0 0 24 18" aria-hidden="true"><g class="after"></g></svg>`) +
       `<span class="name">${clip.action}</span>` +
-      `<span class="meta">${seconds(clip)} s · ${clip.frames.length} frame${clip.frames.length > 1 ? "s" : ""} · ${clip.ms} ms</span>` +
       `<span class="note">${clip.note}</span></button>`)
     const el = grid.lastElementChild
     el.addEventListener("click", () => { select(n); $("#stage").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }) })
@@ -400,7 +397,6 @@ function ui(M, Appearance, theme, B) {
         lane.rat.style.transform = `translateX(${f.rat.x}px)` + (f.left ? " scaleX(-1)" : "")
       }
     }
-    $("#now").textContent = `${n + 1} / ${clip.frames.length} · pose ${f.pose} · index ${f.index}`
   }
 
   function select(n) {
@@ -410,62 +406,19 @@ function ui(M, Appearance, theme, B) {
     $("#section").textContent = clip.section
     $("#title").textContent = clip.action
     $("#note").textContent = clip.note
-    $("#timing").textContent = `${seconds(clip)} s · ${clip.frames.length} frame${clip.frames.length > 1 ? "s" : ""} · ${clip.ms} ms each`
     big.setAttribute("aria-label", `Kitty, ${clip.action}: ${clip.note}`)
     for (const card of cards) card.el.setAttribute("aria-pressed", String(card.clip === clip))
     history.replaceState(null, "", "#" + clip.action)
     drawStage(true)
   }
 
-  function redrawAll() {
-    for (const card of cards) card.shown = -1
-    drawStage(true)
-  }
-
-  function setPlaying(on) {
-    state.playing = on
-    $("#play").textContent = on ? "Pause" : "Play"
-    $("#play").setAttribute("aria-pressed", String(on))
-  }
-
-  function step(delta) {
-    setPlaying(false)
-    const clip = M.clips[state.current]
-    const n = (frameAt(clip, stage.elapsed) + delta + clip.frames.length) % clip.frames.length
-    stage.elapsed = n * clip.ms
-    drawStage(true)
-  }
-
-  $("#play").addEventListener("click", () => setPlaying(!state.playing))
-  $("#prev").addEventListener("click", () => select(state.current - 1))
-  $("#next").addEventListener("click", () => select(state.current + 1))
-  $("#back").addEventListener("click", () => step(-1))
-  $("#fwd").addEventListener("click", () => step(1))
-  $("#speed").addEventListener("change", e => { state.speed = Number(e.target.value) })
-  $("#auto").addEventListener("change", e => { state.auto = e.target.checked; if (state.auto) setPlaying(true) })
-  $("#coat").value = theme.foreground
-  $("#coat").addEventListener("input", e => { state.coat = e.target.value; state.custom = true; redrawAll() })
-  $("#reset").addEventListener("click", () => {
-    state.coat = theme.foreground; state.custom = false; $("#coat").value = theme.foreground; redrawAll()
-  })
-  document.addEventListener("keydown", e => {
-    if (e.target.closest("input, select")) return
-    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); setPlaying(!state.playing) }
-    else if (e.key === "ArrowLeft") select(state.current - 1)
-    else if (e.key === "ArrowRight") select(state.current + 1)
-    else if (e.key === ",") step(-1)
-    else if (e.key === ".") step(1)
-  })
-
   let last = performance.now()
   function loop(now) {
-    const dt = Math.max(0, Math.min(250, now - last)) * state.speed
+    const dt = Math.max(0, Math.min(250, now - last))
     last = now
     if (state.playing) {
       stage.elapsed += dt
       for (const card of cards) card.elapsed += dt
-      const clip = M.clips[state.current]
-      if (state.auto && stage.elapsed >= Math.max(2000, clip.ms * clip.frames.length)) select(state.current + 1)
     }
     drawStage(false)
     for (const card of cards) {
@@ -479,7 +432,6 @@ function ui(M, Appearance, theme, B) {
     requestAnimationFrame(loop)
   }
 
-  setPlaying(state.playing)
   select(Math.max(0, M.clips.findIndex(clip => "#" + clip.action === location.hash)))
   requestAnimationFrame(loop)
   document.documentElement.dataset.ready = String(M.clips.length)
@@ -539,7 +491,7 @@ const html = `<!DOCTYPE html>
   #stage { display: grid; grid-template-columns: minmax(280px, ${baseline ? 560 : 400}px) 1fr; gap: 28px; padding: 24px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
     box-shadow: 0 30px 70px rgba(0,0,0,.4); scroll-margin-top: 12px; }
-  #big, #old { display: block; width: 100%; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
+  #big, #old { display: block; width: 100%; max-width: 320px; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
   .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .versions figure { margin: 0; }
   .versions figcaption, .tag { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -547,24 +499,12 @@ const html = `<!DOCTYPE html>
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
   .pair > span { display: flex; flex-direction: column; gap: 2px; }
   .pair svg { margin-bottom: 0 !important; }
-  .strip { margin-top: 14px; color: var(--muted); font-size: 13px; }
-  .bar { height: 26px; width: 150px; background: var(--bar); border-radius: 6px; overflow: hidden; position: relative; margin-top: 4px; }
-  .zoom { width: 450px; max-width: 100%; height: 78px; overflow: hidden; }
-  .zoom .bar { transform: scale(3); transform-origin: 0 0; }
-  .lane svg { position: absolute; top: 5px; left: 0; height: 16px; transform-origin: center; }
-  .lane .cat { width: ${checked.CAT_W.toFixed(2)}px; }
-  .lane .rat { width: ${checked.RAT_W.toFixed(2)}px; }
   #section { margin: 0; color: var(--brand-2); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
   #title { margin: 4px 0 8px; font: 650 28px/1.2 ui-monospace, "JetBrains Mono", monospace; letter-spacing: -.01em; }
   #note { margin: 0 0 8px; color: #d8d9d2; }
-  #timing, #now { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
-  button, select, input[type=color] { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
-    border-radius: 10px; padding: 7px 13px; min-height: 37px; cursor: pointer; transition: border-color .15s, background .15s; }
-  input[type=color] { padding: 2px; width: 44px; }
-  button:hover, select:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
-  label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
-  .hint { color: var(--muted); font-size: 13px; margin: 16px 0 0; }
+  button { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
+    border-radius: 10px; padding: 7px 13px; cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${baseline ? 230 : 170}px, 1fr)); gap: 12px; padding: 10px 0 44px; }
   .group { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 26px 0 0; font-size: 13px; font-weight: 700;
     letter-spacing: .1em; text-transform: uppercase; color: var(--brand-2); }
@@ -576,7 +516,6 @@ const html = `<!DOCTYPE html>
   .card svg { width: 100%; height: auto; background: var(--bar); border-radius: 9px; margin-bottom: 7px; border: 1px solid rgba(255,255,255,.05); }
   .card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 14px 30px rgba(0,0,0,.35); }
   .name { font: 650 14px ui-monospace, "JetBrains Mono", monospace; }
-  .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
   .note { font-size: 13px; color: var(--text); opacity: 0.85; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 44px; color: var(--muted); font-size: 13px; }
   @media (max-width: 720px) { #stage { grid-template-columns: 1fr; } }
@@ -591,7 +530,7 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
   <p class="eyebrow">Animation gallery</p>
   <h1>Meowarchy animations</h1>
   <p class="sub">Every pose Kitty can show, drawn from the real frame data at bar timing.
-  ${release ? `Meowarchy ${escape(meta.version)}. Use Coat to try your own colour.`
+  ${release ? `Meowarchy ${escape(meta.version)}.`
     : `Generated ${escape(meta.generated)} from ${escape(meta.version)} with your Omarchy theme colours.`}${baseline
     ? ` Each pose is shown before (${escape(baseline.tag)}) and after (now), played with today's timing.` : ""}</p>
 </header>
@@ -604,39 +543,16 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
         <figure><figcaption>After · now</figcaption>
           <svg id="big" viewBox="0 0 24 18" role="img"><g id="bigCat"></g><g id="bigRat" transform="translate(26 0) scale(0.675 1)"></g></svg></figure>
       </div>` : `<svg id="big" viewBox="0 0 24 18" role="img"><g id="bigCat"></g><g id="bigRat" transform="translate(26 0) scale(0.675 1)"></g></svg>`}
-      ${(baseline ? [["before-lane", `Before · ${escape(baseline.tag)}`], ["", "After · now"]] : [["", ""]]).map(([cls, label]) => `
-      <div class="strip">In the bar, actual size${label ? " · " + label : ""}
-        <div class="bar lane ${cls}" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div>
-      </div>
-      <div class="strip">In the bar, 3×${label ? " · " + label : ""}
-        <div class="zoom"><div class="bar lane ${cls}" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div></div>
-      </div>`).join("")}
     </div>
     <div>
       <p id="section"></p>
       <h2 id="title"></h2>
       <p id="note"></p>
-      <p id="timing"></p>
-      <p id="now" aria-live="off"></p>
-      <div class="controls">
-        <button id="prev" type="button">Previous</button>
-        <button id="play" type="button" aria-pressed="true">Pause</button>
-        <button id="next" type="button">Next</button>
-        <button id="back" type="button" aria-label="Step back one frame">‹ Frame</button>
-        <button id="fwd" type="button" aria-label="Step forward one frame">Frame ›</button>
-      </div>
-      <div class="controls">
-        <label>Speed <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-        <label><input id="auto" type="checkbox"> Play all in order</label>
-        <label>Coat <input id="coat" type="color"></label>
-        <button id="reset" type="button">Theme coat</button>
-      </div>
-      <p class="hint">Keys: Space play/pause · ← → previous/next · , . step a frame. Click any card below to open it here; the address (for example <code>#coding</code>) links to it.</p>
     </div>
   </section>
   <div id="grid"></div>
 </main>
-<footer>Not shown: the food bowl, the laser dot, and the hover head-turn. Lane movement follows the widget's speeds; start positions are approximate.
+<footer>Click any card to preview it here. The address links straight to an animation (for example <code>#coding</code>).
 ${release ? "" : "Regenerate with <code>node tools/animation_preview.mjs</code>."}</footer>
 <script>
 const Frames = ${script(sources.Frames)};
