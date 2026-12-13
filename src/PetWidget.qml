@@ -106,7 +106,55 @@ BarWidget {
     boxHomeX = catX
     boxHomeLeft = facingLeft
   }
-  onActionChanged: if (action !== "boxSit") boxHomeX = -1
+  onActionChanged: {
+    if (action !== "boxSit") boxHomeX = -1
+    notedMoments = ({})
+  }
+
+  // Theme switches recolour the bar: she startles, shakes, then likes her new look.
+  // Armed a few seconds after start so the palette loading at login doesn't count.
+  readonly property string themeKey: "" + Commons.Color.foreground + Commons.Color.background + Commons.Color.accent
+  property bool themeArmed: false
+  onThemeKeyChanged: if (themeArmed) themeSettle.restart()
+  Timer { id: themeArm; interval: 5000; onTriggered: root.themeArmed = true }
+  Timer { id: themeSettle; interval: 400; onTriggered: root.startleAtTheme() }
+  function startleAtTheme() {
+    if (!animationRunning || careBusy || careGone || Store.CareStore.away || laserActive || eyesCovered
+        || action === "sleep" || timePeriod === "night" || !Pet.canStartEvent(action)) return
+    saveRestPose()
+    startEvent("themeShake")
+  }
+
+  // A workspace switch from rest starts with a short dash toward the new side.
+  property bool glanceScamper: false
+  readonly property int scamperTicks: 6
+
+  // Rare moments for her album, recorded once per occurrence.
+  property var notedMoments: ({})
+  function noteMoment(key) {
+    if (notedMoments[key]) return
+    notedMoments[key] = true
+    Store.CareStore.recordMoment(key)
+  }
+  function forgetMoments(keys) { for (var k of keys) delete notedMoments[k] }
+  function trackMoments() {
+    if (!hostReady || careGone) return
+    var p = cat.pose, f = cat.frameIndex
+    if (p === "laserChase" || p === "laserStalk") forgetMoments(["laserMystery", "laserSkid"])
+    if (p === "butterfly" && f >= 8 && f < 14) noteMoment("butterflyNose")
+    else if (p === "sleep") {
+      var dream = Frames.dreamOf(f)
+      if (dream) noteMoment(dream === "fish" ? "dreamFish" : "dreamYarn")
+      else forgetMoments(["dreamFish", "dreamYarn"])
+    }
+    else if (p === "boxSit" && Frames.boxStep(f) === "peek") noteMoment("boxPeek")
+    else if (p === "laserCatch" && f >= 1) noteMoment("laserMystery")
+    else if (p === "laserMiss") noteMoment("laserSkid")
+    else if (p === "eat" && f >= 10) noteMoment("treat")
+    else if (p === "careEat" && Frames.mealStage(f) === "lick") noteMoment("bowlMeal")
+    else if (p === "zoomies" || p === "ratChase" || p === "movie" || p === "music") noteMoment(p)
+  }
+  property string albumHover: ""
   property real laserAim: 0
   property bool laserCanCatch: true
   readonly property bool laserAllowed: laserEnabled && !detailsOpen && !eyesCovered && !cameraPeeking
@@ -158,6 +206,7 @@ BarWidget {
     : laserActive ? laserPose
     : laserLostFrame >= 0 ? "laserLost"
     : returningToBox ? "walk"
+    : action === "glance" && glanceScamper && actionTick < scamperTicks ? "scamper"
     : action === "sleep" && napFlinch.running ? "napTwitch"
     : action === "groom" && groomPause.running ? "groomPause"
     : action === "refillWalk" ? "walk"
@@ -412,7 +461,10 @@ BarWidget {
   onWorkspaceIdChanged: {
     var direction = Pet.workspaceDirection(previousWorkspace, workspaceId)
     previousWorkspace = workspaceId
-    if (hostReady && direction !== 0) requestAmbient("glance", direction)
+    if (hostReady && direction !== 0 && requestAmbient("glance", direction)) {
+      glanceScamper = !vertical && resumeAction === "rest"
+      if (glanceScamper) actionLength += scamperTicks
+    }
   }
   function queueFocusedActivity() {
     focusPending = monitor === Hyprland.focusedMonitor && focusedActivity !== "movie" ? focusedActivity : ""
@@ -604,6 +656,10 @@ BarWidget {
     }
     if (updateListening(desiredMediaPose, now.getTime(), ticks)) return
     if (action === "groom" && groomPause.running) return
+    if (action === "glance" && glanceScamper && actionTick < scamperTicks && !laserActive) {
+      catX = Math.max(0, Math.min(travel, catX + (facingLeft ? -1.6 : 1.6)))
+      gaitTick++
+    }
     if (returningToBox) {
       const homeDistance = boxHomeX - catX
       if (vertical || Math.abs(homeDistance) <= 0.9) {
@@ -701,7 +757,7 @@ BarWidget {
         else if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) Store.CareStore.reward(1, false)
       }
       if (Store.CareStore.away) return
-      if (["glance", "coding", "writing", "gaming", "reading", "chat", "mediaOff", "idleBlink"].includes(action)) {
+      if (["glance", "coding", "writing", "gaming", "reading", "chat", "mediaOff", "idleBlink", "themeShake"].includes(action)) {
         restoreRestPose()
       } else if (action === "refillAlert") {
         startEvent("refillWalk")
@@ -741,6 +797,7 @@ BarWidget {
     syncCare()
     previousWorkspace = workspaceId
     hostReady = true
+    themeArm.restart()
     queueFocusedActivity()
   }
   Component.onDestruction: Store.CareStore.release(root)
@@ -987,6 +1044,96 @@ BarWidget {
         }
       }
 
+      // Moment album: rare things she has done, drawn with her real art; unseen ones stay faded.
+      Column {
+        width: parent.width
+        spacing: Style.space(4)
+        topPadding: Style.space(4)
+        readonly property var moments: root.careState.moments || ({})
+        readonly property var keys: Care.MOMENT_KEYS
+        readonly property int found: keys.filter(function(k) { return !!moments[k] }).length
+        Row {
+          width: parent.width
+          Text {
+            width: parent.width / 2
+            textFormat: Text.PlainText
+            text: strings.t("care.moments")
+            color: Qt.alpha(Commons.Color.popups.text, 0.85)
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption
+          }
+          Text {
+            width: parent.width / 2
+            horizontalAlignment: Text.AlignRight
+            textFormat: Text.PlainText
+            text: strings.t("care.momentsFound").replace("%1", Commons.I18n.formatNumber(parent.parent.found))
+              .replace("%2", Commons.I18n.formatNumber(parent.parent.keys.length))
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption
+            font.bold: true
+          }
+        }
+        Grid {
+          id: albumGrid
+          width: parent.width
+          columns: 6
+          spacing: Style.space(3)
+          readonly property real tile: (width - spacing * (columns - 1)) / columns
+          Repeater {
+            model: [
+              { key: "butterflyNose", pose: "butterfly", frame: 10 }, { key: "dreamFish", pose: "sleep", frame: 5 },
+              { key: "dreamYarn", pose: "sleep", frame: 13 }, { key: "boxPeek", pose: "boxSit", frame: 3 },
+              { key: "laserMystery", pose: "laserCatch", frame: 1 }, { key: "laserSkid", pose: "laserMiss", frame: 0 },
+              { key: "treat", pose: "eat", frame: 10 }, { key: "bowlMeal", pose: "careEat", frame: 24 },
+              { key: "zoomies", pose: "zoomies", frame: 0 }, { key: "ratChase", pose: "ratChase", frame: 0 },
+              { key: "movie", pose: "movie", frame: 1 }, { key: "music", pose: "music", frame: 0 }
+            ]
+            delegate: Rectangle {
+              required property var modelData
+              readonly property var entry: (root.careState.moments || {})[modelData.key]
+              width: albumGrid.tile
+              height: albumGrid.tile * 0.78
+              radius: Style.space(4)
+              color: Qt.alpha(Commons.Color.popups.text, root.albumHover === modelData.key ? 0.16 : 0.07)
+              border.width: root.albumHover === modelData.key ? 1 : 0
+              border.color: Qt.alpha(Commons.Color.popups.text, 0.4)
+              Accessible.role: Accessible.StaticText
+              Accessible.name: strings.t("moment." + modelData.key) + (entry ? "" : ", " + strings.t("care.momentUnseen"))
+              CatIcon {
+                anchors.centerIn: parent
+                iconSize: parent.height * 0.86
+                pose: modelData.pose
+                frameIndex: modelData.frame
+                opacity: entry ? 1 : 0.22
+                iconColor: entry ? Commons.Color.popups.text : Qt.alpha(Commons.Color.popups.text, 0.6)
+                detailColor: Commons.Color.popups.background
+              }
+              HoverHandler {
+                onHoveredChanged: {
+                  if (hovered) root.albumHover = modelData.key
+                  else if (root.albumHover === modelData.key) root.albumHover = ""
+                }
+              }
+            }
+          }
+        }
+        Text {
+          width: parent.width
+          wrapMode: Text.WordWrap
+          textFormat: Text.PlainText
+          readonly property var entry: root.albumHover ? (root.careState.moments || {})[root.albumHover] : null
+          text: !root.albumHover ? strings.t("care.momentHint")
+            : strings.t("moment." + root.albumHover) + " · " + (entry
+              ? strings.t("care.momentFirst").replace("%1", Qt.formatDate(new Date(entry.first), "dd/MM/yyyy"))
+                .replace("%2", Commons.I18n.formatNumber(entry.count))
+              : strings.t("care.momentUnseen"))
+          color: Qt.alpha(Commons.Color.popups.text, 0.75)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+        }
+      }
+
       Text {
         visible: root.nameError
         width: parent.width
@@ -1065,6 +1212,8 @@ BarWidget {
   CatIcon {
     id: cat
     visible: !root.careGone
+    onPoseChanged: root.trackMoments()
+    onFrameIndexChanged: root.trackMoments()
     iconSize: root.catHeight
     x: root.laneX + (root.vertical ? (root.width - width) / 2 : (root.action === "careLeave" || root.action === "careReturn"
       ? Math.max(-width - root.laneX, Math.min(root.travel, root.catX)) : Math.max(0, Math.min(root.travel, root.catX))))
@@ -1077,6 +1226,7 @@ BarWidget {
       ? (root.laserPose === "laserChase" ? root.laserTick
         : root.laserPose === "laserCatch" ? (root.laserSurprised ? 1 : 0) : Math.floor(root.laserTick / 2))
       : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
+      : root.displayPose === "scamper" ? root.gaitTick
       : root.returningToBox || root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)
       : root.action === "panic" || root.action === "ratChase" || root.action === "zoomies" ? root.gaitTick

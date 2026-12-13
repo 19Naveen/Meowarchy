@@ -58,5 +58,22 @@
   "care.laserSleep": "Let Kitty finish her nap before playing.",
   "care.laserAway": "Laser paused while your cat is away.",
   "care.laserUnavailable": "Laser needs animations and a horizontal bar.",
-  "care.laserDisabled": "Turn the laser on to play."
+  "care.laserDisabled": "Turn the laser on to play.",
+  "care.moments": "Moments",
+  "care.momentsFound": "%1 of %2 found",
+  "care.momentHint": "Hover a moment to see when she first did it.",
+  "care.momentFirst": "first seen %1, %2 times",
+  "care.momentUnseen": "not seen yet",
+  "moment.butterflyNose": "Butterfly on her nose",
+  "moment.dreamFish": "Dreamed of fish",
+  "moment.dreamYarn": "Dreamed of yarn",
+  "moment.boxPeek": "Peeked out of her box",
+  "moment.laserMystery": "Lost the laser under her paw",
+  "moment.laserSkid": "Skidded after the laser",
+  "moment.treat": "Finished a treat",
+  "moment.bowlMeal": "Licked the bowl clean",
+  "moment.zoomies": "Had the zoomies",
+  "moment.ratChase": "Chased the rat",
+  "moment.movie": "Movie night",
+  "moment.music": "Listened to music"
 }

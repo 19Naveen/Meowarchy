@@ -8,6 +8,9 @@ const context = { module: { exports: {} } }
 vm.runInNewContext(source, context)
 const C = context.module.exports
 
+// The core runs in a vm sandbox; compare plain copies, not cross-realm objects.
+const plain = o => JSON.parse(JSON.stringify(o))
+
 test("new cats start with the default name Kitty", () => {
   assert.equal(C.initial(0).name, "Kitty")
 })
@@ -53,14 +56,15 @@ test("moving the clock back does not count the same neglect twice", () => {
   assert.equal(restored.away, false)
 })
 
-test("v1 and v2 care migrate to food-only v3 preserving metadata", () => {
+test("v1, v2 and v3 care migrate to v4 preserving metadata", () => {
   const v1 = {
     version: 1, name: "Mochi", food: 80, water: 70, happiness: 60,
     away: false, motion: true, at: 5000, lastFood: 4000, lastWater: 4000
   }
   assert.equal(C.valid(v1), true)
   const v3 = C.migrate(v1, 10000)
-  assert.equal(v3.version, 3)
+  assert.equal(v3.version, 4)
+  assert.deepEqual(plain(v3.moments), {})
   assert.equal(v3.name, "Mochi")
   assert.equal(v3.adoptedAt, 5000)
   assert.equal(v3.petCount, 0)
@@ -93,7 +97,7 @@ test("v1 and v2 care migrate to food-only v3 preserving metadata", () => {
   assert.equal(C.bondLevel(petted, 5000 + 10 * C.DAY), "bestie")
 })
 
-test("v1 invalid optional counters are cleaned before writing a v3 save", () => {
+test("v1 invalid optional counters are cleaned before writing a v4 save", () => {
   const v1 = {
     ...C.initial(0), version: 1, water: 100, lastWater: 0,
     petCount: -1, treatsGiven: -1
@@ -148,4 +152,26 @@ test("names trim, reject controls and stay data even if markup-shaped", () => {
   assert.equal(C.rename(s, " <b>Miso</b> ").name, "<b>Miso</b>")
   assert.equal(C.valid(C.rename(s, " Miso ")), true)
   assert.equal(C.valid({ ...s, name: "" }), false)
+})
+
+test("the moment album records a first date and a count, and survives migration", () => {
+  const s = C.initial(1000)
+  assert.equal(C.valid(s), true)
+  const once = C.recordMoment(s, "butterflyNose", 5000)
+  const twice = C.recordMoment(once, "butterflyNose", 9000)
+  assert.deepEqual(plain(twice.moments.butterflyNose), { first: 5000, count: 2 })
+  assert.deepEqual(plain(s.moments), {}, "recording never mutates the old state")
+  assert.equal(C.recordMoment(s, "notAMoment", 5000), s, "unknown moments are ignored")
+  // A v3 save from 1.1.0 upgrades with an empty album; a v4 save keeps its album.
+  const v3 = { ...C.initial(0), version: 3 }
+  delete v3.moments
+  assert.equal(C.valid(v3), true)
+  assert.deepEqual(plain(C.migrate(v3, 0).moments), {})
+  const saved = JSON.parse(JSON.stringify(twice))
+  assert.deepEqual(plain(C.migrate(saved, 0).moments), { butterflyNose: { first: 5000, count: 2 } })
+  // Junk in the file is dropped rather than trusted.
+  const junk = { ...saved, moments: { butterflyNose: { first: -1, count: 2 }, zoomies: { first: 7, count: 0 }, hacker: { first: 7, count: 1 }, movie: { first: 7, count: 2.6 } } }
+  assert.deepEqual(plain(C.migrate(junk, 0).moments), { movie: { first: 7, count: 2 } })
+  assert.equal(C.valid({ ...saved, moments: [] }), false)
+  assert.equal(C.MOMENT_KEYS.length, 12)
 })

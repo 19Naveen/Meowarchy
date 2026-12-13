@@ -151,6 +151,44 @@ ShellRoot {
           "she did not hop back into her box where she left it")
         second.action = "rest"
 
+        // A theme switch: she startles and shakes, then goes back to what she was doing.
+        second.startEvent("rest")
+        second.actionLength = 250
+        second.startleAtTheme()
+        check(second.action === "themeShake" && second.displayPose === "themeShake", "theme switch did not startle her")
+        second.step(second.actionLength, noon())
+        check(second.action === "rest", "she did not return to her routine after the theme startle")
+
+        // A workspace switch from rest starts with a dash toward the new side.
+        second.startEvent("rest")
+        second.actionLength = 250
+        second.lastAmbientAt = -1
+        second.catX = 4
+        check(second.requestAmbient("glance", 1), "workspace glance was refused")
+        second.glanceScamper = true
+        second.actionLength += second.scamperTicks
+        check(second.displayPose === "scamper", "the glance did not start with a scamper")
+        var startX = second.catX
+        second.step(1, noon())
+        check(second.catX > startX, "the scamper did not move toward the new workspace side")
+        second.step(second.actionLength, noon())
+        check(second.action === "rest", "she did not settle after the scamper and glance")
+
+        // The moment album records each occurrence once and shows on the pet card.
+        var before = store.data.moments && store.data.moments.treat ? store.data.moments.treat.count : 0
+        second.noteMoment("treat")
+        second.noteMoment("treat")
+        check(store.data.moments.treat.count === before + 1, "one treat was counted twice")
+        second.startEvent("treat")
+        second.noteMoment("treat")
+        check(store.data.moments.treat.count === before + 2, "a new treat was not counted")
+        second.detailsOpen = true
+        check(second.detailsOpen, "the pet card with the album did not open")
+        second.albumHover = "treat"
+        second.detailsOpen = false
+        second.albumHover = ""
+        second.action = "rest"
+
         second.underFullscreen = false
         second.startEvent("careReturn")
         second.catX = -8

@@ -3,14 +3,17 @@
 [![Release](https://img.shields.io/github/v/release/19Naveen/Meowarchy?style=flat-square&label=release&color=b8895a)](https://github.com/19Naveen/Meowarchy/releases/latest)
 [![License](https://img.shields.io/github/license/19Naveen/Meowarchy?style=flat-square&color=b8895a)](LICENSE)
 [![Omarchy](https://img.shields.io/badge/Omarchy-4.6%2B-b8895a?style=flat-square)](https://omarchy.org)
+[![Omarchy plugins](https://img.shields.io/badge/Omarchy%20plugins-Meowarchy-b8895a?style=flat-square)](https://plugins.omarchy.org/plugin.html?id=io.github.19naveen.meowarchy)
 
 ![Meowarchy — a living cat for the Omarchy bar](preview.png)
 
 A living, window-aware cat for the Omarchy bar. Meowarchy naps, patrols, plays with a red laser, reacts to the app you are using, and keeps a small food-and-happiness profile. The default name is **Kitty**; rename it from the pet card.
 
+Like her? Tap the ♥ on [her marketplace page](https://plugins.omarchy.org/plugin.html?id=io.github.19naveen.meowarchy). Hearts help other Omarchy users find her.
+
 ## Requirements
 
-- Omarchy 4.6 Quattro or newer with the Quickshell bar
+- Omarchy 4.6 Quattro or newer with the Quickshell bar. Works on the latest Omarchy: tested on Omarchy 4.6.1, Qt 6.12.1 and Quickshell 0.3.2 on 13/12/2026.
 - No extra runtime packages
 - Node.js 20+ only for the tests
 
@@ -52,6 +55,25 @@ Before installing, download [`docs/animations.html`](docs/animations.html) from 
 - In the card you can rename the cat, refill food, pet, give a treat, or toggle the laser.
 
 Food does not decay with time. A finished meal deducts one 20% serving, then Kitty washes her paws. A low bowl can get one quiet visual meow; refill it while Kitty is awake and idle to see her trot over and sniff it. She only eats if a meal is due. Treats add happiness rather than food. Low food slowly lowers happiness; a neglected cat can leave. Refill the bowl to welcome it back.
+
+### What she does
+
+| When… | Kitty… |
+|---|---|
+| You're coding, writing, reading, chatting or gaming | types on a laptop, writes on a clipboard, reads with glasses, checks messages, or plays |
+| Music or a video plays | wears headphones, or settles in with popcorn for a focused video |
+| You hover the bar | chases the red laser; she pins a still dot and checks under her paw if it vanishes |
+| You switch workspace | dashes toward that side and glances over |
+| You switch Omarchy theme | startles, shakes off her new colours, then likes her new look |
+| You plug in after a low-battery scare | relaxes and stretches |
+| The battery runs low | chases a rat |
+| You come back after a break | blinks at you, or stretches and greets you |
+| It's meal time | walks to her bowl, eats, licks her lips and washes her paws |
+| You give her a treat | eats the fish bite by bite, licks her lips, and gets a heart |
+| You right-click her | opens her pet card: food, happiness, care buttons, and her moment album |
+| It's night (22:00–06:00) | curls up and sleeps, sometimes dreaming of fish or yarn |
+
+**Moment album:** her pet card collects 12 rare moments, such as a butterfly landing on her nose, a dream of yarn, or a peek out of her box. Each tile shows her real art: faded until she has done it, then with the date she first did it and how many times since. It is stored only in her save file on your machine.
 
 **Little stories:** many moments play out instead of looping. A treat gets three bites until the fish is gone, then a lick and a heart. At the bowl she sniffs, eats with kibble flying, licks her lips, and washes her paws. A butterfly she swats at lands on her nose (she goes cross-eyed) before fluttering off. In her box she hops in, ducks out of sight, and peeks out with just her ears and eyes. On long naps she sometimes dreams of fish or yarn.
 
@@ -143,7 +165,26 @@ Care state is saved atomically to:
 ${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy/care.json
 ```
 
-The save file holds the cat's name, food, and happiness. New saves start as **Kitty**. The plugin makes no network requests and sends no data anywhere. Deleting the save file resets the cat to a new adoption.
+The save file holds the cat's name, food, happiness, care counters, and her moment album (which moments she has had, the first date, and a count). New saves start as **Kitty**. The plugin makes no network requests and sends no data anywhere. Deleting the save file resets the cat to a new adoption.
+
+### What it executes, exactly
+
+**The widget reads only:**
+
+- the focused window's app ID (class), never its title;
+- MPRIS player identity and playing status, and from a browser only the host of the video URL (for example `www.youtube.com`), never titles, paths, or queries;
+- the battery and charging state from UPower;
+- the Omarchy theme colours, the workspace number, and whether you are idle;
+- its own files: `care.json` (above), and your `settings.json` and `apps.json` in `${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/meowarchy/`.
+
+**The widget runs one command:** `mkdir -p -m 700` to create its own state folder. Nothing else.
+
+**It never** reads keystrokes, window titles, notification content, files outside the folders above, or the network.
+
+**Optional helpers run only when you start them:**
+
+- `tools/meowarchy-event.sh` runs `omarchy capture screenshot`, `omarchy-shell` (to show the camera or privacy pose), and, for `private-brave`, `uwsm-app -- brave --incognito`.
+- The `meowarchy-config` skill's `config.sh` reads desktop-entry files and app classes from `hyprctl clients` (through `jq`, which keeps only the class), lists MPRIS players with `busctl`, and writes only your `settings.json` and `apps.json`.
 
 ## Remove
 

@@ -752,6 +752,13 @@ var REACTION_FRAMES = {
   ],
   laserCatch: [[CROUCH_FRAME, CROUCH_OPEN], [CROUCH_FRAME, "M 17.8 10.9 L 17.8 11.6 M 20.6 10.9 L 20.6 11.6"]],
   laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
+  themeShake: [
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[0], "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"]
+  ],
   hungryMeow: [
     [EAT_FRAMES[0], "M 10.0 7.7 L 10.0 8.7 M 13.5 7.7 L 13.5 8.7 M 11.5 10.2 Q 12.0 9.7 12.5 10.2 Q 12.0 11.0 11.5 10.2 Z"],
     [EVENT_BODY.meow[1], EVENT_FACE.meow[1]],
@@ -808,6 +815,8 @@ var GLYPH = {
   wraps: [["M", -1.2, -0.6], ["Q", 0, -0.1, 0.6, 1.3], ["M", -0.4, -1.4], ["Q", 0.7, -0.6, 1.4, 0.4]],
   kibble: [["M", -0.45, 0], ["Q", -0.45, -0.45, 0, -0.45], ["Q", 0.45, -0.45, 0.45, 0], ["Q", 0.45, 0.45, 0, 0.45], ["Q", -0.45, 0.45, -0.45, 0], ["Z"]],
   rustle: [["M", -4.4, 0.4], ["L", -3.8, 1.2], ["M", 0, -0.4], ["L", 0, 0.8], ["M", 4.4, 0.4], ["L", 3.8, 1.2]],
+  shake: [["M", -8.2, -1.6], ["L", -8.9, 0.2], ["L", -8.2, 2.0], ["M", -9.8, -0.9], ["L", -10.3, 0.2], ["L", -9.8, 1.3],
+    ["M", 8.2, -1.6], ["L", 8.9, 0.2], ["L", 8.2, 2.0], ["M", 9.8, -0.9], ["L", 10.3, 0.2], ["L", 9.8, 1.3]],
   scent: [["M", -0.8, 1.6], ["Q", -1.4, 0.8, -0.8, 0], ["Q", -0.2, -0.8, -0.8, -1.6], ["M", 0.8, 1.6], ["Q", 0.2, 0.8, 0.8, 0], ["Q", 1.4, -0.8, 0.8, -1.6]]
 }
 var BADGE_SLOTS = 4
@@ -845,6 +854,12 @@ function badgeLayers(pose, index, flip) {
     var cam = [layer("camera", 20.4, 4.2, 1.15, flip, C.steel, "detail", 0.4),
       layer("lens", 20.4, 4.2, 1.15, flip, "", "detail", 0.55)]
     return index < 1 ? cam.concat([layer("flash", 20.4, 4.2, 1.15, flip, "", C.note, 0.65)]) : cam
+  }
+  if (pose === "themeShake") {
+    var t = Math.floor(index)
+    if (t < 2) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
+    if (t < 6) return [layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.7)]
+    return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
   }
   if (pose === "careEat") {
     var meal = mealStage(index)
@@ -981,7 +996,7 @@ function body(pose, index) {
   if (pose === "movie") return pick(MOVIE_BODY_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_BODY_FRAMES, index)
   if (pose === "reading") return pick(READING_BODY_FRAMES, index)
-  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies") return pick(RUN_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FRAMES, index)
   if (pose === "laserStalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
   if (pose === "laserPounce") return POUNCE_FRAME
   if (pose === "laserSwat") return pick(LASER_SWAT_FRAMES, index)
@@ -1031,7 +1046,7 @@ function face(pose, index) {
   if (pose === "movie") return pick(MOVIE_FACE_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_FACE_FRAMES, index)
   if (pose === "reading") return pick(READING_FACE_FRAMES, index)
-  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies") return pick(RUN_FACE_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FACE_FRAMES, index)
   if (pose === "laserStalk" || pose === "stalk" || pose === "land" || pose === "petLand") return CROUCH_OPEN
   if (pose === "laserPounce" || pose === "pounce" || pose === "petPounce") return "M 17.6 6.8 L 17.6 7.5 M 20.4 6.8 L 20.4 7.5"
   if (pose === "laserSwat") return pick(LASER_SWAT_FACE, index)
@@ -1436,6 +1451,8 @@ const M = (function model(Frames, Pet) {
       ["knead", 44, "Making biscuits, with a heart."],
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
+      ["scamper", 6, "Switching workspace while she rests: a quick dash toward the new side, then the glance."],
+      ["themeShake", 24, "You switched Omarchy theme: she startles, shakes off the new colours, then likes her new look."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
       ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
@@ -1504,7 +1521,7 @@ const M = (function model(Frames, Pet) {
       : action === "play" ? Pet.playStage(t)
       : action === "playPet" ? Pet.playPetStage(t) : action
     const index = ["walk", "returnWalk", "careTripFood", "careLeave", "careReturn"].includes(action) ? Pet.walkFrame(t)
-      : action === "ratChase" || action === "zoomies" ? t
+      : action === "ratChase" || action === "zoomies" || action === "scamper" ? t
       : action === "rest" ? 0
       : action === "music" ? Math.floor(t / 7) % 12
       : Math.floor(t / (action === "sleep" ? 20 : action === "boxSit" ? 18 : action === "coding" || action === "writing" ? 4
@@ -1516,6 +1533,7 @@ const M = (function model(Frames, Pet) {
   function speedAt(action, t) {
     if (action === "walk" || action === "returnWalk") return 0.34
     if (action === "zoomies") return 2.8
+    if (action === "scamper") return 1.6
     if (action === "ratChase") return 2.1
     if (action === "yarn") return t % 8 === 3 || t % 8 === 4 ? 0.65 : 0
     if (action === "butterfly") return t < 16 && (t % 6 === 2 || t % 6 === 3) ? 0.65 : 0

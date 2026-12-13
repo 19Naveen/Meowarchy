@@ -27,7 +27,7 @@ For live work, link the checkout at `~/.config/omarchy/plugins/io.github.19navee
 
 - `src/PetWidget.qml` — `BarWidget` entry; animation state machine, bar layout, care card.
 - `src/core/Pet.js` — pure activity/pose policy. Randomness is passed in so tests can drive it.
-- `src/core/Care.js` — food/happiness model and v1/v2 → v3 migration.
+- `src/core/Care.js` — food/happiness model, the moment album (`MOMENT_KEYS`, `recordMoment`), and v1–v3 → v4 migration.
 - `src/core/Appearance.js` — strict `#rrggbb` parsing and contrast ink for custom coats.
 - `src/core/CatFrames.js` — inline SVG path data for every pose; large and easy to break.
 - `src/state/CareStore.qml` — `pragma Singleton` registered by `src/state/qmldir`; atomic JSON at `${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy/care.json`.
@@ -53,7 +53,8 @@ Bowl side is not just a position: `bowlLeft` drives `laneX`, the cat/rat/laser x
 
 - Qt 6.12 / marketplace: never write bare `Color.*`; use `Commons.Color.*`. Import `qs.Commons` for `Style`.
 - No network, telemetry, sudo, or reading window titles. Use only the focused window class/app ID, MPRIS playback, and UPower. From MPRIS metadata read only the `xesam:url` host (`Pet.videoSite`); never titles, paths, or queries.
-- Food-only care is intentional. State schema is v3; add a migration in `Care.js` and bump `version` for any shape change.
+- Food-only care is intentional. State schema is v4 (v4 added `moments`); add a migration in `Care.js` and bump `version` for any shape change. A newer save is rejected by older releases, so mention schema bumps in release notes.
+- The moment album is recorded by `PetWidget.trackMoments()` from the drawn pose and frame, once per occurrence (`notedMoments` resets when the action changes). A new moment needs, together: a key in `Care.MOMENT_KEYS`, a tile in the pet card's album model, and `moment.<key>` in `i18n/en.json`.
 - Reduced motion: gate animation on `Style.duration(120) > 0`.
 - Naming: Meowarchy, ID `io.github.19naveen.meowarchy`, state directory `omarchy/meowarchy`. CatBatt appears only as inspiration in README and the required MIT copyright in `LICENSE`; do not add its author as a contributor.
 - `node tools/animation_preview.mjs` writes `animations.html` (gitignored): every pose from the real frame data at widget timing in your theme, beside the same pose from `v1.0.0` (`MEOWARCHY_BASELINE` picks the tag; `baselineLayers()` mirrors that release's `CatIcon.qml`). It checks that each frame draws a body. Its `model()` mirrors the `CatIcon.qml` layer table and `PetWidget.qml` frame timing; update it when either changes, and add a clip for any new pose.

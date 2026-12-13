@@ -7,11 +7,15 @@ var VISIT_INTERVAL = 30 * 60000
 var PET_COOLDOWN = 60000
 var TREAT_COOLDOWN = 15 * 60000
 
+// Rare moments collected in her album: the first date each was seen and how many times since.
+var MOMENT_KEYS = ["butterflyNose", "dreamFish", "dreamYarn", "boxPeek", "laserMystery", "laserSkid",
+  "treat", "bowlMeal", "zoomies", "ratChase", "movie", "music"]
+
 function clamp(value, low, high) { return Math.max(low, Math.min(high, value)) }
 
 function initial(now) {
   return {
-    version: 3,
+    version: 4,
     name: "Kitty",
     adoptedAt: now,
     food: 100,
@@ -23,8 +27,30 @@ function initial(now) {
     away: false,
     motion: true,
     at: now,
-    lastFood: now
+    lastFood: now,
+    moments: {}
   }
+}
+
+// Keep only known moments with a real first date and a positive whole count.
+function cleanMoments(m) {
+  var out = {}
+  if (!m || typeof m !== "object" || Array.isArray(m)) return out
+  MOMENT_KEYS.forEach(function(key) {
+    var e = m[key]
+    if (e && typeof e.first === "number" && isFinite(e.first) && e.first > 0
+        && typeof e.count === "number" && isFinite(e.count) && e.count >= 1)
+      out[key] = { first: e.first, count: Math.floor(e.count) }
+  })
+  return out
+}
+
+function recordMoment(s, key, now) {
+  if (MOMENT_KEYS.indexOf(key) < 0) return s
+  var moments = Object.assign({}, s.moments || {})
+  var prev = moments[key]
+  moments[key] = { first: prev ? prev.first : now, count: (prev ? prev.count : 0) + 1 }
+  return Object.assign({}, s, { moments: moments })
 }
 
 function cleanName(value) {
@@ -34,7 +60,8 @@ function cleanName(value) {
 }
 
 function valid(s) {
-  if (!s || (s.version !== 1 && s.version !== 2 && s.version !== 3) || typeof s.away !== "boolean") return false
+  if (!s || [1, 2, 3, 4].indexOf(s.version) < 0 || typeof s.away !== "boolean") return false
+  if (s.version === 4 && (!s.moments || typeof s.moments !== "object" || Array.isArray(s.moments))) return false
   if (!cleanName(s.name) || cleanName(s.name) !== s.name) return false
   var nums = ["food", "happiness", "at", "lastFood"]
   if (s.version < 3) nums = nums.concat(["water", "lastWater"])
@@ -46,14 +73,14 @@ function valid(s) {
     if (typeof s.petCount !== "number" || !isFinite(s.petCount) || s.petCount < 0) return false
     if (typeof s.treatsGiven !== "number" || !isFinite(s.treatsGiven) || s.treatsGiven < 0) return false
   }
-  return s.food >= 0 && s.food <= 100 && (s.version === 3 || (s.water >= 0 && s.water <= 100))
+  return s.food >= 0 && s.food <= 100 && (s.version >= 3 || (s.water >= 0 && s.water <= 100))
     && s.happiness >= -1 && s.happiness <= 100
 }
 
 function migrate(s, now) {
   if (!valid(s)) return null
   return {
-    version: 3,
+    version: 4,
     name: s.name,
     adoptedAt: typeof s.adoptedAt === "number" && isFinite(s.adoptedAt) ? s.adoptedAt : Math.min(now, s.at),
     food: s.food,
@@ -65,7 +92,8 @@ function migrate(s, now) {
     away: s.away,
     motion: s.motion !== false,
     at: s.at,
-    lastFood: s.lastFood
+    lastFood: s.lastFood,
+    moments: cleanMoments(s.moments)
   }
 }
 
@@ -180,5 +208,6 @@ if (typeof module !== "undefined") module.exports = {
   initial: initial, valid: valid, migrate: migrate, advance: advance, refill: refill,
   canTreat: canTreat, giveTreat: giveTreat, consume: consume, reward: reward, disturbSleep: disturbSleep, due: due,
   cleanName: cleanName, rename: rename, daysTogether: daysTogether,
+  MOMENT_KEYS: MOMENT_KEYS, cleanMoments: cleanMoments, recordMoment: recordMoment,
   mood: mood, bondLevel: bondLevel
 }

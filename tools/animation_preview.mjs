@@ -76,6 +76,8 @@ function model(Frames, Pet) {
       ["knead", 44, "Making biscuits, with a heart."],
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
+      ["scamper", 6, "Switching workspace while she rests: a quick dash toward the new side, then the glance."],
+      ["themeShake", 24, "You switched Omarchy theme: she startles, shakes off the new colours, then likes her new look."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
       ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
@@ -144,7 +146,7 @@ function model(Frames, Pet) {
       : action === "play" ? Pet.playStage(t)
       : action === "playPet" ? Pet.playPetStage(t) : action
     const index = ["walk", "returnWalk", "careTripFood", "careLeave", "careReturn"].includes(action) ? Pet.walkFrame(t)
-      : action === "ratChase" || action === "zoomies" ? t
+      : action === "ratChase" || action === "zoomies" || action === "scamper" ? t
       : action === "rest" ? 0
       : action === "music" ? Math.floor(t / 7) % 12
       : Math.floor(t / (action === "sleep" ? 20 : action === "boxSit" ? 18 : action === "coding" || action === "writing" ? 4
@@ -156,6 +158,7 @@ function model(Frames, Pet) {
   function speedAt(action, t) {
     if (action === "walk" || action === "returnWalk") return 0.34
     if (action === "zoomies") return 2.8
+    if (action === "scamper") return 1.6
     if (action === "ratChase") return 2.1
     if (action === "yarn") return t % 8 === 3 || t % 8 === 4 ? 0.65 : 0
     if (action === "butterfly") return t < 16 && (t % 6 === 2 || t % 6 === 3) ? 0.65 : 0
