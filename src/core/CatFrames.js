@@ -757,7 +757,7 @@ function badgeLayers(pose, index, flip) {
   if (pose === "themeShake") {
     var t = Math.floor(index)
     if (t < 2) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
-    if (t < 6) return [layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.7)]
+    if (t < 7) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.6)]
     return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
   }
   if (pose === "careEat") {
@@ -796,6 +796,21 @@ function badge(pose, index, mirrored) {
   var out = badgeLayers(pose, Math.max(0, Math.floor(index)), !!mirrored).slice(0, BADGE_SLOTS)
   while (out.length < BADGE_SLOTS) out.push(["", "", "", 0])
   return out
+}
+
+// Theme switch: the new theme's paint lands on her (full colour while she startles),
+// then she shakes it off over five frames. 0 = her own coat, 1 = all paint.
+function splashAmount(pose, index) {
+  if (pose !== "themeShake") return 0
+  var i = Math.floor(index)
+  return i < 2 ? 1 : i < 7 ? (7 - i) / 6 : 0
+}
+// Paint drops flung outward, further each shake frame.
+function paintDrops(index) {
+  var d = (Math.floor(index) - 1) * 1.1
+  var spots = [[3.6 - d, 9.4, 0.75], [17.6 + d, 9.0, 0.75], [6.0 - d * 0.6, 4.6 - d * 0.5, 0.6],
+    [16.2 + d * 0.6, 4.0 - d * 0.5, 0.6], [4.8 - d * 0.8, 14.6 + d * 0.2, 0.55], [18.4 + d * 0.8, 14.2 + d * 0.2, 0.55]]
+  return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
 }
 
 function reactionFrame(pose, index) {

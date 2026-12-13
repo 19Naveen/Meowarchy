@@ -1235,8 +1235,13 @@ BarWidget {
       : Math.floor(root.actionTick / (root.action === "sleep" ? 20 : root.action === "boxSit" ? 18 : root.action === "coding" || root.action === "writing" ? 4
         : root.action === "careEat" || root.action === "treat" ? 3 : 2))
     mirrored: root.facingLeft
-    iconColor: root.catColor !== "" ? root.catColor : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
-    detailColor: root.catColor !== "" ? Appearance.contrastInk(root.catColor) : Commons.Color.background
+    readonly property color coatColor: root.catColor !== "" ? root.catColor : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
+    readonly property real splash: Frames.splashAmount(pose, frameIndex)
+    // After a theme switch she wears the new accent as paint, then shakes it off.
+    iconColor: splash > 0 ? Qt.rgba(coatColor.r + (splashColor.r - coatColor.r) * splash,
+      coatColor.g + (splashColor.g - coatColor.g) * splash, coatColor.b + (splashColor.b - coatColor.b) * splash, 1) : coatColor
+    detailColor: splash > 0.5 ? Appearance.contrastInk(Appearance.hexFromRgb(splashColor.r, splashColor.g, splashColor.b))
+      : root.catColor !== "" ? Appearance.contrastInk(root.catColor) : Commons.Color.background
     lookDirection: hover.hovered && !root.laserActive && Style.duration(120) > 0
       && (root.action === "walk" || root.action === "groom")
       ? (hover.point.position.x < width / 2 ? -1 : 1) * (root.facingLeft ? -1 : 1) : 0

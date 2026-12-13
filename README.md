@@ -64,7 +64,7 @@ Food does not decay with time. A finished meal deducts one 20% serving, then Kit
 | Music or a video plays | wears headphones, or settles in with popcorn for a focused video |
 | You hover the bar | chases the red laser; she pins a still dot and checks under her paw if it vanishes |
 | You switch workspace | dashes toward that side and glances over |
-| You switch Omarchy theme | startles, shakes off her new colours, then likes her new look |
+| You switch Omarchy theme | gets splashed in the new theme's colour, shakes the paint off, then sparkles |
 | You plug in after a low-battery scare | relaxes and stretches |
 | The battery runs low | chases a rat |
 | You come back after a break | blinks at you, or stretches and greets you |

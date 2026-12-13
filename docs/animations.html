@@ -858,7 +858,7 @@ function badgeLayers(pose, index, flip) {
   if (pose === "themeShake") {
     var t = Math.floor(index)
     if (t < 2) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
-    if (t < 6) return [layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.7)]
+    if (t < 7) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2, 11.0, 1, false, "", C.steel, 0.6)]
     return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
   }
   if (pose === "careEat") {
@@ -897,6 +897,21 @@ function badge(pose, index, mirrored) {
   var out = badgeLayers(pose, Math.max(0, Math.floor(index)), !!mirrored).slice(0, BADGE_SLOTS)
   while (out.length < BADGE_SLOTS) out.push(["", "", "", 0])
   return out
+}
+
+// Theme switch: the new theme's paint lands on her (full colour while she startles),
+// then she shakes it off over five frames. 0 = her own coat, 1 = all paint.
+function splashAmount(pose, index) {
+  if (pose !== "themeShake") return 0
+  var i = Math.floor(index)
+  return i < 2 ? 1 : i < 7 ? (7 - i) / 6 : 0
+}
+// Paint drops flung outward, further each shake frame.
+function paintDrops(index) {
+  var d = (Math.floor(index) - 1) * 1.1
+  var spots = [[3.6 - d, 9.4, 0.75], [17.6 + d, 9.0, 0.75], [6.0 - d * 0.6, 4.6 - d * 0.5, 0.6],
+    [16.2 + d * 0.6, 4.0 - d * 0.5, 0.6], [4.8 - d * 0.8, 14.6 + d * 0.2, 0.55], [18.4 + d * 0.8, 14.2 + d * 0.2, 0.55]]
+  return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
 }
 
 function reactionFrame(pose, index) {
@@ -1103,7 +1118,7 @@ function fishEye(index) { return treatStep(index)[2] === 0 ? "M 18.1 13.4 L 18.1
 function clipboardProp() { return CLIPBOARD_PATH }
 function clipboardClip() { return CLIPBOARD_CLIP_PATH }
 
-return { VIEWBOX_WIDTH, VIEWBOX_HEIGHT, pick, EAT_FRAMES, EAT_FACE_FRAMES, FISH_STAGES, TREAT_LOOK, TREAT_HAPPY, TREAT_CHEW, TREAT_STEPS, treatStep, curledNapBody, SLEEP_FRAMES, SLEEP_TAIL_FRAMES, SLEEP_FACE_FRAMES, SLEEP_Z_FRAMES, LEG_RADIUS, FLOOR_Y, fix2, limb, shifted, STAND_TORSO, STAND_HEAD, LEG_ROOTS, TAILS, standCat, WALK_SWING, WALK_FRAMES, SAD_WALK_FRAMES, RUN_FRAMES, RUN_FACE_FRAMES, CROUCH_FRAME, CROUCH_WIGGLE_FRAME, CROUCH_CLOSED, CROUCH_PEEK, CROUCH_OPEN, CARE_LOWERED, POUNCE_FRAME, GROOM_BODY_FRAMES, groomIndex, groomPaw, groomFace, YARN_BODY_FRAMES, YARN_FACE_FRAMES, YARN_BALL_FRAMES, yarnWraps, YARN_THREAD_FRAMES, BOX_CAT_FRAMES, BOX_FACE_FRAMES, BOX_PROP_PATH, BOX_DETAIL_PATH, boxRimPaws, BOX_PAWS_FRAMES, BUTTERFLY_CAT_FRAMES, BUTTERFLY_FACE_FRAMES, BUTTERFLY_FRAMES, KNEAD_BODY_FRAMES, KNEAD_FACE_FRAMES, KNEAD_PAW_FRAMES, CODING_BODY_FRAMES, CODING_FACE_FRAMES, LAPTOP_PROP_PATH, LAPTOP_SCREEN_FRAMES, TYPING_PAWS_FRAMES, MOVIE_BODY_FRAMES, MOVIE_FACE_FRAMES, POPCORN_BUCKET_PATH, POPCORN_STRIPES_PATH, POPCORN_PILE, POPCORN_PILE_LOW, POPCORN_KERNEL, POPCORN_TOP_FRAMES, POPCORN_KERNEL_LINES, HEADPHONES_FRAMES, CHAT_BUBBLE_FRAMES, CHAT_DOTS_FRAMES, GAMING_BODY_FRAMES, GAMING_FACE_FRAMES, GAMEPAD_PROP_FRAMES, GAMEPAD_BUTTONS_FRAMES, READING_BODY_FRAMES, READING_FACE_FRAMES, GLASSES_FRAMES, BOOK_PROP_PATH, BOOK_LINES_PATH, WRITING_BODY_FRAMES, WRITING_FACE_FRAMES, CLIPBOARD_PATH, CLIPBOARD_CLIP_PATH, WRITING_LINE_Y, PENCIL_DIR, PENCIL_NORMAL, writingStep, writingTip, pencilPoint, handwriting, pencilTip, pencilBody, writingArm, writingPaw, ZOOMIES_DUST_FRAMES, HEART_FRAMES, NOTE_FRAMES, RAT_FRAMES, LASER_SWAT_FRAMES, LASER_SWAT_FACE, EVENT_BODY, EVENT_FACE, MEDIA_TILT_FRAME, LASER_SKID_FRAME, SHY_MOUTH, COVER_PAW_LEFT, COVER_PAW_RIGHT, REACTION_FRAMES, BADGE_COLORS, glyph, GLYPH, BADGE_SLOTS, layer, badgeLayers, badge, reactionFrame, reactionPaw, PET_BOW, PET_WIGGLE, PET_POUNCE, hoverHead, hoverFace, eventIndex, sleepPetIndex, mealStage, careHeadDown, CROUCH_HAPPY, butterflyStage, BUTTERFLY_AWAY_PATH, scaledTo, BOX_STEPS, boxStep, BOX_HOP_BODY, dreamOf, body, face, sleepTail, fish, sleepZ, yarnBall, yarnThread, rat, boxProp, boxDetail, boxPaws, butterfly, kneadPaws, laptopProp, laptopScreen, typingPaws, popcornBucket, popcornTop, popcornStripes, popcornKernels, headphones, chatBubble, chatDots, zoomiesDust, heart, musicNote, gamepadProp, gamepadButtons, glasses, bookProp, bookLines, fishEye, clipboardProp, clipboardClip }
+return { VIEWBOX_WIDTH, VIEWBOX_HEIGHT, pick, EAT_FRAMES, EAT_FACE_FRAMES, FISH_STAGES, TREAT_LOOK, TREAT_HAPPY, TREAT_CHEW, TREAT_STEPS, treatStep, curledNapBody, SLEEP_FRAMES, SLEEP_TAIL_FRAMES, SLEEP_FACE_FRAMES, SLEEP_Z_FRAMES, LEG_RADIUS, FLOOR_Y, fix2, limb, shifted, STAND_TORSO, STAND_HEAD, LEG_ROOTS, TAILS, standCat, WALK_SWING, WALK_FRAMES, SAD_WALK_FRAMES, RUN_FRAMES, RUN_FACE_FRAMES, CROUCH_FRAME, CROUCH_WIGGLE_FRAME, CROUCH_CLOSED, CROUCH_PEEK, CROUCH_OPEN, CARE_LOWERED, POUNCE_FRAME, GROOM_BODY_FRAMES, groomIndex, groomPaw, groomFace, YARN_BODY_FRAMES, YARN_FACE_FRAMES, YARN_BALL_FRAMES, yarnWraps, YARN_THREAD_FRAMES, BOX_CAT_FRAMES, BOX_FACE_FRAMES, BOX_PROP_PATH, BOX_DETAIL_PATH, boxRimPaws, BOX_PAWS_FRAMES, BUTTERFLY_CAT_FRAMES, BUTTERFLY_FACE_FRAMES, BUTTERFLY_FRAMES, KNEAD_BODY_FRAMES, KNEAD_FACE_FRAMES, KNEAD_PAW_FRAMES, CODING_BODY_FRAMES, CODING_FACE_FRAMES, LAPTOP_PROP_PATH, LAPTOP_SCREEN_FRAMES, TYPING_PAWS_FRAMES, MOVIE_BODY_FRAMES, MOVIE_FACE_FRAMES, POPCORN_BUCKET_PATH, POPCORN_STRIPES_PATH, POPCORN_PILE, POPCORN_PILE_LOW, POPCORN_KERNEL, POPCORN_TOP_FRAMES, POPCORN_KERNEL_LINES, HEADPHONES_FRAMES, CHAT_BUBBLE_FRAMES, CHAT_DOTS_FRAMES, GAMING_BODY_FRAMES, GAMING_FACE_FRAMES, GAMEPAD_PROP_FRAMES, GAMEPAD_BUTTONS_FRAMES, READING_BODY_FRAMES, READING_FACE_FRAMES, GLASSES_FRAMES, BOOK_PROP_PATH, BOOK_LINES_PATH, WRITING_BODY_FRAMES, WRITING_FACE_FRAMES, CLIPBOARD_PATH, CLIPBOARD_CLIP_PATH, WRITING_LINE_Y, PENCIL_DIR, PENCIL_NORMAL, writingStep, writingTip, pencilPoint, handwriting, pencilTip, pencilBody, writingArm, writingPaw, ZOOMIES_DUST_FRAMES, HEART_FRAMES, NOTE_FRAMES, RAT_FRAMES, LASER_SWAT_FRAMES, LASER_SWAT_FACE, EVENT_BODY, EVENT_FACE, MEDIA_TILT_FRAME, LASER_SKID_FRAME, SHY_MOUTH, COVER_PAW_LEFT, COVER_PAW_RIGHT, REACTION_FRAMES, BADGE_COLORS, glyph, GLYPH, BADGE_SLOTS, layer, badgeLayers, badge, splashAmount, paintDrops, reactionFrame, reactionPaw, PET_BOW, PET_WIGGLE, PET_POUNCE, hoverHead, hoverFace, eventIndex, sleepPetIndex, mealStage, careHeadDown, CROUCH_HAPPY, butterflyStage, BUTTERFLY_AWAY_PATH, scaledTo, BOX_STEPS, boxStep, BOX_HOP_BODY, dreamOf, body, face, sleepTail, fish, sleepZ, yarnBall, yarnThread, rat, boxProp, boxDetail, boxPaws, butterfly, kneadPaws, laptopProp, laptopScreen, typingPaws, popcornBucket, popcornTop, popcornStripes, popcornKernels, headphones, chatBubble, chatDots, zoomiesDust, heart, musicNote, gamepadProp, gamepadButtons, glasses, bookProp, bookLines, fishEye, clipboardProp, clipboardClip }
 })();
 const Pet = (function () {
 function period(hour) {
@@ -1431,13 +1446,20 @@ function contrastInk(hex) {
   return darkRatio >= lightRatio ? "#101010" : "#f7f7f7"
 }
 
+// A QML colour's 0–1 channels as "#rrggbb", so theme colours can use contrastInk.
+function hexFromRgb(r, g, b) {
+  function two(v) { return ("0" + Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255).toString(16)).slice(-2) }
+  return "#" + two(r) + two(g) + two(b)
+}
+
 if (typeof module !== "undefined") module.exports = {
   normalizeHex: normalizeHex,
+  hexFromRgb: hexFromRgb,
   luminance: luminance,
   contrastInk: contrastInk
 }
 
-return { normalizeHex, channel, luminance, contrastInk }
+return { normalizeHex, channel, luminance, contrastInk, hexFromRgb }
 })();
 const M = (function model(Frames, Pet) {
   const TICK = 120, LASER_TICK = 65, LANE = 150
@@ -1452,7 +1474,7 @@ const M = (function model(Frames, Pet) {
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
       ["scamper", 6, "Switching workspace while she rests: a quick dash toward the new side, then the glance."],
-      ["themeShake", 24, "You switched Omarchy theme: she startles, shakes off the new colours, then likes her new look."],
+      ["themeShake", 24, "You switched Omarchy theme: splashed in the new accent colour, she shakes the paint off, then sparkles."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
       ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
@@ -1584,7 +1606,20 @@ const M = (function model(Frames, Pet) {
   }
 
   // CatIcon.qml ShapePaths in draw order: [path, fill, stroke, strokeWidth].
+  // Mirrors CatIcon's theme-switch splash: the coat blends toward the paint colour and the ink flips to stay readable.
+  function mixHex(a, b, t) {
+    const ch = (h, k) => parseInt(h.slice(1 + k * 2, 3 + k * 2), 16)
+    return "#" + [0, 1, 2].map(k => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t).toString(16).padStart(2, "0")).join("")
+  }
+  function inkFor(hex) {
+    const ch = k => parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16) / 255
+    const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    const l = 0.2126 * lin(ch(0)) + 0.7152 * lin(ch(1)) + 0.0722 * lin(ch(2))
+    return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#101010" : "#f7f7f7"
+  }
   function layers(pose, i, c, left) {
+    const splash = c.splash || "#7aa2f7", amount = Frames.splashAmount(pose, i)
+    if (amount > 0) c = Object.assign({}, c, { coat: mixHex(c.coat, splash, amount), detail: amount > 0.5 ? inkFor(splash) : c.detail })
     const is = p => pose === p
     const napping = is("sleep") || is("napTwitch")
     const sleepFrame = is("napTwitch") ? 0 : i
@@ -1634,7 +1669,7 @@ const M = (function model(Frames, Pet) {
       napping && [Frames.sleepZ(sleepFrame), "", c.coat, 1.35],
       // CatIcon badges: drawn last; "detail" means the cut-out ink colour.
       ...Frames.badge(pose, i, left).map(([d, fill, stroke, w]) =>
-        [d, fill === "detail" ? c.detail : fill, stroke === "detail" ? c.detail : stroke, w])
+        [d, fill === "detail" ? c.detail : fill === "splash" ? splash : fill, stroke === "detail" ? c.detail : stroke === "splash" ? splash : stroke, w])
     ].filter(layer => layer && layer[0])
   }
 
@@ -1647,6 +1682,8 @@ const B = null;
   const state = { coat: theme.foreground, custom: false, speed: 1, playing: !reduce, auto: false, current: 0 }
   const colors = () => ({
     coat: state.coat, warning: theme.warning,
+    // The theme-switch paint is the accent; if the accent equals the coat, use a visible blue.
+    splash: theme.accent.toLowerCase() !== state.coat.toLowerCase() ? theme.accent : "#7aa2f7",
     detail: state.custom ? Appearance.contrastInk(state.coat) : theme.background
   })
   // QML ShapePath defaults to odd-even; a fifth entry "nonzero" mirrors ShapePath.WindingFill.

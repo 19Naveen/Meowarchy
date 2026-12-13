@@ -77,7 +77,7 @@ function model(Frames, Pet) {
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
       ["scamper", 6, "Switching workspace while she rests: a quick dash toward the new side, then the glance."],
-      ["themeShake", 24, "You switched Omarchy theme: she startles, shakes off the new colours, then likes her new look."],
+      ["themeShake", 24, "You switched Omarchy theme: splashed in the new accent colour, she shakes the paint off, then sparkles."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
       ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
@@ -209,7 +209,20 @@ function model(Frames, Pet) {
   }
 
   // CatIcon.qml ShapePaths in draw order: [path, fill, stroke, strokeWidth].
+  // Mirrors CatIcon's theme-switch splash: the coat blends toward the paint colour and the ink flips to stay readable.
+  function mixHex(a, b, t) {
+    const ch = (h, k) => parseInt(h.slice(1 + k * 2, 3 + k * 2), 16)
+    return "#" + [0, 1, 2].map(k => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t).toString(16).padStart(2, "0")).join("")
+  }
+  function inkFor(hex) {
+    const ch = k => parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16) / 255
+    const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    const l = 0.2126 * lin(ch(0)) + 0.7152 * lin(ch(1)) + 0.0722 * lin(ch(2))
+    return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#101010" : "#f7f7f7"
+  }
   function layers(pose, i, c, left) {
+    const splash = c.splash || "#7aa2f7", amount = Frames.splashAmount(pose, i)
+    if (amount > 0) c = Object.assign({}, c, { coat: mixHex(c.coat, splash, amount), detail: amount > 0.5 ? inkFor(splash) : c.detail })
     const is = p => pose === p
     const napping = is("sleep") || is("napTwitch")
     const sleepFrame = is("napTwitch") ? 0 : i
@@ -259,7 +272,7 @@ function model(Frames, Pet) {
       napping && [Frames.sleepZ(sleepFrame), "", c.coat, 1.35],
       // CatIcon badges: drawn last; "detail" means the cut-out ink colour.
       ...Frames.badge(pose, i, left).map(([d, fill, stroke, w]) =>
-        [d, fill === "detail" ? c.detail : fill, stroke === "detail" ? c.detail : stroke, w])
+        [d, fill === "detail" ? c.detail : fill === "splash" ? splash : fill, stroke === "detail" ? c.detail : stroke === "splash" ? splash : stroke, w])
     ].filter(layer => layer && layer[0])
   }
 
@@ -312,6 +325,8 @@ function ui(M, Appearance, theme, B) {
   const state = { coat: theme.foreground, custom: false, speed: 1, playing: !reduce, auto: false, current: 0 }
   const colors = () => ({
     coat: state.coat, warning: theme.warning,
+    // The theme-switch paint is the accent; if the accent equals the coat, use a visible blue.
+    splash: theme.accent.toLowerCase() !== state.coat.toLowerCase() ? theme.accent : "#7aa2f7",
     detail: state.custom ? Appearance.contrastInk(state.coat) : theme.background
   })
   // QML ShapePath defaults to odd-even; a fifth entry "nonzero" mirrors ShapePath.WindingFill.

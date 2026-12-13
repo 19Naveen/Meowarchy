@@ -477,6 +477,11 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.face("movie", 1), frames.face("movie", 2))
   assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
   assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
+  // Theme switch: she is painted in the new accent, then shakes it off with drops flying.
+  assert.deepEqual([0, 1, 2, 4, 6, 7, 11].map(i => frames.splashAmount("themeShake", i)), [1, 1, 5 / 6, 3 / 6, 1 / 6, 0, 0])
+  assert.equal(frames.splashAmount("rest", 0), 0)
+  assert.equal(frames.badge("themeShake", 3, false)[0][1], "splash", "paint drops use the splash colour")
+  assert.ok(frames.paintDrops(5).length > 0 && !/NaN/.test(frames.paintDrops(5)))
   // Short stories: each pose plays a beginning, middle and end.
   // Bowl meal: sniff, eat with kibble flying, lick, content heart.
   assert.equal(frames.badge("careEat", 0, false)[0][2], "#c3c9d6", "sniffs first")
@@ -506,7 +511,7 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
         assert.equal(layers.length, 4, `${pose} badge slots`)
         for (const [d, fill, stroke, width] of layers) {
           assert.ok(d === "" || (/^M -?[0-9]/.test(d) && !/NaN|undefined/.test(d)), `${pose}@${frame} badge path`)
-          assert.ok(typeof width === "number" && [fill, stroke].every(c => c === "" || c === "detail" || /^#[0-9a-f]{6}$/.test(c)))
+          assert.ok(typeof width === "number" && [fill, stroke].every(c => c === "" || c === "detail" || c === "splash" || /^#[0-9a-f]{6}$/.test(c)))
         }
       }
     }
