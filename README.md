@@ -39,13 +39,13 @@ omarchy plugin update io.github.19naveen.meowarchy --yes
 
 ## Use
 
-**See every animation:** the plugin ships a gallery of every pose Kitty can show, playing at bar timing, with a coat-colour picker. Open it in your browser:
+**See every animation:** [**19naveen.github.io/Meowarchy**](https://19naveen.github.io/Meowarchy/animations.html) plays every pose Kitty can show, at bar timing, with a coat-colour picker. Nothing to install.
+
+The plugin also ships the same gallery as a single offline page (no network access):
 
 ```bash
 xdg-open ~/.config/omarchy/plugins/io.github.19naveen.meowarchy/docs/animations.html
 ```
-
-Before installing, download [`docs/animations.html`](docs/animations.html) from this repository and open it the same way. It is a single offline page with no network access.
 
 - **Hover** the lane while Kitty is awake to offer the red laser, even while she's busy coding, reading, or watching with you; she goes back to it when you stop. Hold the dot still and she pounces and pins it, then lifts her paw to check underneath and finds nothing. Flick it away mid-pounce to see her skid. Move the pointer again if the dot times out. Laser play pauses during naps and from 22:00 to 06:00 local time.
 - **Left-click** to pet Kitty when she's awake. If you disturb her sleep, she gets upset, loses 2 happiness (down to a minimum of 0), then goes back to sleep.
