@@ -11,7 +11,7 @@ const { period, nextActivity, windowActivity, batteryGate, playStage, walkFrame,
   canRatChase, canLaser, laserMoved, laserDotCenter, laserStep, tickStride,
   workspaceDirection, napNext, playPetStage, canWakeFromIdle,
   videoPlayer, mediaPose, idleGreeting, laserOutcome, videoSite, focusRepeat,
-  isBrowser, browserVideo, appRules, appMatches } = context.module.exports
+  isBrowser, browserVideo, appRules, appMatches, laserGone } = context.module.exports
 // The shipped app lists, as the widget sees them with no user file.
 const defaults = JSON.parse(readFileSync(new URL("../config/apps.json", import.meta.url), "utf8"))
 const rules = appRules(defaults, {})
@@ -189,6 +189,13 @@ test("dynamic laser pointer chases, stalks, pounces and swats without jitter", (
     assert.equal(canLaser(action, "evening", true, true), true)
   for (const action of ["careEat", "careTripFood", "sleepPet", "tuck", "treat"])
     assert.equal(canLaser(action, "evening", true, true), false)
+  // After a catch she only looks for the dot if it really went away.
+  assert.equal(laserGone(100, 104, false), false, "still under her paw")
+  assert.equal(laserGone(100, 100, true), false)
+  assert.equal(laserGone(100, 130, false), true, "far in front")
+  assert.equal(laserGone(100, 92, false), true, "behind her back while facing right")
+  assert.equal(laserGone(100, 108, true), true, "behind her back while facing left")
+  assert.equal(laserGone(100, 92, true), false, "in front while facing left")
 
   let step = laserStep(20, 80, true, 0)
   assert.equal(step.pose, "laserChase")

@@ -97,6 +97,16 @@ BarWidget {
   property int laserWindup: 0
   property int laserAirTicks: 0
   property int laserLandTicks: 0
+  property bool laserSurprised: false
+  // Where her box was when the laser pulled her out of it; -1 when she is not away from it.
+  property real boxHomeX: -1
+  property bool boxHomeLeft: false
+  readonly property bool returningToBox: action === "boxSit" && boxHomeX >= 0 && !laserActive && laserLostFrame < 0
+  onLaserActiveChanged: if (laserActive && action === "boxSit" && boxHomeX < 0) {
+    boxHomeX = catX
+    boxHomeLeft = facingLeft
+  }
+  onActionChanged: if (action !== "boxSit") boxHomeX = -1
   property real laserAim: 0
   property bool laserCanCatch: true
   readonly property bool laserAllowed: laserEnabled && !detailsOpen && !eyesCovered && !cameraPeeking
@@ -147,6 +157,7 @@ BarWidget {
     : cameraPeeking ? "cameraShy"
     : laserActive ? laserPose
     : laserLostFrame >= 0 ? "laserLost"
+    : returningToBox ? "walk"
     : action === "sleep" && napFlinch.running ? "napTwitch"
     : action === "groom" && groomPause.running ? "groomPause"
     : action === "refillWalk" ? "walk"
@@ -494,10 +505,14 @@ BarWidget {
       if (--laserAirTicks === 0) {
         laserPose = Pet.laserOutcome(catX + halfCat, target, 0)
         laserLandTicks = laserPose === "laserCatch" ? 18 : 6
+        laserSurprised = false
       }
     } else if (laserLandTicks > 0) {
       if (laserPose === "laserMiss" && laserLandTicks >= 4)
         catX = Math.max(0, Math.min(travel, catX + (facingLeft ? -1 : 1)))
+      // Halfway through the catch she checks under her paw, but only if the dot moved away.
+      if (laserPose === "laserCatch" && !laserSurprised && laserLandTicks <= 9 && Pet.laserGone(center, dot, facingLeft))
+        laserSurprised = true
       laserLandTicks--
     } else {
       const next = Pet.laserStep(center, target, facingLeft, laserStillTicks)
@@ -589,6 +604,21 @@ BarWidget {
     }
     if (updateListening(desiredMediaPose, now.getTime(), ticks)) return
     if (action === "groom" && groomPause.running) return
+    if (returningToBox) {
+      const homeDistance = boxHomeX - catX
+      if (vertical || Math.abs(homeDistance) <= 0.9) {
+        catX = boxHomeX
+        facingLeft = boxHomeLeft
+        boxHomeX = -1
+        actionTick = 0  // hop back in: the box story starts over
+        actionLength = Math.max(actionLength, 140)
+      } else {
+        facingLeft = homeDistance < 0
+        catX += facingLeft ? -0.9 : 0.9
+        gaitTick++
+      }
+      return
+    }
 
     if (action === "careTripFood") {
       if (vertical || (bowlLeft ? catX <= 0.5 : catX >= travel - 0.5)) {
@@ -720,7 +750,7 @@ BarWidget {
   clip: true
 
   Timer {
-    readonly property int stride: root.laserActive ? 1 : Pet.tickStride(root.action)
+    readonly property int stride: root.laserActive || root.returningToBox ? 1 : Pet.tickStride(root.action)
     interval: root.laserActive ? 65 : 120 * stride
     repeat: true
     running: root.animationRunning && !root.careGone
@@ -1003,6 +1033,35 @@ BarWidget {
     }
   }
 
+  // Her box stays where it was while she chases the laser, until she walks back and hops in.
+  Item {
+    visible: root.boxHomeX >= 0 && root.displayPose !== "boxSit" && !root.careGone && !root.vertical
+    x: root.laneX + Math.max(0, Math.min(root.travel, root.boxHomeX))
+    y: cat.y
+    width: cat.width
+    height: cat.height
+    Shape {
+      width: Frames.VIEWBOX_WIDTH
+      height: Frames.VIEWBOX_HEIGHT
+      preferredRendererType: Shape.CurveRenderer
+      transform: Scale { xScale: cat.width / Frames.VIEWBOX_WIDTH; yScale: cat.height / Frames.VIEWBOX_HEIGHT }
+      ShapePath {
+        fillColor: cat.boxColor
+        strokeColor: cat.detailColor
+        strokeWidth: 0.8
+        joinStyle: ShapePath.RoundJoin
+        PathSvg { path: Frames.boxProp() }
+      }
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: cat.detailColor
+        strokeWidth: 0.6
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: Frames.boxDetail() }
+      }
+    }
+  }
+
   CatIcon {
     id: cat
     visible: !root.careGone
@@ -1016,9 +1075,9 @@ BarWidget {
       : root.displayPose === "napTwitch" ? 1
       : root.laserActive
       ? (root.laserPose === "laserChase" ? root.laserTick
-        : root.laserPose === "laserCatch" ? (root.laserLandTicks > 9 ? 0 : 1) : Math.floor(root.laserTick / 2))
+        : root.laserPose === "laserCatch" ? (root.laserSurprised ? 1 : 0) : Math.floor(root.laserTick / 2))
       : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
-      : root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
+      : root.returningToBox || root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)
       : root.action === "panic" || root.action === "ratChase" || root.action === "zoomies" ? root.gaitTick
       : root.action === "rest" ? 0
@@ -1096,6 +1155,7 @@ BarWidget {
       root.laserWindup = 0
       root.laserAirTicks = 0
       root.laserLandTicks = 0
+      root.laserSurprised = false
       root.laserCanCatch = true
       root.laserJoyGranted = false
       root.laserPose = "laserStalk"

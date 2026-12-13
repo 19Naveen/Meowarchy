@@ -122,7 +122,7 @@ function model(Frames, Pet) {
       ["laserChase", 24, "Pointer far away: running."],
       ["laserPounce", 12, "Pointer held still: pounce."],
       ["laserSwat", 24, "Pointer in reach: swatting."],
-      ["laserCatch", 18, "Got it, then lifts her paw to look underneath: where did it go?"],
+      ["laserCatch", 18, "Got it. If the dot then moves away or behind her, she lifts her paw to look underneath: where did it go?"],
       ["laserMiss", 12, "Missed, with a skid."],
       ["laserLost", 3, "The pointer left the lane."]]],
     ["Screenshots and privacy", [

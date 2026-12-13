@@ -139,6 +139,16 @@ ShellRoot {
         check(second.advanceLaser(second.laserAnchor), "laser did not run during a work pose")
         second.laserHovered = false
         check(second.action === "movie" && second.displayPose === "movie", "the work pose did not resume after the laser")
+        // Pulled out of her box by the laser, she walks back to it and hops in again.
+        second.startEvent("boxSit")
+        second.actionLength = 140
+        second.actionTick = 60
+        second.boxHomeX = 2
+        second.catX = 30
+        check(second.returningToBox && second.displayPose === "walk", "she did not head back to her box")
+        for (var b = 0; b < 60 && second.returningToBox; b++) second.step(1, noon())
+        check(second.action === "boxSit" && Math.abs(second.catX - 2) < 0.01 && second.boxHomeX < 0 && second.actionTick < 5,
+          "she did not hop back into her box where she left it")
         second.action = "rest"
 
         second.underFullscreen = false

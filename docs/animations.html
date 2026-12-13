@@ -1340,6 +1340,13 @@ function laserStep(catCenterX, laserX, currentFacingLeft, laserStillTicks) {
   return { pose: "laserSwat", speed: 0, facingLeft: facingLeft }
 }
 
+// After a catch she only checks under her paw if the dot really went somewhere:
+// out of swatting reach, or behind her back.
+function laserGone(catCenterX, laserX, facingLeft) {
+  var dx = laserX - catCenterX
+  return Math.abs(dx) > laserSwatReach || (facingLeft ? dx > 3 : dx < -3)
+}
+
 // Speed is the distance covered in one tick toward the target.
 function laserOutcome(center, target, speed) {
   var reach = Math.min(laserPounceRange, laserSwatReach + Math.max(0, speed))
@@ -1369,14 +1376,14 @@ if (typeof module !== "undefined") module.exports = {
   recoveryEdge: recoveryEdge, canStartEvent: canStartEvent,
   canMeow: canMeow, canAmbient: canAmbient, canRatChase: canRatChase,
   canLaser: canLaser, laserMoved: laserMoved, laserDotCenter: laserDotCenter, laserStep: laserStep,
-  laserOutcome: laserOutcome, videoPlayer: videoPlayer, mediaPose: mediaPose,
+  laserOutcome: laserOutcome, laserGone: laserGone, videoPlayer: videoPlayer, mediaPose: mediaPose,
   videoSite: videoSite, isBrowser: isBrowser, browserVideo: browserVideo,
   focusRepeat: focusRepeat, tickStride: tickStride,
   workspaceDirection: workspaceDirection,
   napNext: napNext, canWakeFromIdle: canWakeFromIdle, idleGreeting: idleGreeting
 }
 
-return { period, nextActivity, ACTIVITIES, plainObject, entryList, appRules, appMatches, windowActivity, batteryGate, playStage, playPetStage, walkFrame, periodEvent, clickReaction, recoveryEdge, canStartEvent, canMeow, canAmbient, canRatChase, LASER_ACTIONS, canLaser, appKey, videoPlayer, videoSite, isBrowser, browserVideo, mediaPose, focusRepeat, tickStride, laserMoved, laserDotCenter, laserSwatReach, laserPounceRange, laserStep, laserOutcome, workspaceDirection, napNext, canWakeFromIdle, idleGreeting }
+return { period, nextActivity, ACTIVITIES, plainObject, entryList, appRules, appMatches, windowActivity, batteryGate, playStage, playPetStage, walkFrame, periodEvent, clickReaction, recoveryEdge, canStartEvent, canMeow, canAmbient, canRatChase, LASER_ACTIONS, canLaser, appKey, videoPlayer, videoSite, isBrowser, browserVideo, mediaPose, focusRepeat, tickStride, laserMoved, laserDotCenter, laserSwatReach, laserPounceRange, laserStep, laserGone, laserOutcome, workspaceDirection, napNext, canWakeFromIdle, idleGreeting }
 })();
 const Appearance = (function () {
 // Hex is the only user-entered color format. Keep parsing strict so a typo
@@ -1475,7 +1482,7 @@ const M = (function model(Frames, Pet) {
       ["laserChase", 24, "Pointer far away: running."],
       ["laserPounce", 12, "Pointer held still: pounce."],
       ["laserSwat", 24, "Pointer in reach: swatting."],
-      ["laserCatch", 18, "Got it, then lifts her paw to look underneath: where did it go?"],
+      ["laserCatch", 18, "Got it. If the dot then moves away or behind her, she lifts her paw to look underneath: where did it go?"],
       ["laserMiss", 12, "Missed, with a skid."],
       ["laserLost", 3, "The pointer left the lane."]]],
     ["Screenshots and privacy", [

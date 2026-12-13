@@ -249,6 +249,13 @@ function laserStep(catCenterX, laserX, currentFacingLeft, laserStillTicks) {
   return { pose: "laserSwat", speed: 0, facingLeft: facingLeft }
 }
 
+// After a catch she only checks under her paw if the dot really went somewhere:
+// out of swatting reach, or behind her back.
+function laserGone(catCenterX, laserX, facingLeft) {
+  var dx = laserX - catCenterX
+  return Math.abs(dx) > laserSwatReach || (facingLeft ? dx > 3 : dx < -3)
+}
+
 // Speed is the distance covered in one tick toward the target.
 function laserOutcome(center, target, speed) {
   var reach = Math.min(laserPounceRange, laserSwatReach + Math.max(0, speed))
@@ -278,7 +285,7 @@ if (typeof module !== "undefined") module.exports = {
   recoveryEdge: recoveryEdge, canStartEvent: canStartEvent,
   canMeow: canMeow, canAmbient: canAmbient, canRatChase: canRatChase,
   canLaser: canLaser, laserMoved: laserMoved, laserDotCenter: laserDotCenter, laserStep: laserStep,
-  laserOutcome: laserOutcome, videoPlayer: videoPlayer, mediaPose: mediaPose,
+  laserOutcome: laserOutcome, laserGone: laserGone, videoPlayer: videoPlayer, mediaPose: mediaPose,
   videoSite: videoSite, isBrowser: isBrowser, browserVideo: browserVideo,
   focusRepeat: focusRepeat, tickStride: tickStride,
   workspaceDirection: workspaceDirection,
