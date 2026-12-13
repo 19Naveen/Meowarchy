@@ -24,12 +24,33 @@ var EAT_FACE_FRAMES = [
   "M 10.6 9.0 Q 11.3 8.2 12.0 9.0 M 13.6 9.0 Q 14.3 8.2 15.0 9.0"
 ]
 
-var FISH_FRAMES = [
+// ============================================================================
+// TREAT: she spots the fish, takes three bites (it shrinks after each one
+// and is gone after the last), licks her lips, then sits content. One step per 360 ms frame.
+// ============================================================================
+var FISH_STAGES = [
+  // whole fish, head toward her
   "M 16.6 13.8 Q 18.8 10.8 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 18.8 16.6 16.6 13.8 Z",
-  "M 15.8 14.4 Q 18.0 11.6 20.6 13.8 L 22.8 12.0 L 22.6 16.8 L 20.6 15.0 Q 18.0 17.0 15.8 14.4 Z",
-  "M 16.8 13.2 Q 19.0 10.4 21.6 12.6 L 23.8 10.8 L 23.6 15.6 L 21.6 13.8 Q 19.0 16.0 16.8 13.2 Z",
-  "M 16.0 14.0 Q 18.2 11.2 20.8 13.4 L 23.0 11.6 L 22.8 16.4 L 20.8 14.6 Q 18.2 16.8 16.0 14.0 Z"
+  // head bitten off: scalloped bite edge
+  "M 17.6 12.3 Q 19.4 11.3 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 19.4 16.3 17.6 15.3 Q 18.4 14.8 18.0 14.2 Q 18.7 13.6 18.0 13.0 Q 18.5 12.6 17.6 12.3 Z",
+  // only the back half left
+  "M 19.4 12.0 Q 20.6 12.2 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 20.6 15.4 19.4 15.6 Q 20.1 15.0 19.8 14.4 Q 20.4 13.8 19.8 13.2 Q 20.2 12.6 19.4 12.0 Z",
+  // all gone
+  ""
 ]
+var TREAT_LOOK = "M 11.0 8.5 L 11.0 9.2 M 14.0 8.5 L 14.0 9.2"
+var TREAT_HAPPY = "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"
+var TREAT_CHEW = TREAT_HAPPY + " M 11.2 10.3 Q 11.6 10.8 12.0 10.3 Q 12.4 10.8 12.8 10.3"
+// [body, face, fish stage]; the last step holds to the end of the treat.
+var TREAT_STEPS = [
+  [EAT_FRAMES[0], EAT_FACE_FRAMES[0], 0], [EAT_FRAMES[0], TREAT_LOOK, 0],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 0], [EAT_FRAMES[0], TREAT_CHEW, 1],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 1], [EAT_FRAMES[0], TREAT_CHEW, 2],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 2], [EAT_FRAMES[0], TREAT_CHEW, 3],
+  [EAT_FRAMES[0], TREAT_HAPPY, 3], [EAT_FRAMES[0], TREAT_CHEW, 3],
+  [EAT_FRAMES[0], TREAT_HAPPY, 3]
+]
+function treatStep(index) { return TREAT_STEPS[Math.max(0, Math.min(Math.floor(index) || 0, TREAT_STEPS.length - 1))] }
 
 // ============================================================================
 // TRUE CURLED-UP CAT NAP ("Cat Croissant")
@@ -66,12 +87,73 @@ var SLEEP_Z_FRAMES = [
 ]
 
 // ============================================================================
+// STANDING CAT TEMPLATE: every walking and standing body is built from the same
+// torso, head, tail and four equal-width legs, so legs never change size between
+// frames. Parts overlap and are all wound clockwise; the body layer uses a
+// Winding fill so they merge into one silhouette.
+// ============================================================================
+var LEG_RADIUS = 1.05
+var FLOOR_Y = 16.8
+
+function fix2(v) { return (Math.round(v * 100) / 100).toFixed(2) }
+// A rounded limb from (x1, y1) to (x2, y2), wound clockwise on screen.
+function limb(x1, y1, x2, y2, r) {
+  var len = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) || 1
+  var ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy * r, ny = ux * r
+  if ((x2 - x1) * ny - (y2 - y1) * nx > 0) { nx = -nx; ny = -ny }
+  function p(x, y) { return fix2(x) + " " + fix2(y) }
+  var ax = x1 + nx, ay = y1 + ny, bx = x2 + nx, by = y2 + ny, cx = x2 - nx, cy = y2 - ny, dx = x1 - nx, dy = y1 - ny
+  return "M " + p(ax, ay) + " L " + p(bx, by) + " Q " + p(bx + ux * r, by + uy * r) + " " + p(x2 + ux * r, y2 + uy * r)
+    + " Q " + p(cx + ux * r, cy + uy * r) + " " + p(cx, cy) + " L " + p(dx, dy)
+    + " Q " + p(dx - ux * r, dy - uy * r) + " " + p(x1 - ux * r, y1 - uy * r) + " Q " + p(ax - ux * r, ay - uy * r) + " " + p(ax, ay) + " Z"
+}
+function shifted(path, dx, dy) {
+  var k = 0
+  return path.replace(/-?\d+(?:\.\d+)?/g, function(v) { return fix2(parseFloat(v) + (k++ % 2 ? dy : dx)) })
+}
+
+// v1.0.0's rounded body: a soft dip along the back, a full chest and a round rump.
+var STAND_TORSO = "M 5.6 8.0 Q 8.6 6.6 13.2 7.0 Q 15.6 7.2 17.4 8.6 Q 18.6 10.0 18.4 11.6 Q 17.8 12.9 16.4 13.0 Q 11.6 13.4 7.0 12.8 Q 4.4 12.4 4.2 10.4 Q 4.2 8.8 5.6 8.0 Z"
+var STAND_HEAD = "M 14.2 7.4 Q 14.2 6.4 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.6 19.6 11.6 Q 16.0 11.6 14.8 10.6 Q 14.2 9.6 14.2 7.4 Z"
+// Leg roots along the belly: back-far, back-near, front-far, front-near.
+var LEG_ROOTS = [6.2, 8.5, 14.6, 16.9]
+var TAILS = {
+  down: [[5.0, 9.8], [2.2, 10.4], [2.0, 13.6]],
+  curl: [[5.0, 9.4], [1.8, 8.4], [3.0, 4.4]],
+  curlBack: [[5.0, 9.4], [1.4, 9.0], [2.0, 5.0]],
+  up: [[5.0, 9.0], [3.2, 7.2], [4.0, 2.8]]
+}
+
+// swings: foot offset per leg (+ is toward her face); tail: a TAILS key.
+function standCat(swings, tail, headDx, headDy) {
+  var parts = [STAND_TORSO, shifted(STAND_HEAD, headDx || 0, headDy || 0)]
+  // A thick tail along a quadratic curve through its three points, tapering toward the tip like v1.0.0's.
+  var t = TAILS[tail], prev = t[0]
+  for (var k = 1; k <= 6; k++) {
+    var u = k / 6, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u
+    var pt = [a * t[0][0] + b * t[1][0] + c * t[2][0], a * t[0][1] + b * t[1][1] + c * t[2][1]]
+    parts.push(limb(prev[0], prev[1], pt[0], pt[1], 1.15 - k * 0.03))
+    prev = pt
+  }
+  for (var i = 0; i < 4; i++)
+    parts.push(limb(LEG_ROOTS[i], 11.8, LEG_ROOTS[i] + swings[i], FLOOR_Y - LEG_RADIUS, LEG_RADIUS))
+  return parts.join(" ")
+}
+
+// ============================================================================
 // UNIFIED CHONKY WALK & RUN
 // ============================================================================
+// Diagonal gait: back-near with front-far, then the other pair. Frame 1 is the passing pose.
+var WALK_SWING = [[-1.0, 1.0, 1.0, -1.0], [-0.2, 0.2, 0.2, -0.2], [1.0, -1.0, -1.0, 1.0]]
 var WALK_FRAMES = [
-  "M 4.4 9.8 Q 2.2 8.2 1.8 5.6 Q 1.6 4.2 3.0 4.0 Q 4.2 4.0 4.4 5.8 Q 4.6 7.4 5.8 7.8 Q 8.6 6.8 13.2 7.2 Q 14.0 6.6 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 21.0 15.6 Q 21.0 16.8 19.6 16.8 Q 18.4 16.8 18.2 15.4 L 17.6 12.6 Q 16.6 12.8 15.8 12.8 L 15.6 15.6 Q 15.5 16.8 14.2 16.8 Q 13.2 16.8 13.2 15.4 L 13.2 12.8 Q 11.2 13.0 9.4 12.8 L 9.8 15.6 Q 9.8 16.8 8.6 16.8 Q 7.4 16.8 7.2 15.4 L 6.8 12.6 L 5.4 15.8 Q 4.8 16.8 3.6 16.6 Q 2.6 16.2 3.2 14.8 L 4.4 11.6 Q 4.2 10.6 4.4 9.8 Z",
-  "M 4.4 9.6 Q 2.4 7.6 2.2 5.0 Q 2.2 3.6 3.5 3.6 Q 4.6 3.6 4.6 5.4 Q 4.8 7.0 5.8 7.6 Q 8.6 6.6 13.2 7.0 Q 14.0 6.4 14.6 5.8 L 15.2 2.0 L 17.8 4.4 Q 19.0 4.2 20.0 4.6 L 21.6 2.2 L 22.0 6.0 Q 23.4 7.6 22.8 9.8 Q 22.0 11.2 20.2 11.4 L 19.8 15.6 Q 19.6 16.8 18.4 16.8 Q 17.2 16.8 17.2 15.4 L 17.0 12.6 Q 16.2 12.8 15.4 12.8 L 15.8 15.4 Q 15.8 16.6 14.6 16.6 Q 13.6 16.6 13.4 15.2 L 13.2 12.6 Q 11.2 12.8 9.2 12.6 L 8.4 15.6 Q 8.2 16.8 7.0 16.8 Q 5.8 16.8 6.0 15.4 L 6.2 12.6 L 5.4 15.4 Q 5.0 16.6 3.8 16.6 Q 2.8 16.4 3.4 15.0 L 4.4 11.4 Q 4.2 10.4 4.4 9.6 Z",
-  "M 4.4 9.8 Q 2.0 8.6 1.4 6.4 Q 1.0 5.0 2.4 4.6 Q 3.6 4.4 4.2 6.0 Q 4.6 7.4 5.8 7.8 Q 8.6 6.8 13.2 7.2 Q 14.0 6.6 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 19.0 15.6 Q 18.8 16.8 17.6 16.8 Q 16.4 16.8 16.6 15.4 L 16.6 12.6 Q 15.8 12.8 15.0 12.8 L 16.0 15.6 Q 16.2 16.8 15.0 16.8 Q 13.8 16.8 13.6 15.4 L 13.0 12.8 Q 11.2 13.0 9.6 12.8 L 10.6 15.6 Q 10.8 16.8 9.6 16.8 Q 8.4 16.8 8.0 15.4 L 7.4 12.6 L 6.4 15.6 Q 6.0 16.8 4.8 16.8 Q 3.8 16.6 4.2 15.2 L 4.6 11.6 Q 4.2 10.6 4.4 9.8 Z"
+  standCat(WALK_SWING[0], "curl"),
+  standCat(WALK_SWING[1], "curl"),
+  standCat(WALK_SWING[2], "curlBack")
+]
+var SAD_WALK_FRAMES = [
+  standCat(WALK_SWING[0], "down", 0, 0.4),
+  standCat(WALK_SWING[1], "down", 0, 0.4),
+  standCat(WALK_SWING[2], "down", 0, 0.4)
 ]
 
 var RUN_FRAMES = [
@@ -435,14 +517,10 @@ var EVENT_BODY = {
   wake: [
     "M 3.4 16.8 Q 1.6 16.0 2.0 12.8 Q 2.4 9.6 5.4 8.8 Q 3.6 7.2 4.6 5.8 Q 5.6 4.8 6.6 6.4 Q 7.4 7.4 8.2 7.6 Q 10.8 6.8 13.6 8.0 L 14.4 4.2 L 17.0 6.6 Q 18.2 6.4 19.2 6.8 L 20.8 4.4 L 21.4 8.2 Q 22.8 9.8 22.2 12.2 Q 21.4 13.8 19.6 14.0 L 19.8 16.0 Q 19.6 16.8 18.2 16.8 L 5.6 16.8 Z",
     "M 4.4 9.6 Q 2.4 7.2 2.4 4.2 Q 2.6 2.8 4.0 3.0 Q 5.0 3.2 5.0 5.0 Q 5.2 6.6 6.4 6.6 Q 9.2 4.8 12.6 7.8 Q 14.0 9.0 15.2 9.6 L 16.0 6.2 L 18.4 8.4 Q 19.6 8.2 20.4 8.6 L 22.0 6.4 L 22.4 9.8 Q 23.6 11.2 22.8 13.0 Q 22.0 14.2 20.2 14.2 L 23.0 15.6 Q 23.4 16.8 21.8 16.8 L 17.4 16.8 Q 16.2 16.8 15.2 15.0 Q 13.0 12.2 9.4 11.6 L 7.4 15.6 Q 6.8 16.8 5.4 16.8 Q 4.2 16.8 4.4 15.2 L 4.6 11.4 Q 4.2 10.4 4.4 9.6 Z",
-    "M 4.4 9.2 Q 2.2 6.8 2.2 4.0 Q 2.4 2.6 3.8 2.8 Q 4.8 3.0 4.8 4.8 Q 5.0 6.4 6.2 6.6 Q 9.4 4.4 13.4 6.6 L 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 19.8 15.6 Q 19.6 16.8 18.4 16.8 Q 17.2 16.8 17.2 15.4 L 16.8 12.2 Q 13.0 11.4 9.2 12.2 L 7.8 15.6 Q 7.4 16.8 6.0 16.8 Q 4.8 16.8 5.0 15.4 L 5.0 11.6 Q 4.4 10.4 4.4 9.2 Z"
+    standCat([0.3, -0.3, -0.3, 0.3], "curl")
   ],
   tuck: [WALK_FRAMES[1], CROUCH_FRAME, SLEEP_FRAMES[0]],
-  pet: [
-    WALK_FRAMES[1],
-    "M 4.4 9.4 Q 2.2 6.6 2.6 3.8 Q 3.0 2.4 4.2 2.6 Q 5.2 3.0 5.0 4.8 Q 5.0 6.4 6.2 6.6 Q 9.6 4.6 13.6 6.4 L 14.8 5.8 L 15.6 2.0 L 18.0 4.4 Q 19.2 4.2 20.2 4.6 L 21.8 2.2 L 22.2 6.0 Q 23.6 7.6 23.0 9.8 Q 22.2 11.2 20.4 11.4 L 19.4 15.8 Q 19.4 16.8 18.4 16.8 Q 17.6 16.8 17.6 15.8 L 17.2 12.4 Q 13.0 12.2 9.4 12.4 L 8.6 15.8 Q 8.4 16.8 7.4 16.8 Q 6.6 16.8 6.6 15.8 L 5.6 12.0 Q 4.6 10.8 4.4 9.4 Z",
-    EAT_FRAMES[2]
-  ],
+  pet: [WALK_FRAMES[1], standCat(WALK_SWING[1], "up", 0, -0.4), EAT_FRAMES[2]],
   sleepPet: [
     "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 8.0 L 14.0 3.8 L 16.2 6.2 Q 17.4 6.0 18.4 6.4 L 20.2 4.0 L 20.6 7.8 Q 22.2 9.6 21.4 13.0 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z",
     EAT_FRAMES[0],
@@ -457,16 +535,13 @@ var EVENT_BODY = {
   ],
   groom: [GROOM_BODY_FRAMES[0], GROOM_BODY_FRAMES[1], GROOM_BODY_FRAMES[2]],
   returnWalk: [
-    "M 4.4 9.4 Q 2.6 6.4 2.8 3.2 Q 3.0 1.8 4.4 2.0 Q 5.4 2.4 5.2 4.4 Q 5.2 6.4 6.2 7.2 Q 8.8 6.4 13.2 7.0 L 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 21.0 15.6 Q 21.0 16.8 19.6 16.8 Q 18.4 16.8 18.2 15.4 L 17.6 12.6 Q 15.6 12.8 13.2 12.8 L 9.8 15.6 Q 9.4 16.8 8.2 16.8 Q 7.0 16.8 7.2 15.4 L 6.8 12.6 L 5.4 15.8 Q 4.8 16.8 3.6 16.6 Q 2.6 16.2 3.2 14.8 L 4.4 11.4 Q 4.2 10.4 4.4 9.4 Z",
-    "M 4.4 9.2 Q 2.8 6.0 3.0 2.8 Q 3.2 1.6 4.6 1.8 Q 5.6 2.2 5.4 4.2 Q 5.4 6.2 6.2 7.0 Q 8.8 6.2 13.2 6.8 L 14.6 5.8 L 15.2 2.0 L 17.8 4.4 Q 19.0 4.2 20.0 4.6 L 21.6 2.2 L 22.0 6.0 Q 23.4 7.6 22.8 9.8 Q 22.0 11.2 20.2 11.4 L 19.8 15.6 Q 19.6 16.8 18.4 16.8 Q 17.2 16.8 17.2 15.4 L 16.8 12.6 Q 14.8 12.8 12.6 12.6 L 8.4 15.6 Q 8.0 16.8 6.8 16.8 Q 5.6 16.8 5.8 15.4 L 6.0 12.6 L 5.0 15.4 Q 4.6 16.6 3.6 16.6 Q 2.6 16.4 3.2 15.0 L 4.4 11.2 Q 4.2 10.2 4.4 9.2 Z",
-    "M 4.4 9.4 Q 2.6 6.4 2.8 3.2 Q 3.0 1.8 4.4 2.0 Q 5.4 2.4 5.2 4.4 Q 5.2 6.4 6.2 7.2 Q 8.8 6.4 13.2 7.0 L 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.2 11.6 L 19.0 15.6 Q 18.8 16.8 17.6 16.8 Q 16.4 16.8 16.6 15.4 L 16.6 12.6 Q 14.6 12.8 12.2 12.8 L 10.6 15.6 Q 10.2 16.8 9.0 16.8 Q 7.8 16.8 7.8 15.4 L 7.4 12.6 L 6.2 15.6 Q 5.8 16.8 4.6 16.8 Q 3.6 16.6 4.0 15.2 L 4.4 11.4 Q 4.2 10.4 4.4 9.4 Z"
+    standCat(WALK_SWING[0], "up"),
+    standCat(WALK_SWING[1], "up"),
+    standCat(WALK_SWING[2], "up")
   ],
   // Upgraded workspace-switch glance: clear head swivel forward/sideways!
-  glance: [
-    WALK_FRAMES[1],
-    "M 4.4 9.6 Q 2.4 7.6 2.2 5.0 Q 2.2 3.6 3.5 3.6 Q 4.6 3.6 4.6 5.4 Q 4.8 7.0 5.8 7.6 Q 8.6 6.6 13.6 7.0 L 15.6 6.0 L 16.4 2.0 L 18.8 4.4 Q 20.0 4.2 21.0 4.6 L 22.6 2.2 L 23.0 6.0 Q 24.0 7.6 23.4 9.8 Q 22.6 11.2 20.6 11.4 L 19.4 15.8 Q 19.4 16.8 18.4 16.8 Q 17.6 16.8 17.6 15.8 L 17.4 12.6 Q 14.0 12.8 9.2 12.6 L 8.6 15.8 Q 8.4 16.8 7.6 16.8 Q 6.8 16.8 6.8 15.8 L 6.2 12.6 L 5.4 15.4 Q 5.0 16.6 3.8 16.6 Q 2.8 16.4 3.4 15.0 L 4.4 11.4 Q 4.2 10.4 4.4 9.6 Z",
-    WALK_FRAMES[1]
-  ],
+  // Workspace-switch glance: head swivels toward the new side.
+  glance: [WALK_FRAMES[1], standCat(WALK_SWING[1], "curl", 0.5, 0), WALK_FRAMES[1]],
   music: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[1]],
   yawn: [
     SLEEP_FRAMES[0],
@@ -536,7 +611,7 @@ var EVENT_FACE = {
   ],
   yawn: [
     SLEEP_FACE_FRAMES[0],
-    "M 12.8 8.2 Q 11.6 10.4 12.6 12.6 M 14.8 9.6 Q 15.5 8.9 16.2 9.6 M 18.0 9.6 Q 18.7 8.9 19.4 9.6 M 16.4 11.2 Q 17.1 12.4 17.8 11.2",
+    "M 12.8 8.2 Q 11.6 10.4 12.6 12.6 M 14.8 9.6 Q 15.5 8.9 16.2 9.6 M 18.0 9.6 Q 18.7 8.9 19.4 9.6 M 16.3 11.0 Q 17.1 10.6 17.9 11.0 Q 18.0 13.0 17.1 13.0 Q 16.2 13.0 16.3 11.0 Z",
     SLEEP_FACE_FRAMES[0]
   ],
   laserLost: [
@@ -556,7 +631,6 @@ var LASER_SKID_FRAME =
 var SHY_MOUTH = "M 11.4 11.2 Q 11.85 11.6 12.3 11.2"
 var COVER_PAW_LEFT = "M 8.9 12.4 Q 8.6 10.8 8.9 9.6 Q 8.5 8.4 9.3 7.5 Q 10.3 6.8 11.3 7.4 Q 11.9 8.2 11.6 9.4 Q 11.3 10.4 10.9 11.0 L 10.8 12.4 Q 9.85 13.2 8.9 12.4 Z"
 var COVER_PAW_RIGHT = " M 14.9 12.4 Q 15.2 10.8 14.9 9.6 Q 15.3 8.4 14.5 7.5 Q 13.5 6.8 12.5 7.4 Q 11.9 8.2 12.2 9.4 Q 12.5 10.4 12.9 11.0 L 13.0 12.4 Q 13.95 13.2 14.9 12.4 Z"
-var CAMERA_FLASH = "M 20.5 0.6 L 21.1 2.8 L 23.3 3.4 L 21.1 4.0 L 20.5 6.2 L 19.9 4.0 L 17.7 3.4 L 19.9 2.8 Z"
 
 // Brief reactions use direct frame indices and hold their last [body, face] pair.
 var REACTION_FRAMES = {
@@ -575,13 +649,138 @@ var REACTION_FRAMES = {
     [EVENT_BODY.music[0], EVENT_FACE.music[0]],
     [MEDIA_TILT_FRAME, "M 10.7 8.5 L 10.6 9.4 M 14.0 9.3 L 13.9 10.2"]
   ],
-  laserCatch: [[CROUCH_FRAME, CROUCH_OPEN]],
+  laserCatch: [[CROUCH_FRAME, CROUCH_OPEN], [CROUCH_FRAME, "M 17.8 10.9 L 17.8 11.6 M 20.6 10.9 L 20.6 11.6"]],
   laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
   hungryMeow: [
     [EAT_FRAMES[0], "M 10.0 7.7 L 10.0 8.7 M 13.5 7.7 L 13.5 8.7 M 11.5 10.2 Q 12.0 9.7 12.5 10.2 Q 12.0 11.0 11.5 10.2 Z"],
     [EVENT_BODY.meow[1], EVENT_FACE.meow[1]],
     [EVENT_BODY.meow[2], EVENT_FACE.meow[2]]
   ]
+}
+
+// ============================================================================
+// BADGES: like the music note, a bold colour-coded icon in the empty space
+// beside her says what she is doing even at bar size. badge() returns up to
+// four layers [path, fill, stroke, width]; colours are hex, "detail" or "".
+// Glyphs are drawn around (0, 0) and pre-flipped when the cat is mirrored so
+// letters such as "?" still read the right way round.
+// ============================================================================
+var BADGE_COLORS = {
+  paper: "#eef0f8", note: "#f4d35e", screen: "#7df9aa", fish: "#e9a15b", heart: "#ff6b81",
+  sad: "#9aa3b5", laser: "#ff5c5c", water: "#8fd3ff", gold: "#f4c542", steel: "#c3c9d6"
+}
+function glyph(cmds, cx, cy, s, flip) {
+  return cmds.map(function(c) {
+    var out = c[0]
+    for (var i = 1; i < c.length; i += 2)
+      out += " " + fix2(cx + (flip ? -c[i] : c[i]) * s) + " " + fix2(cy + c[i + 1] * s)
+    return out
+  }).join(" ")
+}
+var GLYPH = {
+  heart: [["M", 0, 1.9], ["Q", -2.2, 0.7, -2.2, -0.5], ["Q", -2.2, -1.9, -1.1, -1.9], ["Q", -0.3, -1.9, 0, -1.1],
+    ["Q", 0.3, -1.9, 1.1, -1.9], ["Q", 2.2, -1.9, 2.2, -0.5], ["Q", 2.2, 0.7, 0, 1.9], ["Z"]],
+  crack: [["M", 0.1, -1.1], ["L", -0.5, -0.1], ["L", 0.4, 0.5], ["L", -0.1, 1.5]],
+  code: [["M", -1.2, -1.5], ["L", -2.5, 0], ["L", -1.2, 1.5], ["M", 1.2, -1.5], ["L", 2.5, 0], ["L", 1.2, 1.5],
+    ["M", 0.5, -1.9], ["L", -0.5, 1.9]],
+  soundSmall: [["M", -1.4, -1.2], ["Q", -0.5, 0, -1.4, 1.2]],
+  soundBig: [["M", -1.4, -1.2], ["Q", -0.5, 0, -1.4, 1.2], ["M", 0.2, -2.3], ["Q", 1.8, 0, 0.2, 2.3]],
+  cloud: [["M", -2.9, 0.3], ["Q", -3.3, -1.6, -1.4, -1.9], ["Q", -0.6, -2.9, 0.8, -2.3], ["Q", 2.9, -2.4, 2.9, -0.4],
+    ["Q", 3.4, 1.4, 1.6, 1.9], ["Q", 0.2, 2.6, -1.2, 1.9], ["Q", -3.0, 2.2, -2.9, 0.3], ["Z"],
+    ["M", -3.4, 2.6], ["Q", -3.4, 2.0, -2.8, 2.0], ["Q", -2.2, 2.0, -2.2, 2.6], ["Q", -2.2, 3.2, -2.8, 3.2], ["Q", -3.4, 3.2, -3.4, 2.6], ["Z"]],
+  fish: [["M", -1.7, 0], ["Q", -0.5, -1.2, 0.8, -0.2], ["L", 1.8, -1.0], ["L", 1.8, 1.0], ["L", 0.8, 0.2], ["Q", -0.5, 1.2, -1.7, 0], ["Z"]],
+  sparkle: [["M", 0, -1.5], ["Q", 0.2, -0.2, 1.5, 0], ["Q", 0.2, 0.2, 0, 1.5], ["Q", -0.2, 0.2, -1.5, 0], ["Q", -0.2, -0.2, 0, -1.5], ["Z"]],
+  bolt: [["M", 0.7, -2.6], ["L", -1.5, 0.4], ["L", -0.1, 0.4], ["L", -0.7, 2.6], ["L", 1.5, -0.4], ["L", 0.1, -0.4], ["Z"]],
+  bang: [["M", 0, -2.0], ["L", 0, 0.5], ["M", 0, 2.0], ["L", 0, 2.05]],
+  question: [["M", -1.1, -1.0], ["Q", -1.1, -2.2, 0, -2.2], ["Q", 1.2, -2.2, 1.2, -1.0], ["Q", 1.2, -0.2, 0, 0.4],
+    ["L", 0, 0.9], ["M", 0, 2.1], ["L", 0, 2.15]],
+  shackle: [["M", -1.1, -0.4], ["L", -1.1, -1.4], ["Q", -1.1, -2.6, 0, -2.6], ["Q", 1.1, -2.6, 1.1, -1.4], ["L", 1.1, -0.4]],
+  lockBody: [["M", -1.8, -0.5], ["L", 1.8, -0.5], ["L", 1.8, 2.2], ["L", -1.8, 2.2], ["Z"]],
+  keyhole: [["M", 0, 0.5], ["L", 0, 1.2]],
+  camera: [["M", -2.5, -1.0], ["L", -1.0, -1.0], ["L", -0.6, -1.8], ["L", 0.6, -1.8], ["L", 1.0, -1.0], ["L", 2.5, -1.0],
+    ["L", 2.5, 1.9], ["L", -2.5, 1.9], ["Z"]],
+  lens: [["M", -0.9, 0.45], ["Q", -0.9, -0.45, 0, -0.45], ["Q", 0.9, -0.45, 0.9, 0.45], ["Q", 0.9, 1.35, 0, 1.35],
+    ["Q", -0.9, 1.35, -0.9, 0.45], ["Z"]],
+  flash: [["M", -3.4, -2.6], ["L", -2.7, -1.9], ["M", 0, -3.6], ["L", 0, -2.6], ["M", 3.4, -2.6], ["L", 2.7, -1.9]],
+  tongue: [["M", -0.6, 0], ["L", 0.6, 0], ["Q", 0.7, 1.1, 0, 1.2], ["Q", -0.7, 1.1, -0.6, 0], ["Z"]],
+  ball: [["M", -1.6, 0], ["Q", -1.6, -1.6, 0, -1.6], ["Q", 1.6, -1.6, 1.6, 0], ["Q", 1.6, 1.6, 0, 1.6], ["Q", -1.6, 1.6, -1.6, 0], ["Z"]],
+  wraps: [["M", -1.2, -0.6], ["Q", 0, -0.1, 0.6, 1.3], ["M", -0.4, -1.4], ["Q", 0.7, -0.6, 1.4, 0.4]],
+  kibble: [["M", -0.45, 0], ["Q", -0.45, -0.45, 0, -0.45], ["Q", 0.45, -0.45, 0.45, 0], ["Q", 0.45, 0.45, 0, 0.45], ["Q", -0.45, 0.45, -0.45, 0], ["Z"]],
+  rustle: [["M", -4.4, 0.4], ["L", -3.8, 1.2], ["M", 0, -0.4], ["L", 0, 0.8], ["M", 4.4, 0.4], ["L", 3.8, 1.2]],
+  scent: [["M", -0.8, 1.6], ["Q", -1.4, 0.8, -0.8, 0], ["Q", -0.2, -0.8, -0.8, -1.6], ["M", 0.8, 1.6], ["Q", 0.2, 0.8, 0.8, 0], ["Q", 1.4, -0.8, 0.8, -1.6]]
+}
+var BADGE_SLOTS = 4
+function layer(name, cx, cy, s, flip, fill, stroke, width) {
+  return [glyph(GLYPH[name], cx, cy, s, flip), fill || "", stroke || "", width || 0]
+}
+function badgeLayers(pose, index, flip) {
+  var C = BADGE_COLORS, bob = index % 2 ? -0.35 : 0
+  if (pose === "coding") return [layer("code", 20.4, 3.6 + bob, 1, false, "", C.screen, 0.95)]
+  if (pose === "meow") {
+    if (eventIndex(index) !== 1) return []
+    return [layer(index % 2 ? "soundBig" : "soundSmall", 18.2, 8.6, 1, flip, "", C.paper, 0.85)]
+  }
+  if (pose === "hungryMeow") return [
+    layer("cloud", 20.4, 3.0, 1, flip, C.paper, "detail", 0.45),
+    layer("fish", 20.6, 2.6 + bob * 0.5, 1, flip, C.fish, "detail", 0.35)]
+  if (pose === "idleBlink") return [layer("heart", 19.6, 3.4, 0.85, false, C.heart)]
+  if (pose === "laserLost") return [layer("question", 19.6, 3.4 + (index >= 4 && index < 8 ? -0.4 : 0), 1, flip, "", C.laser, 1.0)]
+  if (pose === "groom") {
+    if (groomIndex(index) === 0 || groomIndex(index) === 3) return []
+    return [layer("sparkle", 19.8, 5.6, index % 2 ? 0.95 : 0.7, false, C.water),
+      layer("sparkle", 21.8, 2.8, index % 2 ? 0.6 : 0.85, false, C.water)]
+  }
+  if (pose === "gaming") return index % 2 ? [layer("sparkle", 20.6, 4.0, 1.1, false, C.note)] : []
+  if (pose === "recover") return [layer("bolt", 10.6, 3.0, 1.15, flip, C.screen, "detail", 0.4)]
+  if (pose === "refillAlert") return [layer("bang", 10.6, 2.6, 1, false, "", C.note, 1.35)]
+  if (pose === "careLeave") return [layer("heart", 10.2, 3.6, 0.85, false, C.sad),
+    layer("crack", 10.2, 3.6, 0.85, flip, "", "detail", 0.45)]
+  if (pose === "careReturn") return [layer("heart", 10.2, 2.8 + bob * 0.5, 0.85, false, C.heart)]
+  if (pose === "privacy") return [
+    layer("shackle", 20.2, 3.8, 1.2, false, "", C.steel, 0.7),
+    layer("lockBody", 20.2, 3.8, 1.2, false, C.gold, "detail", 0.4),
+    layer("keyhole", 20.2, 3.8, 1.2, false, "", "detail", 0.55)]
+  if (pose === "cameraShy") {
+    var cam = [layer("camera", 20.4, 4.2, 1.15, flip, C.steel, "detail", 0.4),
+      layer("lens", 20.4, 4.2, 1.15, flip, "", "detail", 0.55)]
+    return index < 1 ? cam.concat([layer("flash", 20.4, 4.2, 1.15, flip, "", C.note, 0.65)]) : cam
+  }
+  if (pose === "careEat") {
+    var meal = mealStage(index)
+    if (meal === "sniff") return [layer("scent", 21.6, 4.8 + bob, 0.9, false, "", C.steel, 0.6)]
+    if (meal === "down") return [layer("kibble", index % 2 ? 22.4 : 21.2, index % 2 ? 8.6 : 9.6, 1.5, false, "#c8925a", "detail", 0.3),
+      layer("kibble", index % 2 ? 20.2 : 23.0, index % 2 ? 7.2 : 7.8, 1.2, false, "#c8925a", "detail", 0.3)]
+    if (meal === "lick") return [layer("tongue", 19.4, 11.7, 1, false, "#ff8fa3", "detail", 0.3)]
+    if (meal === "content") return [layer("heart", 19.0, 2.4, 0.85, false, C.heart)]
+    return []
+  }
+  if (pose === "boxSit") {
+    var step = boxStep(index)
+    return step === "hide" ? [layer("rustle", 12.0, 8.8, 1, false, "", C.steel, 0.6)] : []
+  }
+  if (pose === "sleep") {
+    var dream = dreamOf(index)
+    if (!dream) return []
+    // Dots rise from her head to a cloud above her back.
+    var bubble = glyph(GLYPH.cloud, 8.8, 2.7, 0.85, false) + " " + glyph(GLYPH.kibble, 13.3, 5.5, 0.7, false) + " " + glyph(GLYPH.kibble, 12.3, 4.5, 1.0, false)
+    var out = [[bubble, C.paper, "detail", 0.4]]
+    return dream === "fish" ? out.concat([layer("fish", 8.9, 2.4, 0.9, false, C.fish, "detail", 0.3)])
+      : out.concat([layer("ball", 8.9, 2.5, 0.9, false, "#e07a5f"), layer("wraps", 8.9, 2.5, 0.9, false, "", "detail", 0.35)])
+  }
+  if (pose === "laserCatch") return index >= 1 ? [layer("question", 19.4, 3.4, 1, flip, "", C.laser, 1.0)] : []
+  if (pose === "eat") {
+    var step = Math.floor(index)
+    if (step === 8) return [layer("tongue", 12.0, 10.3, 1, false, "#ff8fa3", "detail", 0.3)]
+    return step >= 10 ? [layer("heart", 19.4, 5.2 + bob * 0.5, 0.85, false, C.heart)] : []
+  }
+  if (pose === "sniffBowl") return index >= 1 ? [layer("scent", 21.2, 3.4 + bob, 1, false, "", C.steel, 0.6)] : []
+  return []
+}
+// Always exactly BADGE_SLOTS layers so CatIcon can bind fixed ShapePaths.
+function badge(pose, index, mirrored) {
+  var out = badgeLayers(pose, Math.max(0, Math.floor(index)), !!mirrored).slice(0, BADGE_SLOTS)
+  while (out.length < BADGE_SLOTS) out.push(["", "", "", 0])
+  return out
 }
 
 function reactionFrame(pose, index) {
@@ -594,7 +793,9 @@ function reactionPaw(pose, index) {
   if (pose === "groomPause") return groomPaw(8)
   if (pose === "privacy" || (pose === "cameraShy" && index < 1)) return COVER_PAW_LEFT + COVER_PAW_RIGHT
   if (pose === "cameraShy") return COVER_PAW_LEFT
-  if (pose === "laserCatch") return "M 19.4 16.8 Q 19.2 14.4 21.4 14.2 Q 23.6 14.2 23.6 16.0 Q 23.6 16.8 22.6 16.8 Z"
+  if (pose === "laserCatch") return index < 1
+    ? "M 19.4 16.8 Q 19.2 14.4 21.4 14.2 Q 23.6 14.2 23.6 16.0 Q 23.6 16.8 22.6 16.8 Z"
+    : "M 19.8 14.6 Q 19.8 13.4 21.2 13.4 Q 22.6 13.4 22.6 14.4 Q 22.6 15.2 21.2 15.2 Q 19.8 15.2 19.8 14.6 Z"
   return ""
 }
 
@@ -616,20 +817,63 @@ function hoverFace(direction) {
 function eventIndex(index) { return index < 4 ? 0 : index < 8 ? 1 : 2 }
 
 function sleepPetIndex(index) { return index < 2 ? 0 : index < 8 ? 1 : 2 }
-function careHeadDown(index) { return index % 4 !== 0 }
+// ============================================================================
+// SHORT STORIES: each pose plays a beginning, middle and end instead of a loop.
+// ============================================================================
+// Bowl meal (28 frames, then the paw wash): sniff, eat with a chew-up every
+// fourth frame, lick her lips, then sit content.
+function mealStage(index) {
+  var i = Math.floor(index)
+  return i < 2 ? "sniff" : i < 24 ? (i % 4 === 0 ? "chew" : "down") : i < 26 ? "lick" : "content"
+}
+function careHeadDown(index) { return mealStage(index) === "down" }
+var CROUCH_HAPPY = "M 16.6 10.2 Q 17.3 9.4 18.0 10.2 M 19.4 10.2 Q 20.1 9.4 20.8 10.2"
+
+// Butterfly (20 frames): swat at it, it lands on her nose and she goes
+// cross-eyed, then it flutters off and she watches it go.
+function butterflyStage(index) { return index < 8 ? "chase" : index < 14 ? "nose" : "away" }
+var BUTTERFLY_AWAY_PATH = [[13.4, 7.4, 0.55], [15.4, 5.8, 0.6], [17.4, 4.4, 0.65], [19.4, 3.2, 0.7], [21.2, 2.2, 0.75], [22.8, 1.4, 0.75]]
+// Scale a path about its own anchor (ax, ay), then move that anchor to (x, y).
+function scaledTo(path, ax, ay, s, x, y) {
+  var k = 0
+  return path.replace(/-?\d+(?:\.\d+)?/g, function(v) {
+    var odd = k++ % 2
+    return fix2(odd ? y + (parseFloat(v) - ay) * s : x + (parseFloat(v) - ax) * s)
+  })
+}
+
+// Box (one frame per 2.2 s): hop in, settle, duck out of sight, peek with ears
+// and eyes, pop up happy, blink, duck again, peek, settle.
+var BOX_STEPS = ["hop", "sit", "hide", "peek", "happy", "blink", "hide", "peek", "sit"]
+function boxStep(index) { return BOX_STEPS[Math.max(0, Math.min(Math.floor(index), BOX_STEPS.length - 1))] }
+var BOX_HOP_BODY = shifted(BOX_CAT_FRAMES[0], 0, -2.2) + " M 6.6 8.6 L 17.4 8.6 L 17.4 11.4 L 6.6 11.4 Z"
+
+// Nap dreams: every eighth frame (2.4 s each) she dreams for three frames,
+// alternating a fish and a ball of yarn.
+function dreamOf(index) {
+  var i = Math.floor(index)
+  return i % 8 < 5 ? "" : Math.floor(i / 8) % 2 ? "yarn" : "fish"
+}
 
 function body(pose, index) {
   var reaction = reactionFrame(pose, index)
   if (reaction) return reaction[0]
   if (pose === "rest") return EAT_FRAMES[0]
   if (pose === "careEat") return careHeadDown(index) ? CARE_LOWERED : CROUCH_FRAME
-  if (pose === "careLeave") return pick(WALK_FRAMES, index)
+  if (pose === "careLeave") return pick(SAD_WALK_FRAMES, index)
   if (pose === "careReturn") return pick(EVENT_BODY.returnWalk, index)
   if (pose === "groom") return GROOM_BODY_FRAMES[groomIndex(index)]
   if (pose === "returnWalk") return pick(EVENT_BODY.returnWalk, index)
   if (pose === "yarn") return pick(YARN_BODY_FRAMES, index)
-  if (pose === "boxSit") return pick(BOX_CAT_FRAMES, index)
-  if (pose === "butterfly") return pick(BUTTERFLY_CAT_FRAMES, index)
+  if (pose === "boxSit") {
+    var box = boxStep(index)
+    return box === "hop" ? BOX_HOP_BODY : box === "hide" ? shifted(BOX_CAT_FRAMES[1], 0, 5.6)
+      : box === "peek" ? BOX_CAT_FRAMES[1] : box === "happy" ? BOX_CAT_FRAMES[2] : BOX_CAT_FRAMES[0]
+  }
+  if (pose === "butterfly") {
+    var flight = butterflyStage(index)
+    return flight === "chase" ? pick(BUTTERFLY_CAT_FRAMES, index) : flight === "nose" ? EAT_FRAMES[0] : EAT_FRAMES[2]
+  }
   if (pose === "knead") return pick(KNEAD_BODY_FRAMES, index)
   if (pose === "coding") return pick(CODING_BODY_FRAMES, index)
   if (pose === "writing") return pick(WRITING_BODY_FRAMES, index)
@@ -649,7 +893,8 @@ function body(pose, index) {
   if (pose === "stalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
   if (pose === "land") return CROUCH_FRAME
   if (pose === "pounce") return POUNCE_FRAME
-  return pick(pose === "sleep" ? SLEEP_FRAMES : pose === "eat" ? EAT_FRAMES : WALK_FRAMES, index)
+  if (pose === "eat") return treatStep(index)[0]
+  return pick(pose === "sleep" ? SLEEP_FRAMES : WALK_FRAMES, index)
 }
 
 function face(pose, index) {
@@ -657,17 +902,28 @@ function face(pose, index) {
   if (reaction) return reaction[1]
   if (pose === "rest") return EAT_FACE_FRAMES[index ? 2 : 0]
   if (pose === "careEat") {
-    return careHeadDown(index)
-      ? "M 18.2 11.6 Q 18.9 11.1 19.5 11.7 M 21.0 12.1 Q 21.7 11.6 22.2 12.2"
-      : CROUCH_OPEN
+    var meal = mealStage(index)
+    return meal === "down" ? "M 18.2 11.6 Q 18.9 11.1 19.5 11.7 M 21.0 12.1 Q 21.7 11.6 22.2 12.2"
+      : meal === "lick" || meal === "content" ? CROUCH_HAPPY : CROUCH_OPEN
   }
-  if (pose === "careLeave") return "M 17.1 7.5 L 18.4 7.9 M 20.1 7.5 L 21.4 7.9"
+  if (pose === "careLeave") return "M 17.1 7.9 L 18.4 8.3 M 20.1 7.9 L 21.4 8.3"
   if (pose === "careReturn") return pick(EVENT_FACE.returnWalk, index)
   if (pose === "groom") return groomFace(index)
   if (pose === "returnWalk") return pick(EVENT_FACE.returnWalk, index)
   if (pose === "yarn") return pick(YARN_FACE_FRAMES, index)
-  if (pose === "boxSit") return pick(BOX_FACE_FRAMES, index)
-  if (pose === "butterfly") return pick(BUTTERFLY_FACE_FRAMES, index)
+  if (pose === "boxSit") {
+    var step = boxStep(index)
+    return step === "hop" ? shifted(BOX_FACE_FRAMES[0], 0, -2.2) : step === "hide" ? shifted(BOX_FACE_FRAMES[1], 0, 5.6)
+      : step === "peek" ? BOX_FACE_FRAMES[1] : step === "happy" ? BOX_FACE_FRAMES[2]
+      : step === "blink" ? BOX_FACE_FRAMES[3] : BOX_FACE_FRAMES[0]
+  }
+  if (pose === "butterfly") {
+    var look = butterflyStage(index)
+    // Cross-eyed at the butterfly on her nose, then eyes up and to the right as it leaves.
+    return look === "chase" ? pick(BUTTERFLY_FACE_FRAMES, index)
+      : look === "nose" ? "M 11.2 8.7 L 11.2 9.4 M 12.7 8.7 L 12.7 9.4"
+      : "M 10.8 7.0 L 10.8 7.7 M 14.1 7.0 L 14.1 7.7"
+  }
   if (pose === "knead") return pick(KNEAD_FACE_FRAMES, index)
   if (pose === "coding") return pick(CODING_FACE_FRAMES, index)
   if (pose === "writing") return pick(WRITING_FACE_FRAMES, index)
@@ -683,19 +939,30 @@ function face(pose, index) {
   if (pose === "sleepPet") return EVENT_FACE.sleepPet[sleepPetIndex(index)]
   if (EVENT_FACE[pose]) return EVENT_FACE[pose][eventIndex(index)]
   if (pose === "walk") return "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
+  if (pose === "eat") return treatStep(index)[1]
   return pick(pose === "sleep" ? SLEEP_FACE_FRAMES : EAT_FACE_FRAMES, index)
 }
 
 function sleepTail(index) { return pick(SLEEP_TAIL_FRAMES, index) }
-function fish(index) { return pick(FISH_FRAMES, index) }
+function fish(index) { return FISH_STAGES[treatStep(index)[2]] }
 function sleepZ(index) { return pick(SLEEP_Z_FRAMES, index) }
 function yarnBall(index) { return pick(YARN_BALL_FRAMES, index) }
 function yarnThread(index) { return pick(YARN_THREAD_FRAMES, index) }
 function rat(index) { return pick(RAT_FRAMES, index) }
 function boxProp() { return BOX_PROP_PATH }
 function boxDetail() { return BOX_DETAIL_PATH }
-function boxPaws(index) { return pick(BOX_PAWS_FRAMES, index) }
-function butterfly(index) { return pick(BUTTERFLY_FRAMES, index) }
+function boxPaws(index) {
+  var step = boxStep(index)
+  return step === "hide" || step === "peek" ? "" : step === "happy" ? boxRimPaws(-0.2) : boxRimPaws(0)
+}
+function butterfly(index) {
+  var i = Math.floor(index), flight = butterflyStage(i)
+  if (flight === "chase") return pick(BUTTERFLY_FRAMES, i)
+  // Wings slowly open and close on her nose; flapping fast as it flies away.
+  if (flight === "nose") return scaledTo(BUTTERFLY_FRAMES[i % 2 ? 1 : 0], 20.4, 4.8, 0.85, 11.95, 9.7)
+  var at = BUTTERFLY_AWAY_PATH[Math.min(i - 14, BUTTERFLY_AWAY_PATH.length - 1)]
+  return scaledTo(BUTTERFLY_FRAMES[i % 2 ? 1 : 0], 20.4, 4.8, at[2], at[0], at[1])
+}
 function kneadPaws(index) { return pick(KNEAD_PAW_FRAMES, index) }
 function laptopProp() { return LAPTOP_PROP_PATH }
 function laptopScreen(index) { return pick(LAPTOP_SCREEN_FRAMES, index) }
@@ -704,7 +971,6 @@ function popcornBucket() { return POPCORN_BUCKET_PATH }
 function popcornTop(index) { return pick(POPCORN_TOP_FRAMES, index) }
 function popcornStripes() { return POPCORN_STRIPES_PATH }
 function popcornKernels(index) { return POPCORN_KERNEL_LINES[pick([0, 0, 1, 1], index)] }
-function cameraFlash(index) { return index < 1 ? CAMERA_FLASH : "" }
 function headphones(index) { return pick(HEADPHONES_FRAMES, eventIndex(index)) }
 function chatBubble(index) { return pick(CHAT_BUBBLE_FRAMES, index) }
 function chatDots(index) { return pick(CHAT_DOTS_FRAMES, index) }
@@ -717,10 +983,6 @@ function gamepadButtons(index) { return pick(GAMEPAD_BUTTONS_FRAMES, index) }
 function glasses(index) { return pick(GLASSES_FRAMES, index) }
 function bookProp() { return BOOK_PROP_PATH }
 function bookLines() { return BOOK_LINES_PATH }
-function fishEye(index) {
-  var f = pick(FISH_FRAMES, index).split(" ")
-  var x = parseFloat(f[1]) + 1.5, y = parseFloat(f[2]) - 0.3
-  return "M " + x.toFixed(1) + " " + y.toFixed(1) + " L " + (x + 0.05).toFixed(2) + " " + y.toFixed(1)
-}
+function fishEye(index) { return treatStep(index)[2] === 0 ? "M 18.1 13.4 L 18.15 13.4" : "" }
 function clipboardProp() { return CLIPBOARD_PATH }
 function clipboardClip() { return CLIPBOARD_CLIP_PATH }

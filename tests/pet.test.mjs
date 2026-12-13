@@ -432,12 +432,22 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.ok(frames.popcornStripes().startsWith("M "))
   assert.ok(frames.popcornKernels(0).startsWith("M "))
   assert.ok(frames.popcornTop(1).length > frames.popcornTop(0).length, "a kernel hops out on frame 1")
-  assert.ok(frames.cameraFlash(0).startsWith("M "))
-  assert.equal(frames.cameraFlash(1), "")
   assert.notEqual(frames.reactionPaw("cameraShy", 0), frames.reactionPaw("cameraShy", 1))
   assert.ok(frames.bookLines().startsWith("M "))
+  // The treat is eaten: whole fish with an eye, smaller after each bite, then gone.
+  assert.ok(frames.fishEye(0).startsWith("M "))
+  assert.equal(frames.fishEye(3), "", "the head is bitten off")
+  // Width of the fish: each bite moves its front edge back toward the tail.
+  const fishWidth = i => {
+    const xs = [...frames.fish(i).matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map(m => Number(m[1]))
+    return xs.length ? Math.max(...xs) - Math.min(...xs) : 0
+  }
+  assert.ok(fishWidth(0) > fishWidth(3) && fishWidth(3) > fishWidth(5) && fishWidth(5) > 0, "each bite makes it smaller")
+  assert.equal(frames.fish(13), "", "the fish is all gone")
+  assert.equal(frames.badge("eat", 8, false)[0][1], "#ff8fa3", "she licks her lips")
+  assert.equal(frames.badge("eat", 13, false)[0][1], "#ff6b81", "then a happy heart")
+  assert.equal(frames.body("eat", 40), frames.body("eat", 10), "the last step holds")
   for (let frame = 0; frame < 4; frame++) {
-    assert.ok(/^M [0-9]/.test(frames.fishEye(frame)) && !/NaN/.test(frames.fishEye(frame)), `fishEye@${frame}`)
     assert.ok(!/NaN/.test(frames.yarnThread(frame)), `yarnThread@${frame}`)
   }
   assert.ok(frames.headphones(0).startsWith("M "))
@@ -459,6 +469,68 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.face("movie", 1), frames.face("movie", 2))
   assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
   assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
+  // Short stories: each pose plays a beginning, middle and end.
+  // Bowl meal: sniff, eat with kibble flying, lick, content heart.
+  assert.equal(frames.badge("careEat", 0, false)[0][2], "#c3c9d6", "sniffs first")
+  assert.equal(frames.body("careEat", 5), frames.CARE_LOWERED)
+  assert.equal(frames.badge("careEat", 5, false)[0][1], "#c8925a", "kibble flies while she eats")
+  assert.equal(frames.badge("careEat", 24, false)[0][1], "#ff8fa3", "licks her lips")
+  assert.equal(frames.badge("careEat", 27, false)[0][1], "#ff6b81", "ends content")
+  // Butterfly: chase, on her nose, then away up and to the right.
+  const wingX = i => Math.min(...[...frames.butterfly(i).matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map(m => Number(m[1])))
+  assert.ok(wingX(10) < 13 && wingX(19) > wingX(14), "lands on her nose, then flies off")
+  assert.notEqual(frames.face("butterfly", 10), frames.face("butterfly", 0), "cross-eyed")
+  // Box: hop in, hide behind the box, peek.
+  assert.equal(frames.boxPaws(2), "")
+  assert.ok(Math.min(...[...frames.body("boxSit", 2).matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map(m => Number(m[2]))) > 10.4, "fully hidden below the rim")
+  assert.ok(frames.badge("boxSit", 2, false)[0][0], "the box rustles")
+  // Dreams: every eighth nap frame, fish then yarn.
+  assert.equal(frames.badge("sleep", 0, false)[0][0], "")
+  assert.ok(frames.badge("sleep", 5, false)[1][1] === "#e9a15b" && frames.badge("sleep", 13, false)[1][1] === "#e07a5f")
+  // Laser catch: pinned, then the paw lifts to an empty floor and a "?".
+  assert.notEqual(frames.reactionPaw("laserCatch", 0), frames.reactionPaw("laserCatch", 1))
+  assert.ok(frames.badge("laserCatch", 1, false)[0][0] && !frames.badge("laserCatch", 0, false)[0][0])
+  // Badges: always four fixed slots, valid paths, and glyphs pre-flipped for a mirrored cat.
+  for (const pose of poses) {
+    for (let frame = 0; frame < 12; frame++) {
+      for (const mirrored of [false, true]) {
+        const layers = frames.badge(pose, frame, mirrored)
+        assert.equal(layers.length, 4, `${pose} badge slots`)
+        for (const [d, fill, stroke, width] of layers) {
+          assert.ok(d === "" || (/^M -?[0-9]/.test(d) && !/NaN|undefined/.test(d)), `${pose}@${frame} badge path`)
+          assert.ok(typeof width === "number" && [fill, stroke].every(c => c === "" || c === "detail" || /^#[0-9a-f]{6}$/.test(c)))
+        }
+      }
+    }
+  }
+  for (const pose of ["coding", "hungryMeow", "idleBlink", "laserLost", "privacy", "cameraShy", "careLeave", "careReturn", "recover", "refillAlert"])
+    assert.ok(frames.badge(pose, 0, false)[0][0], `${pose} shows a badge`)
+  assert.equal(frames.badge("rest", 0, false)[0][0], "")
+  assert.notEqual(frames.badge("laserLost", 0, false)[0][0], frames.badge("laserLost", 0, true)[0][0], "the ? is pre-flipped")
+  // Standing bodies are composed parts under a Winding fill: each must wind clockwise
+  // (positive shoelace area on screen) or it punches a hole, and every leg is the same width.
+  const area = part => {
+    const p = [...part.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number)
+    let a = 0
+    for (let k = 0; k < p.length; k += 2) a += p[k] * p[(k + 3) % p.length] - p[(k + 2) % p.length] * p[k + 1]
+    return a
+  }
+  for (const pose of ["walk", "careLeave", "careReturn", "returnWalk", "glance", "pet", "wake", "tuck"]) {
+    for (let frame = 0; frame < 12; frame++) {
+      for (const part of frames.body(pose, frame).split(/(?=M )/))
+        assert.ok(area(part) > 0, `${pose}@${frame} has an anticlockwise part`)
+    }
+  }
+  const legWidths = new Set()
+  for (const walk of [...frames.WALK_FRAMES, ...frames.SAD_WALK_FRAMES, ...frames.EVENT_BODY.returnWalk]) {
+    const legs = walk.split(/(?=M )/).slice(-4)
+    for (const leg of legs) {
+      const [ax, ay, bx, by] = [...leg.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number)
+      const [, , , , , , , , , , cx, cy] = [...leg.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number)
+      legWidths.add(Math.round(Math.hypot(cx - bx, cy - by) * 10) / 10)
+    }
+  }
+  assert.deepEqual([...legWidths], [2.1], "every walking leg is the same width")
   for (const pose of ["wake", "tuck", "pet", "sleepPet", "recover", "sleepMeow", "groom"])
     assert.notEqual(frames.body(pose, 0), frames.body(pose, 9))
 })

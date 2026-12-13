@@ -493,7 +493,7 @@ BarWidget {
       catX = Math.max(0, Math.min(travel, catX + (laserAim - center) / laserAirTicks))
       if (--laserAirTicks === 0) {
         laserPose = Pet.laserOutcome(catX + halfCat, target, 0)
-        laserLandTicks = 6
+        laserLandTicks = laserPose === "laserCatch" ? 18 : 6
       }
     } else if (laserLandTicks > 0) {
       if (laserPose === "laserMiss" && laserLandTicks >= 4)
@@ -638,7 +638,7 @@ BarWidget {
       if (turnTicks === 2) facingLeft = !facingLeft
     } else if (!vertical && (action === "walk" || action === "returnWalk" || action === "panic" || action === "ratChase" || action === "zoomies" ||
         (action === "yarn" && (actionTick % 8 === 3 || actionTick % 8 === 4)) ||
-        (action === "butterfly" && (actionTick % 6 === 2 || actionTick % 6 === 3)) ||
+        (action === "butterfly" && actionTick < 16 && (actionTick % 6 === 2 || actionTick % 6 === 3)) ||
         (action === "play" && Pet.playStage(actionTick) === "pounce") ||
         (action === "playPet" && Pet.playPetStage(actionTick) === "petPounce"))) {
       var speed = action === "walk" || action === "returnWalk" ? 0.34
@@ -1015,7 +1015,8 @@ BarWidget {
       : root.cameraPeeking ? 1
       : root.displayPose === "napTwitch" ? 1
       : root.laserActive
-      ? (root.laserPose === "laserChase" ? root.laserTick : Math.floor(root.laserTick / 2))
+      ? (root.laserPose === "laserChase" ? root.laserTick
+        : root.laserPose === "laserCatch" ? (root.laserLandTicks > 9 ? 0 : 1) : Math.floor(root.laserTick / 2))
       : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
       : root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)

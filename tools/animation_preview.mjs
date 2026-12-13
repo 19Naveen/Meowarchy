@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Build one self-contained HTML page that plays every Kitty animation from the real frame data.
 //   node tools/animation_preview.mjs [out.html]    (default: animations.html in the repo, gitignored)
+// Each pose is shown beside the same pose from a baseline release (MEOWARCHY_BASELINE, default v1.0.0),
+// read with `git show`, so changes can be compared. Without git or the tag the page shows only the current art.
 // Art comes straight from src/core/CatFrames.js and Pet.js. model() mirrors the layer table in
 // src/components/CatIcon.qml and the frame timing in src/PetWidget.qml: update it when those change.
 import { execFileSync } from "node:child_process"
@@ -13,12 +15,27 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const out = resolve(process.argv[2] || join(root, "animations.html"))
 
 // A core file as an expression: strip the QML pragma, return every top-level function and var.
-function namespace(file) {
-  const src = readFileSync(join(root, "src/core", file), "utf8").replace(/^\.pragma library\s*/, "")
+function namespace(file) { return namespaceOf(readFileSync(join(root, "src/core", file), "utf8")) }
+function namespaceOf(source) {
+  const src = source.replace(/^\.pragma library\s*/, "")
   const names = [...new Set([...src.matchAll(/^(?:function|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]))]
   return `(function () {\n${src}\nreturn { ${names.join(", ")} }\n})()`
 }
 const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), Appearance: namespace("Appearance.js") }
+
+// Baseline release art for the before/after view. Its poses come from that release's frame-coverage test;
+// a clip that uses any other pose is marked as new.
+const baselineTag = process.env.MEOWARCHY_BASELINE || "v1.0.0"
+let baseline = null
+try {
+  const show = path => execFileSync("git", ["-C", root, "show", `${baselineTag}:${path}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+  const list = /const poses = \[([\s\S]*?)\]/.exec(show("tests/pet.test.mjs"))
+  baseline = {
+    tag: baselineTag,
+    frames: namespaceOf(show("src/core/CatFrames.js")),
+    poses: list ? [...list[1].matchAll(/"([A-Za-z]+)"/g)].map(m => m[1]) : null
+  }
+} catch { baseline = null }
 
 // Bar colours from the current Omarchy theme; fallbacks are the shell's palette defaults.
 const stateHome = process.env.XDG_STATE_HOME || join(process.env.HOME || "", ".local/state")
@@ -48,13 +65,13 @@ function model(Frames, Pet) {
     ["Routine", [
       ["rest", 24, "Default idle. She holds still between activities."],
       ["walk", 80, "Strolls along the bar."],
-      ["boxSit", 72, "If I fits, I sits."],
+      ["boxSit", 140, "Hops in, ducks out of sight, peeks out with ears and eyes, pops up happy."],
       ["knead", 44, "Making biscuits, with a heart."],
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
-      ["sleep", 80, "Night (22:00–06:00) and naps. A new frame every 2.4 s."],
+      ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
       ["tuck", 27, "Curling up when night starts."],
       ["wake", 30, "Morning stretch after the night."],
       ["napTwitch", 1, "Hover over her while she sleeps: one ear twitches."],
@@ -63,7 +80,7 @@ function model(Frames, Pet) {
     ["Play", [
       ["play", 27, "Stalk, pounce, land."],
       ["yarn", 44, "Batting a ball of yarn."],
-      ["butterfly", 40, "Chasing a butterfly."],
+      ["butterfly", 40, "Swats at a butterfly; it lands on her nose (cross-eyed), then flutters away."],
       ["zoomies", 32, "A sudden sprint across the bar."]]],
     ["Petting and greetings", [
       ["pet", 24, "Left-click while she's awake."],
@@ -83,8 +100,8 @@ function model(Frames, Pet) {
       ["mediaOff", 12, "The last player stopped: headphones off."]]],
     ["Food and care", [
       ["careTripFood", 40, "A meal is due: she walks to the bowl."],
-      ["careEat", 84, "Eats one serving, about 10 s."],
-      ["treat", 40, "Treat from the right-click card."],
+      ["careEat", 84, "Sniffs, eats one serving with kibble flying (about 10 s), licks her lips, then a happy heart."],
+      ["treat", 40, "Treat from the right-click card: three bites until the fish is gone, a lick and a happy heart."],
       ["refillAlert", 8, "You refilled the bowl."],
       ["sniffBowl", 12, "She sniffs the refilled bowl."],
       ["hungryMeow", 12, "Bowl at 40% or less: one quiet meow toward it."],
@@ -98,7 +115,7 @@ function model(Frames, Pet) {
       ["laserChase", 24, "Pointer far away: running."],
       ["laserPounce", 12, "Pointer held still: pounce."],
       ["laserSwat", 24, "Pointer in reach: swatting."],
-      ["laserCatch", 12, "Got it."],
+      ["laserCatch", 18, "Got it, then lifts her paw to look underneath: where did it go?"],
       ["laserMiss", 12, "Missed, with a skid."],
       ["laserLost", 3, "The pointer left the lane."]]],
     ["Screenshots and privacy", [
@@ -112,6 +129,7 @@ function model(Frames, Pet) {
     if (action === "laserChase") return [action, t]
     if (action.startsWith("laser")) return [action, Math.floor(t / 2)]
     if (action === "cameraShy") return [action, t < 10 ? 0 : 1]
+    if (action === "laserCatch") return [action, t < 9 ? 0 : 1]
     if (action === "privacy") return [action, 0]
     if (action === "napTwitch") return [action, 1]
     const pose = action === "treat" ? "eat"
@@ -133,7 +151,7 @@ function model(Frames, Pet) {
     if (action === "zoomies") return 2.8
     if (action === "ratChase") return 2.1
     if (action === "yarn") return t % 8 === 3 || t % 8 === 4 ? 0.65 : 0
-    if (action === "butterfly") return t % 6 === 2 || t % 6 === 3 ? 0.65 : 0
+    if (action === "butterfly") return t < 16 && (t % 6 === 2 || t % 6 === 3) ? 0.65 : 0
     if (action === "play" && Pet.playStage(t) === "pounce") return [0.8, 1.7, 2.2, 1.7, 0.8][t - 10]
     if (action === "playPet" && Pet.playPetStage(t) === "petPounce") return [0.8, 1.7, 2.2, 1.7, 0.8][t - 15]
     return 0
@@ -181,7 +199,7 @@ function model(Frames, Pet) {
   }
 
   // CatIcon.qml ShapePaths in draw order: [path, fill, stroke, strokeWidth].
-  function layers(pose, i, c) {
+  function layers(pose, i, c, left) {
     const is = p => pose === p
     const napping = is("sleep") || is("napTwitch")
     const sleepFrame = is("napTwitch") ? 0 : i
@@ -189,7 +207,7 @@ function model(Frames, Pet) {
     // Paws are coat-coloured with a thin outline (CatIcon.pawStroke), not lighter blobs.
     const paw = c.coat, pawStroke = 0.6
     return [
-      [Frames.body(pose, i), c.coat],
+      [Frames.body(pose, i), c.coat, "", 0, "nonzero"],
       [Frames.face(pose, i), "", c.detail, 0.95],
       curled && [Frames.sleepTail(sleepFrame), lighter(c.coat, 1.14), c.detail, 0.95],
       [Frames.reactionPaw(pose, i), paw, c.detail, pawStroke],
@@ -211,12 +229,11 @@ function model(Frames, Pet) {
       is("movie") && [Frames.popcornKernels(i), "", "#d9a441", 0.45],
       is("movie") && [Frames.popcornBucket(), "#e05252", c.detail, 0.7],
       is("movie") && [Frames.popcornStripes(), "#f7f3ea"],
-      is("cameraShy") && [Frames.cameraFlash(i), "#fffbe6", c.detail, 0.4],
       (is("music") || (is("mediaOff") && i === 0)) && [Frames.headphones(i), "", "#72b4eb", 1.15],
       is("music") && [Frames.musicNote(i), "", "#f4d35e", 0.95],
       is("chat") && [Frames.chatBubble(i), "#eef0f8", c.detail, 0.65],
       is("chat") && [Frames.chatDots(i), "", c.detail, 1.0],
-      is("gaming") && [Frames.gamepadProp(i), "#4e566c", c.detail, 0.7],
+      is("gaming") && [Frames.gamepadProp(i), "#8e9ad8", c.detail, 0.7],
       is("gaming") && [Frames.gamepadButtons(i), "", "#7df9aa", 0.8],
       is("reading") && [Frames.glasses(i), "", "#607291", 0.75],
       is("reading") && [Frames.bookProp(), "#eee8d5", c.detail, 0.6],
@@ -229,15 +246,57 @@ function model(Frames, Pet) {
       (is("zoomies") || is("laserMiss")) && [Frames.zoomiesDust(i), "", is("laserMiss") ? c.coat : "#a5aebe", 0.9],
       (is("pet") || is("knead")) && [Frames.heart(i), "#ff6b81"],
       is("sleepPet") && i < 8 && ["M 22.5 1.5 L 22.5 3.6 M 22.5 5.4 L 22.5 5.6", "", c.warning, 1.35],
-      napping && [Frames.sleepZ(sleepFrame), "", c.coat, 1.35]
+      napping && [Frames.sleepZ(sleepFrame), "", c.coat, 1.35],
+      // CatIcon badges: drawn last; "detail" means the cut-out ink colour.
+      ...Frames.badge(pose, i, left).map(([d, fill, stroke, w]) =>
+        [d, fill === "detail" ? c.detail : fill, stroke === "detail" ? c.detail : stroke, w])
     ].filter(layer => layer && layer[0])
   }
 
-  return { clips, layers, rat: Frames.rat, CAT_W, RAT_W, LANE }
+  return { clips, layers, lighter, rat: Frames.rat, CAT_W, RAT_W, LANE }
+}
+
+// v1.0.0's CatIcon.qml ShapePaths in draw order: same [path, fill, stroke, width] shape as model().layers.
+// v1.0.0 drew the cut-out lines in the theme background and had no badges or custom-coat ink.
+function baselineLayers(F, lighter, pose, i, c) {
+  const is = p => pose === p
+  const curled = is("sleep") || (is("sleepPet") && i < 2) || is("sleepMeow") || is("yawn") || (is("tuck") && i >= 8)
+  const paw = lighter(c.coat, 1.16)
+  return [
+    [F.body(pose, i), c.coat],
+    [F.face(pose, i), "", c.detail, 0.95],
+    curled && [F.sleepTail(i), lighter(c.coat, 1.14), c.detail, 0.95],
+    is("groom") && [F.groomPaw(i), paw, c.detail, 1.05],
+    is("boxSit") && [F.boxProp(), "#b68656", c.detail, 0.8],
+    is("boxSit") && [F.boxDetail(), "", c.detail, 0.6],
+    is("boxSit") && [F.boxPaws(i), paw, c.detail, 0.85],
+    is("knead") && [F.kneadPaws(i), paw, c.detail, 0.95],
+    is("coding") && [F.laptopProp(), "#8c9aaf", c.detail, 0.7],
+    is("coding") && [F.laptopScreen(i), "", "#7df9aa", 0.8],
+    is("coding") && [F.typingPaws(i), paw, c.detail, 0.85],
+    is("movie") && [F.popcornTop(i), "#fff4c2", c.detail, 0.6],
+    is("movie") && [F.popcornBucket(), "#e05252", c.detail, 0.7],
+    is("music") && [F.headphones(i), "", "#72b4eb", 1.15],
+    is("music") && [F.musicNote(i), "", "#f4d35e", 0.95],
+    is("chat") && [F.chatBubble(i), "#eef0f8", c.detail, 0.65],
+    is("chat") && [F.chatDots(i), "", c.detail, 1.0],
+    is("gaming") && [F.gamepadProp(i), "#4e566c", c.detail, 0.7],
+    is("gaming") && [F.gamepadButtons(i), "", "#7df9aa", 0.8],
+    is("reading") && [F.glasses(i), "", "#607291", 0.75],
+    is("reading") && [F.bookProp(), "#eee8d5", c.detail, 0.65],
+    is("eat") && [F.fish(i), c.coat],
+    is("yarn") && [F.yarnBall(i), "#e07a5f"],
+    is("yarn") && [F.yarnThread(i), "", c.detail, 0.65],
+    is("butterfly") && [F.butterfly(i), "#7ec8e3"],
+    is("zoomies") && [F.zoomiesDust(i), "", "#a5aebe", 0.9],
+    is("sleepPet") && [F.purrHeart(i), "#ff6b81"],
+    (is("pet") || is("knead")) && [F.heart(i), "#ff6b81"],
+    is("sleep") && [F.sleepZ(i), "", c.coat, 1.35]
+  ].filter(layer => layer && layer[0])
 }
 
 // Browser only: builds the gallery and runs one animation loop for every view.
-function ui(M, Appearance, theme) {
+function ui(M, Appearance, theme, B) {
   const $ = s => document.querySelector(s)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
   const state = { coat: theme.foreground, custom: false, speed: 1, playing: !reduce, auto: false, current: 0 }
@@ -245,10 +304,16 @@ function ui(M, Appearance, theme) {
     coat: state.coat, warning: theme.warning,
     detail: state.custom ? Appearance.contrastInk(state.coat) : theme.background
   })
-  const svg = (layers) => layers.map(([d, fill, stroke, width]) =>
-    `<path d="${d}" fill="${fill || "none"}" fill-rule="evenodd"` +
+  // QML ShapePath defaults to odd-even; a fifth entry "nonzero" mirrors ShapePath.WindingFill.
+  const svg = (layers) => layers.map(([d, fill, stroke, width, rule]) =>
+    `<path d="${d}" fill="${fill || "none"}" fill-rule="${rule || "evenodd"}"` +
     (stroke ? ` stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"` : "") + "/>").join("")
-  const catMarkup = f => svg(M.layers(f.pose, f.index, colors()))
+  // Only the lane flips the cat; badges are pre-flipped so their glyphs still read correctly.
+  const catMarkup = (f, flipped) => svg(M.layers(f.pose, f.index, colors(), !!flipped))
+  // Baseline release: the same pose and frame, drawn with that release's art; null if the pose is new since then.
+  const inBaseline = clip => !!B && (!B.poses || clip.frames.every(f => B.poses.includes(f.pose)))
+  const beforeMarkup = f => svg(B.layers(f.pose, f.index, { coat: state.coat, warning: theme.warning, detail: theme.background }))
+  const newMarkup = `<text x="12" y="10.4" text-anchor="middle" font-size="2.6" fill="#a6a79f" font-family="system-ui, sans-serif">New in this version</text>`
   const ratMarkup = f => f.rat ? `<path d="${M.rat(f.rat.index)}" fill="#a5aebe" fill-rule="evenodd"/>` : ""
   const seconds = clip => (clip.ms * clip.frames.length / 1000).toFixed(1)
 
@@ -262,19 +327,24 @@ function ui(M, Appearance, theme) {
     }
     grid.insertAdjacentHTML("beforeend",
       `<button class="card" type="button" data-n="${n}" aria-pressed="false">` +
-      `<svg viewBox="0 0 24 18" aria-hidden="true"><g></g></svg>` +
+      (B ? `<span class="pair"><span><svg class="before" viewBox="0 0 24 18" aria-hidden="true"><g></g></svg><span class="tag">${B.tag}</span></span>` +
+        `<span><svg viewBox="0 0 24 18" aria-hidden="true"><g class="after"></g></svg><span class="tag">now</span></span></span>`
+        : `<svg viewBox="0 0 24 18" aria-hidden="true"><g class="after"></g></svg>`) +
       `<span class="name">${clip.action}</span>` +
       `<span class="meta">${seconds(clip)} s · ${clip.frames.length} frame${clip.frames.length > 1 ? "s" : ""} · ${clip.ms} ms</span>` +
       `<span class="note">${clip.note}</span></button>`)
     const el = grid.lastElementChild
     el.addEventListener("click", () => { select(n); $("#stage").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }) })
-    return { el, g: el.querySelector("g"), clip, elapsed: 0, shown: -1 }
+    const before = el.querySelector(".before g")
+    if (before && !inBaseline(clip)) before.innerHTML = newMarkup
+    return { el, g: el.querySelector("g.after"), before: before && inBaseline(clip) ? before : null, clip, elapsed: 0, shown: -1 }
   })
 
   const stage = { elapsed: 0, shown: -1 }
   const big = $("#big"), bigCat = $("#bigCat"), bigRat = $("#bigRat")
+  const old = $("#old"), oldCat = $("#oldCat"), oldRat = $("#oldRat")
   const lanes = [...document.querySelectorAll(".lane")].map(lane => ({
-    cat: lane.querySelector(".cat"), rat: lane.querySelector(".rat")
+    cat: lane.querySelector(".cat"), rat: lane.querySelector(".rat"), before: lane.classList.contains("before-lane")
   }))
 
   function frameAt(clip, elapsed) { return Math.floor(elapsed / clip.ms) % clip.frames.length }
@@ -285,11 +355,18 @@ function ui(M, Appearance, theme) {
     if (n === stage.shown && !force) return
     stage.shown = n
     const f = clip.frames[n]
+    const was = inBaseline(clip)
     big.setAttribute("viewBox", f.rat ? "0 0 44 18" : "0 0 24 18")
     bigCat.innerHTML = catMarkup(f)
     bigRat.innerHTML = ratMarkup(f)
+    if (old) {
+      old.setAttribute("viewBox", f.rat && was ? "0 0 44 18" : "0 0 24 18")
+      oldCat.innerHTML = was ? beforeMarkup(f) : newMarkup
+      oldRat.innerHTML = was ? ratMarkup(f) : ""
+    }
     for (const lane of lanes) {
-      lane.cat.querySelector("g").innerHTML = catMarkup(f)
+      if (lane.before && !was) { lane.cat.querySelector("g").innerHTML = ""; lane.rat.style.display = "none"; continue }
+      lane.cat.querySelector("g").innerHTML = lane.before ? beforeMarkup(f) : catMarkup(f, f.left)
       lane.cat.style.transform = `translateX(${f.x}px)` + (f.left ? " scaleX(-1)" : "")
       lane.rat.style.display = f.rat ? "" : "none"
       if (f.rat) {
@@ -367,7 +444,11 @@ function ui(M, Appearance, theme) {
     drawStage(false)
     for (const card of cards) {
       const n = frameAt(card.clip, card.elapsed)
-      if (n !== card.shown) { card.shown = n; card.g.innerHTML = catMarkup(card.clip.frames[n]) }
+      if (n !== card.shown) {
+        card.shown = n
+        card.g.innerHTML = catMarkup(card.clip.frames[n])
+        if (card.before) card.before.innerHTML = beforeMarkup(card.clip.frames[n])
+      }
     }
     requestAnimationFrame(loop)
   }
@@ -385,6 +466,12 @@ for (const clip of checked.clips) {
   if (!clip.frames.length) throw new Error(`${clip.action}: no frames`)
   for (const f of clip.frames)
     if (!lib.Frames.body(f.pose, f.index)) throw new Error(`${clip.action}: no body path for ${f.pose}[${f.index}]`)
+}
+if (baseline) {
+  const old = vm.runInNewContext(baseline.frames)
+  for (const clip of checked.clips) for (const f of clip.frames)
+    if ((!baseline.poses || baseline.poses.includes(f.pose)) && !baselineLayers(old, checked.lighter, f.pose, f.index, { coat: "#cccccc", detail: "#111111" }).length)
+      throw new Error(`${baseline.tag}: no art for ${f.pose}[${f.index}]`)
 }
 const escape = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const script = s => s.replace(/<\/script/gi, "<\\/script")
@@ -404,9 +491,16 @@ const html = `<!DOCTYPE html>
   header { padding-top: 28px; padding-bottom: 20px; }
   h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0; }
-  #stage { display: grid; grid-template-columns: minmax(240px, 400px) 1fr; gap: 28px; padding: 20px;
+  #stage { display: grid; grid-template-columns: minmax(280px, ${baseline ? 560 : 400}px) 1fr; gap: 28px; padding: 20px;
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 12px; }
-  #big { display: block; width: 100%; height: auto; background: var(--bar); border-radius: 10px; }
+  #big, #old { display: block; width: 100%; height: auto; background: var(--bar); border-radius: 10px; }
+  .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .versions figure { margin: 0; }
+  .versions figcaption, .tag { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .versions figcaption { margin-bottom: 4px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .pair > span { display: flex; flex-direction: column; gap: 2px; }
+  .pair svg { margin-bottom: 0 !important; }
   .strip { margin-top: 14px; color: var(--muted); font-size: 13px; }
   .bar { height: 26px; width: 150px; background: var(--bar); border-radius: 4px; overflow: hidden; position: relative; margin-top: 4px; }
   .zoom { width: 450px; max-width: 100%; height: 78px; overflow: hidden; }
@@ -426,7 +520,7 @@ const html = `<!DOCTYPE html>
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
   .hint { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 8px 0 40px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${baseline ? 230 : 170}px, 1fr)); gap: 12px; padding: 8px 0 40px; }
   .group { grid-column: 1 / -1; margin: 22px 0 0; font-size: 15px; color: var(--muted); font-weight: 600; }
   .card { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; padding: 10px;
     background: var(--panel); border-radius: 12px; }
@@ -443,18 +537,25 @@ const html = `<!DOCTYPE html>
 <header>
   <h1>Meowarchy animations</h1>
   <p class="sub">Every pose Kitty can show, drawn from the real frame data at bar timing.
-  Generated ${escape(meta.generated)} from ${escape(meta.version)} with your Omarchy theme colours.</p>
+  Generated ${escape(meta.generated)} from ${escape(meta.version)} with your Omarchy theme colours.${baseline
+    ? ` Each pose is shown before (${escape(baseline.tag)}) and after (now), played with today's timing.` : ""}</p>
 </header>
 <main>
   <section id="stage" aria-label="Selected animation">
     <div>
-      <svg id="big" viewBox="0 0 24 18" role="img"><g id="bigCat"></g><g id="bigRat" transform="translate(26 0) scale(0.675 1)"></g></svg>
-      <div class="strip">In the bar, actual size
-        <div class="bar lane" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div>
+      ${baseline ? `<div class="versions">
+        <figure><figcaption>Before · ${escape(baseline.tag)}</figcaption>
+          <svg id="old" viewBox="0 0 24 18" role="img" aria-label="Before"><g id="oldCat"></g><g id="oldRat" transform="translate(26 0) scale(0.675 1)"></g></svg></figure>
+        <figure><figcaption>After · now</figcaption>
+          <svg id="big" viewBox="0 0 24 18" role="img"><g id="bigCat"></g><g id="bigRat" transform="translate(26 0) scale(0.675 1)"></g></svg></figure>
+      </div>` : `<svg id="big" viewBox="0 0 24 18" role="img"><g id="bigCat"></g><g id="bigRat" transform="translate(26 0) scale(0.675 1)"></g></svg>`}
+      ${(baseline ? [["before-lane", `Before · ${escape(baseline.tag)}`], ["", "After · now"]] : [["", ""]]).map(([cls, label]) => `
+      <div class="strip">In the bar, actual size${label ? " · " + label : ""}
+        <div class="bar lane ${cls}" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div>
       </div>
-      <div class="strip">In the bar, 3×
-        <div class="zoom"><div class="bar lane" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div></div>
-      </div>
+      <div class="strip">In the bar, 3×${label ? " · " + label : ""}
+        <div class="zoom"><div class="bar lane ${cls}" aria-hidden="true"><svg class="cat" viewBox="0 0 24 18"><g></g></svg><svg class="rat" viewBox="0 0 24 18" preserveAspectRatio="none"><g></g></svg></div></div>
+      </div>`).join("")}
     </div>
     <div>
       <p id="section"></p>
@@ -486,7 +587,11 @@ Regenerate with <code>node tools/animation_preview.mjs</code>.</footer>
 const Frames = ${script(sources.Frames)};
 const Pet = ${script(sources.Pet)};
 const Appearance = ${script(sources.Appearance)};
-(${ui})((${model})(Frames, Pet), Appearance, ${JSON.stringify(theme)});
+const M = (${model})(Frames, Pet);
+${baseline ? `const BaselineFrames = ${script(baseline.frames)};
+const B = { tag: ${JSON.stringify(baseline.tag)}, poses: ${JSON.stringify(baseline.poses)},
+  layers: (pose, i, c) => (${baselineLayers})(BaselineFrames, M.lighter, pose, i, c) };` : "const B = null;"}
+(${ui})(M, Appearance, ${JSON.stringify(theme)}, B);
 </script>
 </body>
 </html>
@@ -494,4 +599,5 @@ const Appearance = ${script(sources.Appearance)};
 
 writeFileSync(out, html)
 const frames = checked.clips.reduce((sum, clip) => sum + clip.frames.length, 0)
-console.log(`wrote ${out} (${checked.clips.length} clips, ${frames} frames, ${Math.round(html.length / 1024)} KiB)`)
+console.log(`wrote ${out} (${checked.clips.length} clips, ${frames} frames, ${Math.round(html.length / 1024)} KiB, ` +
+  (baseline ? `compared with ${baseline.tag})` : "no baseline)"))

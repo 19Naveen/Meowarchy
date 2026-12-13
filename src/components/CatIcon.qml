@@ -19,9 +19,12 @@ Item {
   property color headphoneColor: "#72b4eb"
   property color popcornColor: "#e05252"
   property color fishColor: "#e9a15b"
+  property color gamepadColor: "#8e9ad8"
   property color screenColor: "#7df9aa"
   property int lookDirection: 0
   readonly property real pawStroke: 0.6
+  readonly property var badge: Frames.badge(root.pose, root.frameIndex, root.mirrored)
+  function badgeInk(c) { return c === "detail" ? root.detailColor : c === "" ? "transparent" : c }
   width: iconSize * Frames.VIEWBOX_WIDTH / Frames.VIEWBOX_HEIGHT
   height: iconSize
 
@@ -46,9 +49,10 @@ Item {
       Scale { xScale: root.width / Frames.VIEWBOX_WIDTH; yScale: root.height / Frames.VIEWBOX_HEIGHT }
     ]
 
-    // Main cat body silhouette
+    // Main cat body silhouette. Winding fill merges the overlapping clockwise parts of standCat().
     ShapePath {
       fillColor: root.iconColor
+      fillRule: ShapePath.WindingFill
       strokeWidth: 0
       PathSvg { path: Frames.body(root.pose, root.frameIndex) }
     }
@@ -228,14 +232,6 @@ Item {
       PathSvg { path: root.pose === "movie" ? Frames.popcornStripes() : "" }
     }
 
-    // Screenshot helper: camera flash while she hides her eyes
-    ShapePath {
-      fillColor: root.pose === "cameraShy" ? "#fffbe6" : "transparent"
-      strokeColor: root.pose === "cameraShy" ? root.detailColor : "transparent"
-      strokeWidth: 0.4
-      joinStyle: ShapePath.RoundJoin
-      PathSvg { path: root.pose === "cameraShy" ? Frames.cameraFlash(root.frameIndex) : "" }
-    }
 
     // Music: cute headphones + golden floating music note
     ShapePath {
@@ -276,7 +272,7 @@ Item {
 
     // Gaming: dark gamepad controller + glowing buttons
     ShapePath {
-      fillColor: root.pose === "gaming" ? "#4e566c" : "transparent"
+      fillColor: root.pose === "gaming" ? root.gamepadColor : "transparent"
       strokeColor: root.pose === "gaming" ? root.detailColor : "transparent"
       strokeWidth: 0.7
       joinStyle: ShapePath.RoundJoin
@@ -383,6 +379,40 @@ Item {
       capStyle: ShapePath.RoundCap
       joinStyle: ShapePath.RoundJoin
       PathSvg { path: root.isNapping ? Frames.sleepZ(root.sleepFrame) : "" }
+    }
+
+    // Badges: a bold icon beside her that names the moment at bar size (see Frames.badge)
+    ShapePath {
+      fillColor: root.badgeInk(root.badge[0][1])
+      strokeColor: root.badgeInk(root.badge[0][2])
+      strokeWidth: root.badge[0][3]
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.badge[0][0] }
+    }
+    ShapePath {
+      fillColor: root.badgeInk(root.badge[1][1])
+      strokeColor: root.badgeInk(root.badge[1][2])
+      strokeWidth: root.badge[1][3]
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.badge[1][0] }
+    }
+    ShapePath {
+      fillColor: root.badgeInk(root.badge[2][1])
+      strokeColor: root.badgeInk(root.badge[2][2])
+      strokeWidth: root.badge[2][3]
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.badge[2][0] }
+    }
+    ShapePath {
+      fillColor: root.badgeInk(root.badge[3][1])
+      strokeColor: root.badgeInk(root.badge[3][2])
+      strokeWidth: root.badge[3][3]
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: root.badge[3][0] }
     }
   }
 }
