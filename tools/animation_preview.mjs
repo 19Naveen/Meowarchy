@@ -357,7 +357,7 @@ function ui(M, Appearance, theme, B) {
       `<span class="name">${clip.action}</span>` +
       `<span class="note">${clip.note}</span></button>`)
     const el = grid.lastElementChild
-    el.addEventListener("click", () => { select(n); $("#stage").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }) })
+    el.addEventListener("click", () => select(n))
     const before = el.querySelector(".before g")
     if (before && !inBaseline(clip)) before.innerHTML = newMarkup
     return { el, g: el.querySelector("g.after"), before: before && inBaseline(clip) ? before : null, clip, elapsed: 0, shown: -1 }
@@ -488,9 +488,11 @@ const html = `<!DOCTYPE html>
   header { padding-top: 44px; padding-bottom: 22px; }
   h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 750; margin: 0 0 8px; letter-spacing: -.02em; }
   .sub { color: var(--muted); margin: 0; max-width: 52em; }
-  #stage { display: grid; grid-template-columns: minmax(280px, ${baseline ? 560 : 400}px) 1fr; gap: 28px; padding: 24px;
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; padding-bottom: 44px; }
+  #stage { position: sticky; top: 78px; padding: 18px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 20px;
-    box-shadow: 0 30px 70px rgba(0,0,0,.4); scroll-margin-top: 12px; }
+    box-shadow: 0 30px 70px rgba(0,0,0,.4); }
+  #stage > div + div { margin-top: 14px; }
   #big, #old { display: block; width: 100%; max-width: 320px; margin-inline: auto; height: auto; background: var(--bar); border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
   .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .versions figure { margin: 0; }
@@ -500,12 +502,12 @@ const html = `<!DOCTYPE html>
   .pair > span { display: flex; flex-direction: column; gap: 2px; }
   .pair svg { margin-bottom: 0 !important; }
   #section { margin: 0; color: var(--brand-2); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
-  #title { margin: 4px 0 8px; font: 650 28px/1.2 ui-monospace, "JetBrains Mono", monospace; letter-spacing: -.01em; }
+  #title { margin: 4px 0 6px; font: 650 22px/1.2 ui-monospace, "JetBrains Mono", monospace; letter-spacing: -.01em; }
   #note { margin: 0 0 8px; color: #d8d9d2; }
   button { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
     border-radius: 10px; padding: 7px 13px; cursor: pointer; transition: border-color .15s, background .15s; }
   button:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${baseline ? 230 : 170}px, 1fr)); gap: 12px; padding: 10px 0 44px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${baseline ? 230 : 170}px, 1fr)); gap: 12px; align-content: start; }
   .group { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 26px 0 0; font-size: 13px; font-weight: 700;
     letter-spacing: .1em; text-transform: uppercase; color: var(--brand-2); }
   .group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -518,7 +520,7 @@ const html = `<!DOCTYPE html>
   .name { font: 650 14px ui-monospace, "JetBrains Mono", monospace; }
   .note { font-size: 13px; color: var(--text); opacity: 0.85; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 44px; color: var(--muted); font-size: 13px; }
-  @media (max-width: 720px) { #stage { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; } }
 </style>
 </head>
 <body>
@@ -535,7 +537,9 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
     ? ` Each pose is shown before (${escape(baseline.tag)}) and after (now), played with today's timing.` : ""}</p>
 </header>
 <main>
-  <section id="stage" aria-label="Selected animation">
+  <div class="layout">
+  <div id="grid"></div>
+  <aside id="stage" aria-label="Selected animation">
     <div>
       ${baseline ? `<div class="versions">
         <figure><figcaption>Before · ${escape(baseline.tag)}</figcaption>
@@ -549,8 +553,8 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
       <h2 id="title"></h2>
       <p id="note"></p>
     </div>
-  </section>
-  <div id="grid"></div>
+  </aside>
+  </div>
 </main>
 <footer>Click any card to preview it here. The address links straight to an animation (for example <code>#coding</code>).
 ${release ? "" : "Regenerate with <code>node tools/animation_preview.mjs</code>."}</footer>
