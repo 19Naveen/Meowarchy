@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowarchy animations</title>
 <meta name="description" content="Every animation Kitty can show in the Omarchy bar, playing live from the real frame data.">
+<meta property="og:title" content="Meowarchy animations">
+<meta property="og:description" content="Every pose and animation Kitty can show, playing live at real bar timing.">
+<meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
@@ -71,7 +74,9 @@
   .name { font: 650 14px ui-monospace, "JetBrains Mono", monospace; }
   .note { font-size: 13px; color: var(--text); opacity: 0.85; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 44px; color: var(--muted); font-size: 13px; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; height: auto; } }
+  .side-tip { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .side-tip b { color: var(--text); font-weight: 650; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #stage { position: static; order: -1; height: auto; } #big, #old { max-width: 260px; } .side-tip { display: none; } }
 </style>
 </head>
 <body>
@@ -105,6 +110,7 @@
         </div>
       </div>
     </div>
+    <div class="side-tip"><b>Now playing</b> in the sidebar while you browse. The 138 × 36 panel underneath her is her true size in your bar.</div>
   </aside>
   </div>
 </main>

@@ -50,7 +50,7 @@ const THEMES = [
   {
     id: "rain",
     title: "Rainy",
-    trigger: "Rain / drizzle / sleet icons (   )",
+    trigger: "Rain, drizzle or sleet",
     sampleIcon: "\ue318",
     sampleTemp: "14°C",
     sampleWind: "12km/h",
@@ -63,7 +63,7 @@ const THEMES = [
   {
     id: "storm",
     title: "Stormy",
-    trigger: "Thunderstorm icon ()",
+    trigger: "Thunderstorm",
     sampleIcon: "\ue31d",
     sampleTemp: "17°C",
     sampleWind: "34km/h",
@@ -89,7 +89,7 @@ const THEMES = [
   {
     id: "snow",
     title: "Snowy / Winter",
-    trigger: "Snow icons (  ) or clear ≤ 1°C / Dec–Feb",
+    trigger: "Snow, or clear and ≤ 1°C (Dec–Feb)",
     sampleIcon: "\ue31a",
     sampleTemp: "-2°C",
     sampleWind: "9km/h",
@@ -141,7 +141,7 @@ const THEMES = [
   {
     id: "fog",
     title: "Misty / Cloudy",
-    trigger: "Fog / mist / overcast icons ( )",
+    trigger: "Fog, mist or overcast",
     sampleIcon: "\ue313",
     sampleTemp: "11°C",
     sampleWind: "5km/h",
@@ -154,7 +154,7 @@ const THEMES = [
   {
     id: "starry",
     title: "Starry Night",
-    trigger: "Clear / partly cloudy night icons ( )",
+    trigger: "Clear or partly cloudy night",
     sampleIcon: "\ue32b",
     sampleTemp: "13°C",
     sampleWind: "4km/h",
@@ -651,6 +651,9 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowarchy weather &amp; seasons</title>
 <meta name="description" content="All nine weather and season themes Kitty plays on your Omarchy bar, animated live.">
+<meta property="og:title" content="Meowarchy weather &amp; seasons">
+<meta property="og:description" content="Rain, storms, snow, spring petals, summer sun and starry nights — watch Kitty react to your weather.">
+<meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; --page: #0a0b0d; --panel: #141518; --panel-2: #1b1c20; --line: rgba(255,255,255,.09);
