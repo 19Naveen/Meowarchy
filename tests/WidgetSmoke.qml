@@ -51,6 +51,9 @@ ShellRoot {
         check(Pet.windowActivity("smoke-quiet", mine.rules) === "", "the user's apps.json did not override a default")
         check(Pet.windowActivity("smoke-game", mine.rules) === "gaming", "the user's apps.json did not add an app")
         check(first.catColor === "#e07a5f", "settings.json did not color the coat")
+        check(store.data.name === "Mochi", "settings.json did not apply Kitty's initial name")
+        store.rename("Kitty")
+        check(store.data.name === "Kitty", "care card rename did not stick over unchanged settings.json name")
         first.settings = {catColor: "#000000", bowlLeft: true}
         check(first.catColor === "#e07a5f", "the bar setting beat settings.json")
         check(first.bowlLeft, "a key settings.json leaves out did not fall back to the bar setting")
@@ -149,6 +152,52 @@ ShellRoot {
         for (var b = 0; b < 60 && second.returningToBox; b++) second.step(1, noon())
         check(second.action === "boxSit" && Math.abs(second.catX - 2) < 0.01 && second.boxHomeX < 0 && second.actionTick < 5,
           "she did not hop back into her box where she left it")
+        second.action = "rest"
+
+        // A theme switch: she startles and shakes, then goes back to what she was doing.
+        second.startEvent("rest")
+        second.actionLength = 250
+        second.startleAtTheme()
+        check(second.action === "themeShake" && second.displayPose === "themeShake", "theme switch did not startle her")
+        second.step(second.actionLength, noon())
+        check(second.action === "rest", "she did not return to her routine after the theme startle")
+
+        // A workspace switch from rest starts with a dash toward the new side.
+        second.startEvent("rest")
+        second.actionLength = 250
+        second.lastAmbientAt = -1
+        second.catX = 4
+        check(second.requestAmbient("glance", 1), "workspace glance was refused")
+        second.glanceScamper = true
+        second.actionLength += second.scamperTicks
+        check(second.displayPose === "scamper", "the glance did not start with a scamper")
+        var startX = second.catX
+        second.step(1, noon())
+        check(second.catX > startX, "the scamper did not move toward the new workspace side")
+        second.step(second.actionLength, noon())
+        check(second.action === "rest", "she did not settle after the scamper and glance")
+
+        // The moment album records each occurrence once and shows on the pet card.
+        var beforeMoments = store.data.moments && store.data.moments.treat ? store.data.moments.treat.count : 0
+        second.noteMoment("treat")
+        second.noteMoment("treat")
+        check(store.data.moments.treat.count === beforeMoments + 1, "one treat was counted twice")
+        second.startEvent("treat")
+        second.noteMoment("treat")
+        check(store.data.moments.treat.count === beforeMoments + 2, "a new treat was not counted")
+        second.detailsOpen = true
+        check(second.detailsOpen, "the pet card with the album did not open")
+        check(!second.albumOpen, "the Moments accordion should start closed")
+        second.albumOpen = true
+        second.toggleAlbumGroup("food")
+        check(second.albumGroupsOpen.food && !second.albumGroupsOpen.play, "the Food group did not open on its own")
+        second.albumHover = "treat"
+        second.detailsOpen = false
+        second.albumHover = ""
+        check(second.albumOpen, "the Moments accordion forgot it was open")
+        second.toggleAlbumGroup("food")
+        check(!second.albumGroupsOpen.food, "the Food group did not close")
+        second.albumOpen = false
         second.action = "rest"
 
         second.underFullscreen = false
@@ -265,6 +314,37 @@ ShellRoot {
           "test wake changed the real period or left Kitty asleep")
         second.step(1, night)
         check(!second.careBusy && store.data === careBeforeWake, "test wake started a meal or changed care")
+        check(State.WeatherStore.wanted, "auto weather did not arm")
+        second.settings = {bowlLeft: true, season: "windy"}
+        check(second.weatherTheme === "windy", "bar setting did not set season when settings.json omitted it")
+        check(second.action === "play", "windy transition did not trigger playful pounce")
+        check(State.WeatherStore.wanted, "weather stopped while another bar was still on auto")
+        first.settings = {season: "rain"}
+        check(!State.WeatherStore.wanted, "pinned seasons kept weather lookup running")
+        var fetchesWhilePinned = State.WeatherStore.fetchCount
+        State.WeatherStore.refresh()
+        check(State.WeatherStore.fetchCount === fetchesWhilePinned, "pinned season started a weather lookup process")
+        first.settings = {}
+        second.action = "rest"
+        second.settings = {}
+        check(State.WeatherStore.wanted, "returning to auto did not re-enable weather updates")
+        check(second.weatherTheme === "none", "offline weather did not default to none")
+        check(IpcRegistry.call(target, "weatherTest", ["storm"]).ran, "weatherTest IPC was not registered")
+        check(first.weatherTheme === "storm" && second.weatherTheme === "storm", "weatherTest IPC did not share theme")
+        check(second.action === "boxSit", "storm transition did not shelter Kitty in her box")
+        second.startEvent("coding")
+        IpcRegistry.call(target, "weatherTest", ["spring"])
+        check(second.action === "coding", "weather transition interrupted a work pose")
+        second.action = "rest"
+        IpcRegistry.call(target, "weatherTest", ["off"])
+        check(second.weatherTheme === "none", "weatherTest off did not disable weather")
+        check(!State.WeatherStore.wanted, "weatherTest off kept weather lookup running")
+        var fetchesWhileOff = State.WeatherStore.fetchCount
+        State.WeatherStore.refresh()
+        check(State.WeatherStore.fetchCount === fetchesWhileOff, "weather off started a weather lookup process")
+        IpcRegistry.call(target, "weatherTest", [""])
+        check(State.WeatherStore.wanted, "clearing weather override did not restore auto weather")
+
         IpcRegistry.call(target, "endWakeTest", [])
         check(second.action === "sleep" && !second.laserAllowed, "test end did not restore bedtime")
         console.log("MEOWARCHY_SMOKE_PASS")

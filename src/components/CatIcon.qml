@@ -24,7 +24,9 @@ Item {
   property int lookDirection: 0
   readonly property real pawStroke: 0.6
   readonly property var badge: Frames.badge(root.pose, root.frameIndex, root.mirrored)
-  function badgeInk(c) { return c === "detail" ? root.detailColor : c === "" ? "transparent" : c }
+  // Paint colour for the theme-switch splash (the new theme's accent).
+  property color splashColor: Commons.Color.accent
+  function badgeInk(c) { return c === "detail" ? root.detailColor : c === "splash" ? root.splashColor : c === "" ? "transparent" : c }
   width: iconSize * Frames.VIEWBOX_WIDTH / Frames.VIEWBOX_HEIGHT
   height: iconSize
 

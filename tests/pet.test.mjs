@@ -11,7 +11,7 @@ const { period, nextActivity, windowActivity, batteryGate, playStage, walkFrame,
   canRatChase, canLaser, laserMoved, laserDotCenter, laserStep, tickStride,
   workspaceDirection, napNext, playPetStage, canWakeFromIdle,
   videoPlayer, mediaPose, idleGreeting, laserOutcome, videoSite, focusRepeat,
-  isBrowser, browserVideo, appRules, appMatches, laserGone } = context.module.exports
+  isBrowser, browserVideo, appRules, appMatches, laserGone, weatherReaction } = context.module.exports
 // The shipped app lists, as the widget sees them with no user file.
 const defaults = JSON.parse(readFileSync(new URL("../config/apps.json", import.meta.url), "utf8"))
 const rules = appRules(defaults, {})
@@ -401,7 +401,7 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
     "petLand", "yarn", "ratChase", "laserChase", "laserStalk", "laserPounce",
     "laserSwat", "laserLost", "boxSit", "butterfly", "knead", "zoomies", "coding", "writing", "movie", "gaming", "reading", "chat",
     "careEat", "careLeave", "careReturn", "cameraShy", "privacy", "napTwitch", "groomPause", "refillAlert",
-    "sniffBowl", "idleBlink", "mediaOff", "laserCatch", "laserMiss", "hungryMeow"
+    "sniffBowl", "idleBlink", "mediaOff", "laserCatch", "laserMiss", "hungryMeow", "scamper", "themeShake"
   ]
   for (const pose of poses) {
     for (let frame = 0; frame < 8; frame++) {
@@ -477,6 +477,27 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.face("movie", 1), frames.face("movie", 2))
   assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
   assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
+  // Moment album: every moment's tile art is recognised as that same moment, so all 40 can be earned.
+  const careSrc = readFileSync(new URL("../src/core/Care.js", import.meta.url), "utf8").replace(/^\.pragma library\s*/, "")
+  const care = { module: { exports: {} } }
+  vm.runInNewContext(careSrc, care)
+  for (const key of care.module.exports.MOMENT_KEYS) {
+    const [pose, frame] = frames.momentArt(key)
+    assert.equal(frames.momentFor(pose, frame), key, `${key} tile art maps back to ${key}`)
+    assert.ok(frames.body(pose, frame).startsWith("M "), `${key} tile draws a cat`)
+  }
+  assert.equal(frames.momentFor("rest", 0), "", "plain rest is not a moment")
+  assert.equal(frames.momentFor("sleep", 0), "", "sleep without a dream is not a moment")
+  assert.equal(frames.momentFor("butterfly", 2), "", "chasing is not the nose moment")
+  // Theme switch: she is painted in the new accent, then shakes it off with drops flying.
+  assert.deepEqual([0, 3, 4, 8, 11, 12, 23].map(i => frames.splashAmount("themeShake", i)), [1, 1, 8 / 9, 4 / 9, 1 / 9, 0, 0])
+  // The shake swings left/right on every 120 ms tick, eight times.
+  const shakeBodies = [4, 5, 6, 7, 8, 9, 10, 11].map(i => frames.body("themeShake", i))
+  assert.ok(shakeBodies.every((b, k) => k === 0 || b !== shakeBodies[k - 1]), "each shake tick swaps sides")
+  assert.equal(frames.splashAmount("rest", 0), 0)
+  assert.equal(frames.badge("themeShake", 6, false)[0][1], "splash", "paint drops use the splash colour")
+  assert.equal(frames.badge("themeShake", 2, false)[0][2], "#f4d35e", "the startle shows a yellow !")
+  assert.ok(frames.paintDrops(5).length > 0 && !/NaN/.test(frames.paintDrops(5)))
   // Short stories: each pose plays a beginning, middle and end.
   // Bowl meal: sniff, eat with kibble flying, lick, content heart.
   assert.equal(frames.badge("careEat", 0, false)[0][2], "#c3c9d6", "sniffs first")
@@ -506,7 +527,7 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
         assert.equal(layers.length, 4, `${pose} badge slots`)
         for (const [d, fill, stroke, width] of layers) {
           assert.ok(d === "" || (/^M -?[0-9]/.test(d) && !/NaN|undefined/.test(d)), `${pose}@${frame} badge path`)
-          assert.ok(typeof width === "number" && [fill, stroke].every(c => c === "" || c === "detail" || /^#[0-9a-f]{6}$/.test(c)))
+          assert.ok(typeof width === "number" && [fill, stroke].every(c => c === "" || c === "detail" || c === "splash" || /^#[0-9a-f]{6}$/.test(c)))
         }
       }
     }
@@ -541,4 +562,40 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.deepEqual([...legWidths], [2.1], "every walking leg is the same width")
   for (const pose of ["wake", "tuck", "pet", "sleepPet", "recover", "sleepMeow", "groom"])
     assert.notEqual(frames.body(pose, 0), frames.body(pose, 9))
+})
+
+test("weather shapes Kitty's daytime routine and immediate weather-change reactions", () => {
+  // Storm shelters in box or sleeps; never walks or chases butterflies.
+  for (let r = 0; r < 1; r += 0.1) {
+    const pick = nextActivity(12, false, r, false, "rest", "storm").pose
+    assert.ok(["rest", "boxSit", "sleep", "knead", "groom"].includes(pick), `storm picked ${pick}`)
+  }
+  // Rain skips butterflies and stays cozy.
+  for (let r = 0; r < 1; r += 0.1) {
+    const pick = nextActivity(12, false, r, false, "rest", "rain").pose
+    assert.notEqual(pick, "butterfly")
+  }
+  // Windy gets playful and active; calm mode avoids zoomies.
+  assert.equal(nextActivity(12, false, 0.55, false, "rest", "windy").pose, "play")
+  assert.equal(nextActivity(12, false, 0.72, false, "rest", "windy").pose, "zoomies")
+  assert.equal(nextActivity(12, false, 0.72, true, "rest", "windy").pose, "walk")
+  // Spring brings butterflies out; night still sleeps.
+  assert.equal(nextActivity(12, false, 0.40, false, "rest", "spring").pose, "butterfly")
+  assert.equal(nextActivity(2, false, 0.50, false, "rest", "windy").pose, "sleep")
+
+  // Immediate weather transitions only fire from casual awake poses when visible and animated.
+  assert.equal(weatherReaction("none", "storm", "rest", "day", true, true, false), "boxSit")
+  assert.equal(weatherReaction("none", "storm", "boxSit", "day", true, true, false), "")
+  assert.equal(weatherReaction("none", "rain", "walk", "day", true, true, false), "boxSit")
+  assert.equal(weatherReaction("none", "rain", "rest", "day", true, true, false), "")
+  assert.equal(weatherReaction("none", "windy", "rest", "day", true, true, false), "play")
+  assert.equal(weatherReaction("none", "spring", "walk", "day", true, true, false), "butterfly")
+  assert.equal(weatherReaction("none", "snow", "walk", "day", true, true, false), "sleep")
+  assert.equal(weatherReaction("windy", "windy", "rest", "day", true, true, false), "")
+  assert.equal(weatherReaction("none", "storm", "coding", "day", true, true, false), "")
+  assert.equal(weatherReaction("none", "storm", "sleep", "day", true, true, false), "")
+  assert.equal(weatherReaction("none", "storm", "rest", "night", true, true, false), "")
+  assert.equal(weatherReaction("none", "storm", "rest", "day", false, true, false), "")
+  assert.equal(weatherReaction("none", "storm", "rest", "day", true, false, false), "")
+  assert.equal(weatherReaction("none", "storm", "rest", "day", true, true, true), "")
 })

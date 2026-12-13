@@ -27,7 +27,7 @@ Singleton {
         var migrated = Care.migrate(parsed, now)
         if (!migrated) throw new Error("invalid care state")
         data = Care.advance(migrated, now, motionAllowed)
-        needsSave = parsed.version !== 3 || data.happiness !== parsed.happiness
+        needsSave = parsed.version !== 4 || data.happiness !== parsed.happiness
           || data.away !== parsed.away || data.motion !== parsed.motion
       } catch (e) {
         failed = true
@@ -98,6 +98,12 @@ Singleton {
     var before = data
     data = Care.disturbSleep(before)
     if (changed || data !== before) save()
+  }
+  // A rare moment she just had; the album keeps its first date and a count.
+  function recordMoment(key) {
+    if (!ready || failed) return
+    data = Care.recordMoment(data, key, Date.now())
+    save()
   }
   function rename(name) {
     if (!ready) return false

@@ -5,13 +5,119 @@ function period(hour) {
 }
 
 // Random values are supplied by the widget so the policy is testable.
-function nextActivity(hour, ateToday, random, calm, previous) {
+function weatherNextActivity(time, r, calm, weatherTheme) {
+  function restTicks() { return 250 + Math.floor(r * 200) }
+  if (time === "evening") {
+    if (weatherTheme === "storm") {
+      if (r < 0.45) return { pose: "boxSit", ticks: 160 }
+      if (r < 0.80) return { pose: "sleep", ticks: 450 }
+      if (r < 0.92) return { pose: "rest", ticks: restTicks() }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "rain") {
+      if (r < 0.45) return { pose: "sleep", ticks: 450 }
+      if (r < 0.72) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.90) return { pose: "boxSit", ticks: 160 }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "snow") {
+      if (r < 0.55) return { pose: "sleep", ticks: 450 }
+      if (r < 0.78) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.92) return { pose: "boxSit", ticks: 160 }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "windy") {
+      if (r < 0.35) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.58) return { pose: "walk", ticks: 65 }
+      if (r < 0.76) return { pose: "play", ticks: 27 }
+      if (r < 0.90) return { pose: "boxSit", ticks: 160 }
+      return { pose: "sleep", ticks: 450 }
+    }
+    return null
+  }
+  if (weatherTheme === "storm") {
+    if (r < 0.32) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.65) return { pose: "boxSit", ticks: 160 }
+    if (r < 0.88) return { pose: "sleep", ticks: 340 }
+    if (r < 0.95) return { pose: "knead", ticks: 44 }
+    return { pose: "groom", ticks: 36 }
+  }
+  if (weatherTheme === "rain") {
+    if (r < 0.34) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.62) return { pose: "sleep", ticks: 340 }
+    if (r < 0.78) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.86) return { pose: "yarn", ticks: 44 }
+    if (r < 0.93) return { pose: "groom", ticks: 36 }
+    return { pose: "knead", ticks: 44 }
+  }
+  if (weatherTheme === "snow") {
+    if (r < 0.30) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.66) return { pose: "sleep", ticks: 360 }
+    if (r < 0.82) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.90) return { pose: "knead", ticks: 44 }
+    if (r < 0.95) return { pose: "walk", ticks: 70 }
+    return { pose: calm ? "groom" : "zoomies", ticks: calm ? 36 : 32 }
+  }
+  if (weatherTheme === "windy") {
+    if (r < 0.28) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.48) return { pose: "walk", ticks: 80 }
+    if (r < 0.68) return { pose: "play", ticks: 27 }
+    if (r < 0.80) return { pose: calm ? "walk" : "zoomies", ticks: calm ? 80 : 32 }
+    if (r < 0.90) return { pose: "yarn", ticks: 44 }
+    if (r < 0.96) return { pose: "boxSit", ticks: 140 }
+    return { pose: "sleep", ticks: 280 }
+  }
+  if (weatherTheme === "autumn") {
+    if (r < 0.34) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.54) return { pose: "walk", ticks: 80 }
+    if (r < 0.68) return { pose: "play", ticks: 27 }
+    if (r < 0.82) return { pose: "sleep", ticks: 300 }
+    if (r < 0.92) return { pose: "boxSit", ticks: 140 }
+    return { pose: "knead", ticks: 44 }
+  }
+  if (weatherTheme === "spring") {
+    if (r < 0.32) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.52) return { pose: "butterfly", ticks: 40 }
+    if (r < 0.68) return { pose: "walk", ticks: 80 }
+    if (r < 0.80) return { pose: "play", ticks: 27 }
+    if (r < 0.92) return { pose: "sleep", ticks: 280 }
+    return { pose: "groom", ticks: 36 }
+  }
+  if (weatherTheme === "summer") {
+    if (r < 0.36) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.66) return { pose: "sleep", ticks: 340 }
+    if (r < 0.78) return { pose: "butterfly", ticks: 40 }
+    if (r < 0.88) return { pose: "walk", ticks: 70 }
+    if (r < 0.95) return { pose: "groom", ticks: 36 }
+    return { pose: "boxSit", ticks: 140 }
+  }
+  if (weatherTheme === "fog") {
+    if (r < 0.42) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.68) return { pose: "sleep", ticks: 320 }
+    if (r < 0.84) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.93) return { pose: "groom", ticks: 36 }
+    return { pose: "walk", ticks: 65 }
+  }
+  if (weatherTheme === "starry") {
+    if (r < 0.40) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.72) return { pose: "sleep", ticks: 340 }
+    if (r < 0.88) return { pose: "boxSit", ticks: 150 }
+    return { pose: "knead", ticks: 44 }
+  }
+  return null
+}
+
+function nextActivity(hour, ateToday, random, calm, previous, weatherTheme) {
   var time = period(hour)
   var r = Math.max(0, Math.min(0.999, random))
   if (time === "night") return { pose: "sleep", ticks: 500 }
   if (time === "evening" && !ateToday) return { pose: "eat", ticks: 80 }
   var rest = { pose: "rest", ticks: 250 + Math.floor(r * 200) }
   if (previous !== "rest" && previous !== "boxSit" && previous !== "sleep") return rest
+  if (weatherTheme && weatherTheme !== "none") {
+    var themed = weatherNextActivity(time, r, calm, weatherTheme)
+    if (themed) return themed
+  }
   if (time === "evening") {
     if (r < 0.4) return { pose: "sleep", ticks: 450 }
     if (r < 0.75) return rest
@@ -277,6 +383,18 @@ function idleGreeting(elapsedMs) {
   return elapsedMs >= 5 * 60 * 1000 ? "returnWake" : "idleBlink"
 }
 
+function weatherReaction(previousTheme, nextTheme, action, timePeriod, visible, motionEnabled, pendingVital) {
+  if (!visible || !motionEnabled || pendingVital || timePeriod === "night") return ""
+  if (!nextTheme || nextTheme === "none" || nextTheme === previousTheme) return ""
+  if (action !== "rest" && action !== "walk" && action !== "boxSit") return ""
+  if (nextTheme === "storm") return action === "boxSit" ? "" : "boxSit"
+  if (nextTheme === "rain") return action === "walk" ? "boxSit" : ""
+  if (nextTheme === "windy") return "play"
+  if (nextTheme === "spring") return "butterfly"
+  if (nextTheme === "snow") return action === "walk" ? "sleep" : ""
+  return ""
+}
+
 if (typeof module !== "undefined") module.exports = {
   period: period, nextActivity: nextActivity, windowActivity: windowActivity,
   appRules: appRules, appMatches: appMatches,
@@ -289,5 +407,6 @@ if (typeof module !== "undefined") module.exports = {
   videoSite: videoSite, isBrowser: isBrowser, browserVideo: browserVideo,
   focusRepeat: focusRepeat, tickStride: tickStride,
   workspaceDirection: workspaceDirection,
-  napNext: napNext, canWakeFromIdle: canWakeFromIdle, idleGreeting: idleGreeting
+  napNext: napNext, canWakeFromIdle: canWakeFromIdle, idleGreeting: idleGreeting,
+  weatherReaction: weatherReaction
 }

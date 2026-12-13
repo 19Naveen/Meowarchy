@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meowarchy weather &amp; seasons</title>
+<style>
+  :root { color-scheme: dark; --page: #0f1012; --panel: #17181b; --line: #2c2e33; --text: #e8e8e3; --muted: #a6a79f;
+    --bar: #101315; --accent: #cacccc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header { padding-top: 28px; padding-bottom: 18px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0; }
+  #stage { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 24px; padding: 20px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .preview-big { background: var(--bar); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .preview-big svg { display: block; width: 100%; height: auto; }
+  .strip { margin-top: 12px; color: var(--muted); font-size: 13px; }
+  .actual-box { margin-top: 4px; width: 138px; height: 36px; background: var(--bar); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .actual-box svg { display: block; width: 138px; height: 36px; }
+  #title { margin: 0 0 2px; font-size: 24px; }
+  #key { margin: 0 0 8px; color: var(--muted); font: 13px ui-monospace, "JetBrains Mono", monospace; }
+  #trigger { margin: 0 0 6px; color: var(--accent); font-size: 14px; }
+  #note { margin: 0 0 6px; }
+  #behavior { margin: 0 0 8px; color: var(--text); opacity: 0.92; font-size: 14px; }
+  #nowPose { margin: 0 0 8px; font: 600 13px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
+  code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: #222429; padding: 2px 6px; border-radius: 5px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  button, select, input[type=color] { font: inherit; color: var(--text); background: #222429; border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 12px; min-height: 34px; cursor: pointer; }
+  input[type=color] { padding: 2px; width: 42px; }
+  label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+  .stage-chips, .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+  .chip, .chip-btn { font: 11.5px ui-monospace, "JetBrains Mono", monospace; padding: 2px 7px; border-radius: 99px;
+    background: #222429; border: 1px solid var(--line); color: var(--muted); min-height: 0; }
+  .chip-btn { padding: 4px 10px; font-size: 12px; }
+  .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: #2b2e36; }
+  .mapper { margin-top: 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .mapper h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; }
+  #simResult { margin: 10px 0 0; font: 13px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; padding: 20px 0 36px; }
+  .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .card:hover { border-color: var(--muted); }
+  .card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .name { font-weight: 600; font-size: 15px; }
+  .now-pose { font: 12px ui-monospace, "JetBrains Mono", monospace; color: var(--accent); }
+  .bar-wrap { background: var(--bar); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .bar-svg { display: block; width: 100%; height: auto; }
+  .trigger { font-size: 12px; color: var(--accent); }
+  .behavior { font-size: 12.5px; color: var(--muted); }
+  footer { padding-bottom: 36px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 780px) { #stage { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meowarchy weather &amp; seasons</h1>
+  <p class="sub">All 9 weather-driven themes and every weather-specific behavior, animated live from the real <code>Weather.js</code> and <code>Pet.js</code> rules (v1.2.0).</p>
+</header>
+<main>
+  <section id="stage" aria-label="Selected weather theme">
+    <div>
+      <div class="preview-big"><svg id="bigSvg" viewBox="0 0 138 36" role="img" aria-label="Zoomed weather preview"></svg></div>
+      <div class="strip">In the bar, actual size (138 × 36)
+        <div class="actual-box"><svg id="actualSvg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>
+      </div>
+    </div>
+    <div>
+      <h2 id="title"></h2>
+      <p id="key"></p>
+      <p id="trigger"></p>
+      <p id="note"></p>
+      <p id="behavior"></p>
+      <p id="nowPose"></p>
+      <div id="stageChips" class="stage-chips" aria-label="Behaviors for this weather (★ = immediate transition reaction)"></div>
+      <p>Live IPC test: <code id="ipcCmd"></code></p>
+      <div class="controls">
+        <button id="prev" type="button">Previous</button>
+        <button id="play" type="button">Pause</button>
+        <button id="next" type="button">Next</button>
+        <label>Wind <select id="windDir"><option value="-1" selected>Blowing ←</option><option value="1">Blowing →</option></select></label>
+        <label>Pose
+          <select id="pose">
+            <option value="auto" selected>auto (cycle weather routine)</option>
+            <option value="rest">rest</option>
+            <option value="walk">walk</option>
+            <option value="sleep">sleep</option>
+            <option value="boxSit">boxSit</option>
+            <option value="play">play</option>
+            <option value="butterfly">butterfly</option>
+            <option value="yarn">yarn</option>
+            <option value="knead">knead</option>
+            <option value="groom">groom</option>
+            <option value="zoomies">zoomies</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        <label>Coat <input id="coat" type="color"></label>
+        <button id="resetCoat" type="button">Theme coat</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mapper" aria-label="Omarchy weather rule tester">
+    <h2>Test Omarchy weather → season mapping</h2>
+    <div class="controls">
+      <label>Icon
+        <select id="simIcon">
+          <option value="">Clear day ()</option>
+          <option value="">Clear night ()</option>
+          <option value="">Partly cloudy ()</option>
+          <option value="">Cloudy ()</option>
+          <option value="">Fog / mist ()</option>
+          <option value="">Light rain ()</option>
+          <option value="" selected>Rain ()</option>
+          <option value="">Thunderstorm ()</option>
+          <option value="">Snow ()</option>
+          <option value="">Unavailable</option>
+        </select>
+      </label>
+      <label>Temp
+        <select id="simTemp">
+          <option value="-2°C">-2°C</option>
+          <option value="8°C">8°C</option>
+          <option value="16°C" selected>16°C</option>
+          <option value="27°C">27°C</option>
+          <option value="">Unknown</option>
+        </select>
+      </label>
+      <label>Wind
+        <select id="simWind">
+          <option value="6km/h">6 km/h</option>
+          <option value="↗25km/h" selected>↗ 25 km/h</option>
+          <option value="←34km/h">← 34 km/h</option>
+          <option value="">Unknown</option>
+        </select>
+      </label>
+      <label>Month fallback
+        <select id="simMonth">
+          <option value="0">Jan</option><option value="3">Apr</option><option value="6" selected>Jul</option><option value="9">Oct</option>
+        </select>
+      </label>
+      <button id="simApply" type="button">Apply</button>
+    </div>
+    <p id="simResult">Pick any icon/temp/wind above to see the resolved theme.</p>
+  </section>
+
+  <div id="grid"></div>
+</main>
+<footer>Click any card or behavior pill to inspect it on stage (★ marks the immediate reaction when weather shifts). Regenerate with <code>node tools/weather_preview.mjs</code>.</footer>
+<script>
+const Frames = (function () {
+var VIEWBOX_WIDTH = 24
+var VIEWBOX_HEIGHT = 18
+
+function pick(frames, index) {
+  return frames[((Math.floor(index) % frames.length) + frames.length) % frames.length]
+}
+
+// ============================================================================
+// REFERENCE ANATOMY: Fish Dinner (EAT_FRAMES)
+// ============================================================================
+var EAT_FRAMES = [
+  "M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.6 Q 15.4 12.0 13.8 12.4 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 9.8 1.4 8.2 Q 0.8 7.0 2.0 6.4 Q 3.2 6.0 4.2 7.4 Q 5.0 8.2 5.8 8.2 Q 6.2 7.2 6.8 6.4 Z",
+  "M 7.8 7.6 L 8.6 3.8 L 11.2 6.0 Q 12.6 5.8 13.6 6.2 L 15.4 4.0 L 15.8 7.8 Q 17.4 9.4 16.8 11.6 Q 16.0 12.8 14.2 13.0 L 14.8 16.0 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.4 10.0 Q 3.0 10.6 1.4 9.4 Q 0.6 8.4 1.6 7.4 Q 2.8 6.8 4.2 8.0 Q 5.2 8.8 6.2 8.8 Q 7.0 8.0 7.8 7.6 Z",
+  "M 6.8 6.0 L 7.4 2.2 L 10.2 4.6 Q 11.6 4.4 12.6 4.8 L 14.4 2.4 L 15.0 6.2 Q 16.6 7.8 16.0 10.2 Q 15.4 11.6 13.8 12.2 L 14.8 15.8 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.2 4.8 9.6 Q 2.8 8.0 2.2 5.6 Q 2.0 4.2 3.4 4.0 Q 4.6 4.0 4.8 5.8 Q 5.0 7.2 5.8 7.8 Q 6.2 6.8 6.8 6.0 Z",
+  "M 7.6 7.2 L 8.4 3.4 L 11.0 5.6 Q 12.4 5.4 13.4 5.8 L 15.2 3.6 L 15.6 7.4 Q 17.2 9.0 16.6 11.2 Q 15.8 12.6 14.0 12.8 L 14.8 16.0 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.2 9.8 Q 2.8 9.6 1.6 8.0 Q 1.0 6.8 2.2 6.2 Q 3.4 5.8 4.4 7.2 Q 5.2 8.2 6.2 8.4 Q 6.8 7.6 7.6 7.2 Z"
+]
+
+var EAT_FACE_FRAMES = [
+  "M 10.4 8.2 L 10.4 8.9 M 13.4 8.2 L 13.4 8.9",
+  "M 10.8 9.4 Q 11.5 8.6 12.2 9.4 M 13.8 9.4 Q 14.5 8.6 15.2 9.4",
+  "M 10.0 8.0 Q 10.7 7.2 11.4 8.0 M 13.0 8.0 Q 13.7 7.2 14.4 8.0",
+  "M 10.6 9.0 Q 11.3 8.2 12.0 9.0 M 13.6 9.0 Q 14.3 8.2 15.0 9.0"
+]
+
+// ============================================================================
+// TREAT: she spots the fish, takes three bites (it shrinks after each one
+// and is gone after the last), licks her lips, then sits content. One step per 360 ms frame.
+// ============================================================================
+var FISH_STAGES = [
+  // whole fish, head toward her
+  "M 16.6 13.8 Q 18.8 10.8 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 18.8 16.6 16.6 13.8 Z",
+  // head bitten off: scalloped bite edge
+  "M 17.6 12.3 Q 19.4 11.3 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 19.4 16.3 17.6 15.3 Q 18.4 14.8 18.0 14.2 Q 18.7 13.6 18.0 13.0 Q 18.5 12.6 17.6 12.3 Z",
+  // only the back half left
+  "M 19.4 12.0 Q 20.6 12.2 21.4 13.2 L 23.6 11.2 L 23.4 16.2 L 21.4 14.4 Q 20.6 15.4 19.4 15.6 Q 20.1 15.0 19.8 14.4 Q 20.4 13.8 19.8 13.2 Q 20.2 12.6 19.4 12.0 Z",
+  // all gone
+  ""
+]
+var TREAT_LOOK = "M 11.0 8.5 L 11.0 9.2 M 14.0 8.5 L 14.0 9.2"
+var TREAT_HAPPY = "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"
+var TREAT_CHEW = TREAT_HAPPY + " M 11.2 10.3 Q 11.6 10.8 12.0 10.3 Q 12.4 10.8 12.8 10.3"
+// [body, face, fish stage]; the last step holds to the end of the treat.
+var TREAT_STEPS = [
+  [EAT_FRAMES[0], EAT_FACE_FRAMES[0], 0], [EAT_FRAMES[0], TREAT_LOOK, 0],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 0], [EAT_FRAMES[0], TREAT_CHEW, 1],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 1], [EAT_FRAMES[0], TREAT_CHEW, 2],
+  [EAT_FRAMES[1], EAT_FACE_FRAMES[1], 2], [EAT_FRAMES[0], TREAT_CHEW, 3],
+  [EAT_FRAMES[0], TREAT_HAPPY, 3], [EAT_FRAMES[0], TREAT_CHEW, 3],
+  [EAT_FRAMES[0], TREAT_HAPPY, 3]
+]
+function treatStep(index) { return TREAT_STEPS[Math.max(0, Math.min(Math.floor(index) || 0, TREAT_STEPS.length - 1))] }
+
+// ============================================================================
+// TRUE CURLED-UP CAT NAP ("Cat Croissant")
+// Round tucked cat body + distinct Fish-Dinner cat head nestled in front +
+// SEPARATE bordered fluffy tail curling around the front paws under the chin!
+// ============================================================================
+function curledNapBody(earX, earY) {
+  return "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 8.4 L 14.0 4.6 L 16.2 7.0 Q 17.4 6.8 18.4 7.1 L "
+    + earX + " " + earY + " L 20.6 8.4 Q 22.2 10.2 21.4 13.4 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z"
+}
+
+var SLEEP_FRAMES = [
+  // Frame 0: Cozy curled cat croissant (exhale)
+  curledNapBody(20.2, 4.8),
+  // Frame 1: Gentle breathing rise (inhale)
+  "M 3.6 16.4 Q 1.6 14.6 2.4 10.2 Q 3.6 6.0 8.8 6.0 Q 11.6 6.0 13.2 7.8 L 14.0 4.2 L 16.2 6.6 Q 17.4 6.4 18.4 6.7 L 20.2 4.4 L 20.6 8.0 Q 22.2 9.8 21.4 13.2 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z"
+]
+
+// Layered bordered fluffy tail wrapping from the left haunch right across the front!
+var SLEEP_TAIL_FRAMES = [
+  "M 3.2 13.8 Q 3.8 16.6 8.4 16.8 L 14.2 16.8 Q 16.4 16.8 16.4 15.2 Q 16.4 13.8 14.2 14.0 L 8.8 14.2 Q 6.0 14.2 5.4 12.6 Q 4.8 11.4 3.6 12.0 Q 2.8 12.6 3.2 13.8 Z",
+  "M 3.2 13.6 Q 3.8 16.6 8.4 16.8 L 14.4 16.8 Q 16.6 16.8 16.6 15.0 Q 16.6 13.6 14.4 13.8 L 8.8 14.0 Q 6.0 14.0 5.4 12.4 Q 4.8 11.2 3.6 11.8 Q 2.8 12.4 3.2 13.6 Z"
+]
+
+var SLEEP_FACE_FRAMES = [
+  // Subtle head-to-body curve + TWO clearly separated sleeping eyes + tiny nose dot
+  "M 12.8 8.8 Q 11.6 11.0 12.6 13.2 M 14.8 10.8 Q 15.5 11.5 16.2 10.8 M 18.2 10.8 Q 18.9 11.5 19.6 10.8",
+  "M 12.8 8.4 Q 11.6 10.6 12.6 12.8 M 14.8 10.4 Q 15.5 11.1 16.2 10.4 M 18.2 10.4 Q 18.9 11.1 19.6 10.4"
+]
+
+var SLEEP_Z_FRAMES = [
+  "M 19.6 1.4 L 22.8 1.4 L 19.6 4.0 L 22.8 4.0",
+  "M 20.2 0.8 L 23.4 0.8 L 20.2 3.4 L 23.4 3.4"
+]
+
+// ============================================================================
+// STANDING CAT TEMPLATE: every walking and standing body is built from the same
+// torso, head, tail and four equal-width legs, so legs never change size between
+// frames. Parts overlap and are all wound clockwise; the body layer uses a
+// Winding fill so they merge into one silhouette.
+// ============================================================================
+var LEG_RADIUS = 1.05
+var FLOOR_Y = 16.8
+
+function fix2(v) { return (Math.round(v * 100) / 100).toFixed(2) }
+// A rounded limb from (x1, y1) to (x2, y2), wound clockwise on screen.
+function limb(x1, y1, x2, y2, r) {
+  var len = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) || 1
+  var ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy * r, ny = ux * r
+  if ((x2 - x1) * ny - (y2 - y1) * nx > 0) { nx = -nx; ny = -ny }
+  function p(x, y) { return fix2(x) + " " + fix2(y) }
+  var ax = x1 + nx, ay = y1 + ny, bx = x2 + nx, by = y2 + ny, cx = x2 - nx, cy = y2 - ny, dx = x1 - nx, dy = y1 - ny
+  return "M " + p(ax, ay) + " L " + p(bx, by) + " Q " + p(bx + ux * r, by + uy * r) + " " + p(x2 + ux * r, y2 + uy * r)
+    + " Q " + p(cx + ux * r, cy + uy * r) + " " + p(cx, cy) + " L " + p(dx, dy)
+    + " Q " + p(dx - ux * r, dy - uy * r) + " " + p(x1 - ux * r, y1 - uy * r) + " Q " + p(ax - ux * r, ay - uy * r) + " " + p(ax, ay) + " Z"
+}
+function shifted(path, dx, dy) {
+  var k = 0
+  return path.replace(/-?\d+(?:\.\d+)?/g, function(v) { return fix2(parseFloat(v) + (k++ % 2 ? dy : dx)) })
+}
+
+// v1.0.0's rounded body: a soft dip along the back, a full chest and a round rump.
+var STAND_TORSO = "M 5.6 8.0 Q 8.6 6.6 13.2 7.0 Q 15.6 7.2 17.4 8.6 Q 18.6 10.0 18.4 11.6 Q 17.8 12.9 16.4 13.0 Q 11.6 13.4 7.0 12.8 Q 4.4 12.4 4.2 10.4 Q 4.2 8.8 5.6 8.0 Z"
+var STAND_HEAD = "M 14.2 7.4 Q 14.2 6.4 14.6 6.0 L 15.2 2.2 L 17.8 4.6 Q 19.0 4.4 20.0 4.8 L 21.6 2.4 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.6 19.6 11.6 Q 16.0 11.6 14.8 10.6 Q 14.2 9.6 14.2 7.4 Z"
+// Leg roots along the belly: back-far, back-near, front-far, front-near.
+var LEG_ROOTS = [6.2, 8.5, 14.6, 16.9]
+var TAILS = {
+  down: [[5.0, 9.8], [2.2, 10.4], [2.0, 13.6]],
+  curl: [[5.0, 9.4], [1.8, 8.4], [3.0, 4.4]],
+  curlBack: [[5.0, 9.4], [1.4, 9.0], [2.0, 5.0]],
+  up: [[5.0, 9.0], [3.2, 7.2], [4.0, 2.8]]
+}
+
+// swings: foot offset per leg (+ is toward her face); tail: a TAILS key.
+function standCat(swings, tail, headDx, headDy) {
+  var parts = [STAND_TORSO, shifted(STAND_HEAD, headDx || 0, headDy || 0)]
+  // A thick tail along a quadratic curve through its three points, tapering toward the tip like v1.0.0's.
+  var t = TAILS[tail], prev = t[0]
+  for (var k = 1; k <= 6; k++) {
+    var u = k / 6, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u
+    var pt = [a * t[0][0] + b * t[1][0] + c * t[2][0], a * t[0][1] + b * t[1][1] + c * t[2][1]]
+    parts.push(limb(prev[0], prev[1], pt[0], pt[1], 1.15 - k * 0.03))
+    prev = pt
+  }
+  for (var i = 0; i < 4; i++)
+    parts.push(limb(LEG_ROOTS[i], 11.8, LEG_ROOTS[i] + swings[i], FLOOR_Y - LEG_RADIUS, LEG_RADIUS))
+  return parts.join(" ")
+}
+
+// ============================================================================
+// UNIFIED CHONKY WALK & RUN
+// ============================================================================
+// Diagonal gait: back-near with front-far, then the other pair. Frame 1 is the passing pose.
+var WALK_SWING = [[-1.0, 1.0, 1.0, -1.0], [-0.2, 0.2, 0.2, -0.2], [1.0, -1.0, -1.0, 1.0]]
+var WALK_FRAMES = [
+  standCat(WALK_SWING[0], "curl"),
+  standCat(WALK_SWING[1], "curl"),
+  standCat(WALK_SWING[2], "curlBack")
+]
+var SAD_WALK_FRAMES = [
+  standCat(WALK_SWING[0], "down", 0, 0.4),
+  standCat(WALK_SWING[1], "down", 0, 0.4),
+  standCat(WALK_SWING[2], "down", 0, 0.4)
+]
+
+var RUN_FRAMES = [
+  "M 5.4 8.2 Q 3.0 7.4 1.2 7.0 Q 0.2 6.6 0.6 5.4 Q 1.2 4.4 2.6 5.0 Q 4.2 5.6 6.0 6.4 Q 9.2 5.2 13.6 5.8 L 14.6 5.2 L 15.4 1.8 L 17.8 4.0 Q 19.0 3.8 20.0 4.2 L 21.6 2.0 L 22.0 5.6 Q 23.4 7.0 22.8 9.2 Q 22.0 10.6 20.2 10.8 Q 22.0 12.4 22.8 14.0 Q 23.0 15.2 21.8 15.4 Q 20.6 15.6 19.4 13.8 L 17.8 12.2 L 17.3 14.9 Q 17.1 16.4 15.8 16.2 Q 14.8 16.0 15.0 14.8 L 15.2 12.5 Q 13.4 13.0 8.6 12.2 L 5.6 15.4 Q 4.4 16.4 3.4 15.4 Q 2.6 14.4 4.2 12.6 L 5.4 11.2 Q 4.6 9.8 5.4 8.2 Z",
+  "M 5.6 7.4 Q 3.4 5.6 2.4 3.4 Q 2.0 2.0 3.4 1.8 Q 4.6 1.8 5.2 3.4 Q 5.8 5.0 6.8 5.8 Q 9.8 4.2 13.6 5.0 L 14.4 4.6 L 15.2 1.2 L 17.6 3.4 Q 18.8 3.2 19.8 3.6 L 21.4 1.4 L 21.8 5.0 Q 23.2 6.4 22.6 8.6 Q 21.8 10.0 20.0 10.2 L 21.8 13.6 Q 22.2 15.0 21.0 15.4 Q 19.8 15.6 19.4 14.2 L 18.8 12.3 L 18.8 14.6 Q 18.2 16.0 16.8 15.8 Q 15.6 15.6 16.0 14.0 L 16.4 12.0 Q 13.0 12.6 10.0 12.2 L 10.6 15.0 Q 10.4 16.4 9.0 16.2 Q 7.8 16.0 7.6 14.4 L 7.2 12.0 L 5.6 14.6 Q 4.6 15.6 3.6 14.6 Q 3.0 13.6 4.4 11.6 Q 4.6 9.4 5.6 7.4 Z",
+  "M 5.2 8.4 Q 2.8 8.2 1.0 7.8 Q 0.0 7.4 0.4 6.2 Q 1.0 5.2 2.4 5.6 Q 4.0 6.2 5.8 6.8 Q 9.0 5.4 13.8 5.8 L 14.8 5.4 L 15.6 2.0 L 18.0 4.2 Q 19.2 4.0 20.2 4.4 L 21.8 2.2 L 22.2 5.8 Q 23.6 7.2 23.0 9.4 Q 22.2 10.8 20.4 11.0 L 21.8 15.0 Q 22.0 16.4 20.6 16.4 Q 19.4 16.4 18.8 14.8 L 17.6 12.4 L 17.1 15.2 Q 16.9 16.5 15.6 16.3 Q 14.6 16.1 14.8 14.9 L 15.0 12.7 Q 13.0 13.2 8.4 12.4 L 6.4 15.8 Q 5.4 16.8 4.2 16.2 Q 3.2 15.6 4.2 13.8 L 5.2 11.8 Q 4.4 10.2 5.2 8.4 Z"
+]
+
+var RUN_FACE_FRAMES = [
+  "M 17.4 6.6 L 17.4 7.3 M 20.2 6.6 L 20.2 7.3",
+  "M 17.2 6.0 L 17.2 6.7 M 20.0 6.0 L 20.0 6.7",
+  "M 17.6 6.8 L 17.6 7.5 M 20.4 6.8 L 20.4 7.5"
+]
+
+// ============================================================================
+// STALK, POUNCE, LAND
+// ============================================================================
+var CROUCH_FRAME =
+  "M 4.4 11.4 Q 2.2 11.2 0.8 9.8 Q 0.2 8.8 1.4 8.2 Q 2.6 7.8 3.8 9.2 Q 4.8 10.0 6.0 9.8 Q 9.4 8.6 13.6 9.2 L 14.6 8.4 L 15.2 4.8 L 17.8 7.0 Q 19.0 6.8 20.0 7.2 L 21.6 5.0 L 22.0 8.6 Q 23.4 10.2 22.8 12.2 Q 22.0 13.6 20.0 13.8 L 21.6 15.6 Q 22.0 16.8 20.4 16.8 L 16.8 16.8 Q 15.8 16.8 15.4 15.4 L 14.8 14.4 Q 11.4 14.8 8.4 14.6 Q 7.4 16.8 4.8 16.8 Q 3.0 16.8 3.2 14.8 Q 3.4 13.0 4.4 11.4 Z"
+
+var CROUCH_WIGGLE_FRAME =
+  "M 4.4 10.8 Q 2.0 9.8 1.2 7.8 Q 0.8 6.6 2.0 6.4 Q 3.2 6.4 4.0 8.0 Q 4.8 9.2 6.0 9.2 Q 9.4 8.0 13.6 9.0 L 14.6 8.4 L 15.2 4.8 L 17.8 7.0 Q 19.0 6.8 20.0 7.2 L 21.6 5.0 L 22.0 8.6 Q 23.4 10.2 22.8 12.2 Q 22.0 13.6 20.0 13.8 L 21.6 15.6 Q 22.0 16.8 20.4 16.8 L 16.8 16.8 Q 15.8 16.8 15.4 15.4 L 14.8 14.4 Q 11.4 14.8 8.4 14.6 Q 7.4 16.8 4.8 16.8 Q 3.0 16.8 3.2 14.4 Q 3.4 12.4 4.4 10.8 Z"
+
+var CROUCH_CLOSED = "M 16.1 9.6 Q 16.9 10.5 17.7 10.0 M 19.6 10.0 Q 20.4 10.5 21.2 9.6"
+var CROUCH_PEEK = "M 17.3 9.2 L 17.3 10.3 M 19.6 10.0 Q 20.4 10.5 21.2 9.6"
+var CROUCH_OPEN = "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
+
+// Bowls are drawn by the widget, so the feeding cat lowers its muzzle cleanly in front of its paws.
+var CARE_LOWERED = "M 4.2 11.0 Q 2.0 10.2 1.0 8.5 Q 0.4 7.3 1.5 6.8 Q 2.6 6.6 3.5 7.8 Q 4.6 9.1 6.0 9.1 Q 9.8 7.5 14.0 8.9 Q 15.1 9.3 16.2 9.4 L 16.6 6.1 L 18.8 8.3 Q 19.9 8.1 20.8 8.5 L 22.1 6.4 L 22.5 9.9 Q 23.6 11.4 23.3 13.1 Q 22.6 14.3 20.8 14.2 Q 19.2 14.1 18.2 13.4 Q 18.4 15.0 18.4 16.1 Q 18.4 16.8 17.3 16.8 L 15.8 16.8 Q 14.8 16.8 14.8 15.4 L 14.8 14.5 Q 11.6 14.9 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 11.0 Z"
+var CARE_NIBBLE = "M 4.2 11.0 Q 2.1 9.8 1.2 8.0 Q 0.6 6.8 1.7 6.4 Q 2.8 6.2 3.6 7.5 Q 4.6 9.0 6.0 9.0 Q 9.8 7.5 14.0 9.0 Q 15.2 9.5 16.3 9.7 L 16.8 6.6 L 19.0 8.8 Q 20.1 8.6 21.0 9.0 L 22.3 6.9 L 22.7 10.4 Q 23.8 12.0 23.5 13.7 Q 22.8 14.9 21.0 14.7 Q 19.3 14.5 18.2 13.6 Q 18.4 15.1 18.4 16.1 Q 18.4 16.8 17.3 16.8 L 15.8 16.8 Q 14.8 16.8 14.8 15.4 L 14.8 14.5 Q 11.6 14.9 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 11.0 Z"
+
+var POUNCE_FRAME =
+  "M 5.0 8.6 Q 2.6 8.2 1.0 7.0 Q 0.2 6.0 1.2 5.2 Q 2.4 4.6 3.8 5.8 Q 4.8 6.8 6.2 7.2 Q 9.4 5.6 13.8 6.2 L 14.8 5.6 L 15.6 2.0 L 18.0 4.2 Q 19.2 4.0 20.2 4.4 L 21.8 2.2 L 22.2 5.8 Q 23.6 7.4 23.0 9.4 Q 22.2 10.8 20.4 11.0 L 23.2 13.8 Q 23.6 14.8 22.4 15.2 Q 21.4 15.4 19.8 13.8 L 17.6 12.2 L 17.1 14.8 Q 16.9 16.0 15.7 15.8 Q 14.7 15.6 14.9 14.5 L 15.2 12.4 Q 13.2 12.6 9.4 12.0 L 6.2 15.0 Q 5.0 15.8 4.0 14.8 Q 3.2 14.0 4.8 12.2 L 5.8 11.0 Q 4.8 10.0 5.0 8.6 Z"
+
+// ============================================================================
+// PAW WASH (Groom) - CLEANLY BORDERED, HIGHLIGHTED BENT CAT PAW + 2 CLEAR EYES
+// ============================================================================
+var GROOM_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[1], EAT_FRAMES[2], EAT_FRAMES[0]]
+
+function groomIndex(index) { return index < 3 ? 0 : index < 6 ? 1 : index < 12 ? 2 : 3 }
+
+function groomPaw(index) {
+  var phase = groomIndex(index)
+  if (phase === 1) {
+    return "M 12.0 14.2 Q 13.8 14.4 15.0 13.2 Q 15.6 11.4 17.0 11.0 Q 18.6 11.0 18.4 12.6 Q 18.2 14.0 16.4 14.8 Q 14.4 15.8 12.0 15.2 Z"
+  }
+  if (phase === 2) {
+    return "M 12.0 13.6 Q 13.6 13.0 14.6 11.4 Q 15.0 8.6 16.6 8.2 Q 18.4 8.2 18.2 10.0 Q 18.0 11.4 16.6 12.6 Q 15.0 14.6 12.2 14.6 Z"
+  }
+  return ""
+}
+
+function groomFace(index) {
+  var phase = groomIndex(index)
+  if (phase === 1) return "M 10.4 9.0 Q 11.1 8.3 11.8 9.0 M 13.4 9.0 Q 14.1 8.3 14.8 9.0"
+  if (phase === 2) return "M 9.8 8.0 Q 10.5 7.3 11.2 8.0 M 12.6 8.0 Q 13.3 7.3 14.0 8.0"
+  return "M 10.4 8.2 L 10.4 8.9 M 13.4 8.2 L 13.4 8.9"
+}
+
+// ============================================================================
+// WOOLEN YARN BALL PLAY (yarn) - TWO CLEAR SEPARATE EYES!
+// ============================================================================
+var YARN_BODY_FRAMES = [
+  EAT_FRAMES[0],
+  "M 7.2 6.8 L 7.8 3.0 L 10.6 5.4 Q 12.0 5.2 13.0 5.6 L 14.8 3.2 L 15.4 7.0 Q 17.0 8.6 16.4 10.8 Q 15.8 12.0 14.4 12.4 L 17.6 13.8 Q 18.4 14.4 17.6 15.2 Q 16.6 15.8 14.8 14.6 L 14.4 15.8 Q 14.2 17.0 13.0 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.6 8.4 2.0 6.0 Q 1.8 4.6 3.2 4.4 Q 4.4 4.4 4.6 6.2 Q 5.0 7.6 5.8 8.0 Q 6.4 7.2 7.2 6.8 Z",
+  "M 7.0 5.4 L 7.6 1.6 L 10.4 4.0 Q 11.8 3.8 12.8 4.2 L 14.6 1.8 L 15.2 5.6 Q 16.8 7.2 16.2 9.4 Q 15.6 10.8 14.2 11.2 L 17.2 10.4 Q 18.2 10.4 18.0 11.6 Q 17.6 12.6 15.2 12.6 L 14.6 15.2 Q 14.4 16.4 13.2 16.4 L 5.8 16.4 Q 3.8 16.2 4.0 13.0 Q 4.0 10.8 5.2 9.2 Q 2.8 9.2 1.6 7.6 Q 1.0 6.4 2.2 5.8 Q 3.4 5.4 4.4 6.8 Q 5.2 7.6 6.0 7.6 Q 6.4 6.4 7.0 5.4 Z",
+  "M 7.6 7.4 L 8.4 3.6 L 11.0 5.8 Q 12.4 5.6 13.4 6.0 L 15.2 3.8 L 15.6 7.6 Q 17.2 9.2 16.6 11.4 Q 15.8 12.6 14.4 12.8 L 17.2 15.4 Q 17.6 16.6 16.2 16.8 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.2 9.8 Q 2.8 9.4 1.6 7.8 Q 1.0 6.6 2.2 6.0 Q 3.4 5.6 4.4 7.0 Q 5.2 8.0 6.2 8.2 Q 6.8 7.6 7.6 7.4 Z"
+]
+var YARN_FACE_FRAMES = [
+  "M 10.2 8.2 L 10.2 8.9 M 13.4 8.2 L 13.4 8.9",
+  "M 10.6 8.6 L 10.6 9.3 M 13.8 8.6 L 13.8 9.3",
+  "M 9.8 7.4 Q 10.5 6.6 11.2 7.4 M 13.0 7.4 Q 13.7 6.6 14.4 7.4",
+  "M 10.4 9.2 Q 11.1 8.4 11.8 9.2 M 13.6 9.2 Q 14.3 8.4 15.0 9.2"
+]
+var YARN_BALL_FRAMES = [
+  "M 18.2 14.8 Q 18.2 12.6 20.4 12.6 Q 22.6 12.6 22.6 14.8 Q 22.6 17.0 20.4 17.0 Q 18.2 17.0 18.2 14.8 Z",
+  "M 19.2 14.6 Q 19.2 12.4 21.4 12.4 Q 23.6 12.4 23.6 14.6 Q 23.6 16.8 21.4 16.8 Q 19.2 16.8 19.2 14.6 Z",
+  "M 18.8 13.2 Q 18.8 11.0 21.0 11.0 Q 23.2 11.0 23.2 13.2 Q 23.2 15.4 21.0 15.4 Q 18.8 15.4 18.8 13.2 Z",
+  "M 18.0 14.8 Q 18.0 12.6 20.2 12.6 Q 22.4 12.6 22.4 14.8 Q 22.4 17.0 20.2 17.0 Q 18.0 17.0 18.0 14.8 Z"
+]
+// Wraps cross the ball diagonally (alternating as it rolls) and a loose strand trails on the floor.
+function yarnWraps(cx, cy, flip) {
+  function p(dx, dy) { return (cx + (flip ? -dx : dx)).toFixed(1) + " " + (cy + dy).toFixed(1) }
+  return "M " + p(-1.7, -0.9) + " Q " + p(0.0, -0.2) + " " + p(0.9, 1.9)
+    + " M " + p(-0.7, -2.0) + " Q " + p(1.0, -0.9) + " " + p(2.0, 0.5)
+    + " M " + (cx - 1.5).toFixed(1) + " " + (cy + 1.6).toFixed(1) + " Q " + (cx - 2.6).toFixed(1) + " 16.9 " + (cx - 4.2).toFixed(1) + " 16.7"
+}
+var YARN_THREAD_FRAMES = [yarnWraps(20.4, 14.8, false), yarnWraps(21.4, 14.6, true), yarnWraps(21.0, 13.2, false), yarnWraps(20.2, 14.8, true)]
+
+// ============================================================================
+// IF I FITS, I SITS! (boxSit)
+// ============================================================================
+var BOX_CAT_FRAMES = [
+  "M 7.0 7.2 L 7.6 3.0 L 10.4 5.4 Q 12.0 5.1 13.6 5.4 L 16.4 3.0 L 17.0 7.2 Q 18.2 8.8 17.8 11.0 L 6.2 11.0 Q 5.8 8.8 7.0 7.2 Z",
+  "M 7.2 8.8 L 7.8 5.2 L 10.6 7.4 Q 12.0 7.2 13.4 7.4 L 16.2 5.2 L 16.8 8.8 Q 17.8 10.0 17.6 11.0 L 6.4 11.0 Q 6.2 10.0 7.2 8.8 Z",
+  "M 7.0 6.6 L 7.6 2.4 L 10.4 4.8 Q 12.0 4.5 13.6 4.8 L 16.4 2.4 L 17.0 6.6 Q 18.2 8.4 17.8 11.0 L 6.2 11.0 Q 5.8 8.4 7.0 6.6 Z",
+  "M 7.0 7.2 L 7.6 3.0 L 10.4 5.4 Q 12.0 5.1 13.6 5.4 L 16.4 3.0 L 17.0 7.2 Q 18.2 8.8 17.8 11.0 L 6.2 11.0 Q 5.8 8.8 7.0 7.2 Z"
+]
+var BOX_FACE_FRAMES = [
+  "M 9.8 8.2 L 9.8 9.0 M 14.2 8.2 L 14.2 9.0",
+  "M 9.8 9.4 L 9.8 10.0 M 14.2 9.4 L 14.2 10.0",
+  "M 9.4 7.8 Q 10.2 7.0 11.0 7.8 M 13.0 7.8 Q 13.8 7.0 14.6 7.8",
+  "M 9.4 8.6 Q 10.2 9.2 11.0 8.6 M 13.0 8.6 Q 13.8 9.2 14.6 8.6"
+]
+// Box with both top flaps folded open outward, hinged on the rim.
+var BOX_PROP_PATH = "M 4.4 10.4 L 19.6 10.4 L 19.6 16.8 L 4.4 16.8 Z M 4.4 10.4 L 1.4 8.8 L 1.6 11.6 L 4.4 12.8 Z M 19.6 10.4 L 22.6 8.8 L 22.4 11.6 L 19.6 12.8 Z"
+var BOX_DETAIL_PATH = "M 4.4 10.4 L 19.6 10.4 M 9.0 13.6 L 15.0 13.6"
+// Paws hooked over the rim at the cat's sides, well below and outside the eyes.
+function boxRimPaws(dy) {
+  function paw(x) {
+    var y = 10.0 + dy
+    return "M " + x + " " + (y + 0.6).toFixed(1) + " Q " + x + " " + y.toFixed(1) + " " + (x + 1.0).toFixed(1) + " " + y.toFixed(1)
+      + " L " + (x + 1.6).toFixed(1) + " " + y.toFixed(1) + " Q " + (x + 2.6).toFixed(1) + " " + y.toFixed(1) + " " + (x + 2.6).toFixed(1) + " " + (y + 0.6).toFixed(1)
+      + " L " + (x + 2.6).toFixed(1) + " " + (y + 1.6).toFixed(1) + " L " + x + " " + (y + 1.6).toFixed(1) + " Z"
+  }
+  return paw(5.6) + " " + paw(15.8)
+}
+var BOX_PAWS_FRAMES = [boxRimPaws(0), "", boxRimPaws(-0.2), boxRimPaws(0)]
+
+// ============================================================================
+// BUTTERFLY CHASE (butterfly) - TWO CLEAR SEPARATE EYES!
+// ============================================================================
+var BUTTERFLY_CAT_FRAMES = [
+  EAT_FRAMES[2],
+  "M 6.6 4.8 L 7.2 1.2 L 10.0 3.4 Q 11.4 3.2 12.4 3.6 L 14.2 1.4 L 14.8 5.0 Q 16.4 6.6 15.8 8.8 Q 15.2 10.0 14.0 10.4 L 17.6 7.8 Q 18.8 7.4 18.8 8.6 Q 18.6 9.8 15.4 11.6 L 14.4 14.6 Q 14.2 15.8 13.0 15.8 L 5.8 15.8 Q 3.8 15.6 4.0 12.4 Q 4.0 10.2 5.2 8.6 Q 2.6 8.2 1.6 6.4 Q 1.0 5.2 2.2 4.6 Q 3.4 4.2 4.4 5.8 Q 5.2 6.8 6.0 6.8 Q 6.2 5.8 6.6 4.8 Z",
+  EAT_FRAMES[0],
+  "M 7.0 5.4 L 7.6 1.8 L 10.4 4.0 Q 11.8 3.8 12.8 4.2 L 14.6 2.0 L 15.2 5.6 Q 16.8 7.2 16.2 9.4 Q 15.6 10.6 14.2 11.0 L 17.8 9.2 Q 18.8 9.0 18.6 10.2 Q 18.2 11.2 15.4 12.4 L 14.6 15.4 Q 14.4 16.6 13.2 16.6 L 5.6 16.6 Q 3.6 16.4 3.8 13.2 Q 3.8 11.0 5.0 9.4 Q 2.6 7.8 2.0 5.4 Q 1.8 4.0 3.2 3.8 Q 4.4 3.8 4.6 5.6 Q 5.0 7.0 5.8 7.4 Q 6.4 6.4 7.0 5.4 Z"
+]
+var BUTTERFLY_FACE_FRAMES = [
+  "M 10.2 7.4 L 10.2 8.1 M 13.6 7.4 L 13.6 8.1",
+  "M 9.6 6.4 Q 10.3 5.6 11.0 6.4 M 13.0 6.4 Q 13.7 5.6 14.4 6.4",
+  "M 10.2 8.0 L 10.2 8.7 M 13.6 8.0 L 13.6 8.7",
+  "M 10.0 7.2 Q 10.7 6.4 11.4 7.2 M 13.4 7.2 Q 14.1 6.4 14.8 7.2"
+]
+var BUTTERFLY_FRAMES = [
+  "M 20.4 4.8 Q 18.2 2.2 18.6 4.8 Q 18.2 6.8 20.4 5.4 Q 22.6 6.8 22.2 4.8 Q 22.6 2.2 20.4 4.8 Z",
+  "M 20.8 3.6 Q 19.6 1.4 19.8 3.6 Q 19.8 5.2 20.8 4.2 Q 21.8 5.2 21.8 3.6 Q 22.0 1.4 20.8 3.6 Z",
+  "M 21.2 5.4 Q 19.0 2.8 19.4 5.4 Q 19.0 7.4 21.2 6.0 Q 23.4 7.4 23.0 5.4 Q 23.4 2.8 21.2 5.4 Z",
+  "M 20.2 4.0 Q 19.0 1.8 19.2 4.0 Q 19.2 5.6 20.2 4.6 Q 21.2 5.6 21.2 4.0 Q 21.4 1.8 20.2 4.0 Z"
+]
+
+// ============================================================================
+// MAKING BISCUITS / KNEADING (knead) - TWO CLEAR SEPARATE HAPPY EYES!
+// ============================================================================
+var KNEAD_BODY_FRAMES = [
+  "M 4.4 10.6 Q 2.2 9.4 1.8 6.8 Q 1.6 5.4 3.0 5.2 Q 4.2 5.2 4.4 7.0 Q 4.8 8.4 6.0 8.6 Q 9.2 7.2 13.4 8.0 L 14.4 7.4 L 15.2 3.6 L 17.6 5.8 Q 18.8 5.6 19.8 6.0 L 21.4 3.8 L 21.8 7.4 Q 23.2 9.0 22.6 11.4 Q 21.8 13.0 20.0 13.4 L 20.2 16.0 Q 20.0 16.8 18.6 16.8 L 5.6 16.8 Q 3.4 16.6 3.6 13.4 Q 3.8 11.8 4.4 10.6 Z",
+  "M 4.4 10.0 Q 2.4 8.6 2.2 6.0 Q 2.2 4.6 3.6 4.6 Q 4.6 4.8 4.6 6.6 Q 4.8 8.0 6.0 8.2 Q 9.2 6.8 13.4 7.6 L 14.4 7.0 L 15.2 3.2 L 17.6 5.4 Q 18.8 5.2 19.8 5.6 L 21.4 3.4 L 21.8 7.0 Q 23.2 8.6 22.6 11.0 Q 21.8 12.6 20.0 13.0 L 20.2 16.0 Q 20.0 16.8 18.6 16.8 L 5.6 16.8 Q 3.4 16.6 3.6 13.2 Q 3.8 11.4 4.4 10.0 Z"
+]
+var KNEAD_FACE_FRAMES = [
+  "M 16.0 8.8 Q 16.7 8.0 17.4 8.8 M 19.4 8.8 Q 20.1 8.0 20.8 8.8",
+  "M 16.0 8.4 Q 16.7 7.6 17.4 8.4 M 19.4 8.4 Q 20.1 7.6 20.8 8.4"
+]
+var KNEAD_PAW_FRAMES = [
+  "M 16.2 14.6 Q 16.4 13.2 17.8 13.2 Q 19.0 13.2 19.0 14.8 Q 19.0 16.0 17.6 16.0 Q 16.2 16.0 16.2 14.6 Z M 19.2 15.6 Q 19.4 14.4 20.8 14.4 Q 22.0 14.4 22.0 15.8 Q 22.0 16.8 20.6 16.8 Q 19.2 16.8 19.2 15.6 Z",
+  "M 16.2 15.6 Q 16.4 14.4 17.8 14.4 Q 19.0 14.4 19.0 15.8 Q 19.0 16.8 17.6 16.8 Q 16.2 16.8 16.2 15.6 Z M 19.2 14.4 Q 19.4 13.0 20.8 13.0 Q 22.0 13.0 22.0 14.6 Q 22.0 15.8 20.6 15.8 Q 19.2 15.8 19.2 14.4 Z"
+]
+
+// ============================================================================
+// FOCUSED-WINDOW SMART REACTIONS:
+// 1. coding (VS Code / Neovim / Terminal / AI Agent): Hacker Cat typing on mini-laptop!
+// 2. movie  (YouTube / Netflix / VLC / MPV): Popcorn Movie Cat!
+// 3. music  (Spotify / MPRIS): Vibing Cat wearing headphones + golden note!
+// 4. chat   (Discord / Slack / Mail): Chatty Cat with floating "..." bubble!
+// ============================================================================
+var CODING_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[1]]
+var CODING_FACE_FRAMES = [
+  "M 10.4 8.2 L 10.4 9.0 M 13.6 8.2 L 13.6 9.0",
+  "M 11.2 9.2 L 11.2 10.0 M 14.4 9.2 L 14.4 10.0"
+]
+// Open laptop beside her: lid frame with a see-through screen (odd-even hole) and a keyboard base.
+var LAPTOP_PROP_PATH = "M 16.8 8.6 L 23.6 8.6 L 23.6 14.6 L 16.8 14.6 Z M 17.5 9.3 L 22.9 9.3 L 22.9 13.9 L 17.5 13.9 Z M 15.4 16.8 L 16.6 14.6 L 23.6 14.6 L 23.9 16.8 Z"
+// Code lines grow as she types.
+var LAPTOP_SCREEN_FRAMES = [
+  "M 18.2 10.4 L 20.6 10.4 M 18.9 11.6 L 21.9 11.6 M 18.9 12.8 L 19.8 12.8",
+  "M 18.2 10.4 L 20.6 10.4 M 18.9 11.6 L 21.9 11.6 M 18.9 12.8 L 21.2 12.8"
+]
+var TYPING_PAWS_FRAMES = [
+  "M 14.4 14.6 Q 14.4 13.4 15.8 13.4 Q 17.0 13.4 17.0 14.8 Q 17.0 15.8 15.8 15.8 Q 14.4 15.8 14.4 14.6 Z M 16.8 15.6 Q 16.8 14.6 18.0 14.6 Q 19.0 14.6 19.0 15.8 Q 19.0 16.6 18.0 16.6 Q 16.8 16.6 16.8 15.6 Z",
+  "M 14.4 15.6 Q 14.4 14.6 15.8 14.6 Q 17.0 14.6 17.0 15.8 Q 17.0 16.6 15.8 16.6 Q 14.4 16.6 14.4 15.6 Z M 16.8 14.4 Q 16.8 13.2 18.0 13.2 Q 19.0 13.2 19.0 14.6 Q 19.0 15.6 18.0 15.6 Q 16.8 15.6 16.8 14.4 Z"
+]
+
+// Movie / YouTube: Popcorn bucket + munching cat
+var MOVIE_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[1], EAT_FRAMES[0]]
+var MOVIE_FACE_FRAMES = [
+  "M 10.2 8.2 L 10.2 9.0 M 13.4 8.2 L 13.4 9.0",
+  "M 10.2 7.8 L 10.2 8.6 M 13.4 7.8 L 13.4 8.6",
+  "M 10.4 9.4 L 12.0 9.4 M 13.6 9.4 L 15.2 9.4",
+  "M 10.2 8.2 L 10.2 9.0 M 13.4 8.2 L 13.4 9.0"
+]
+// Striped cinema tub with a heaped, overflowing pile; one kernel hops toward her mouth.
+var POPCORN_BUCKET_PATH = "M 17.4 11.4 L 23.6 11.4 L 22.7 16.8 L 18.3 16.8 Z"
+var POPCORN_STRIPES_PATH = "M 18.64 11.4 L 19.88 11.4 L 20.06 16.8 L 19.18 16.8 Z M 21.12 11.4 L 22.36 11.4 L 21.82 16.8 L 20.94 16.8 Z"
+var POPCORN_PILE = "M 17.3 11.6 Q 16.7 10.4 17.9 9.9 Q 17.9 8.4 19.4 8.6 Q 20.0 7.3 21.4 8.0 Q 22.8 7.6 23.0 9.1 Q 24.0 9.7 23.7 10.8 Q 23.9 11.6 23.4 11.6 Z"
+var POPCORN_PILE_LOW = "M 17.3 11.6 Q 16.8 10.6 17.9 10.2 Q 18.0 8.8 19.4 9.0 Q 20.1 7.8 21.4 8.4 Q 22.7 8.0 22.9 9.4 Q 23.9 9.9 23.7 10.9 Q 23.9 11.6 23.4 11.6 Z"
+var POPCORN_KERNEL = " M 16.2 5.4 Q 16.2 4.6 17.0 4.6 Q 17.8 4.6 17.8 5.4 Q 17.8 6.2 17.0 6.2 Q 16.2 6.2 16.2 5.4 Z"
+var POPCORN_TOP_FRAMES = [POPCORN_PILE, POPCORN_PILE + POPCORN_KERNEL, POPCORN_PILE_LOW, POPCORN_PILE_LOW]
+var POPCORN_KERNEL_LINES = [
+  "M 18.9 10.6 Q 19.4 9.9 20.1 10.4 M 20.7 9.2 Q 21.4 8.6 22.0 9.3 M 21.9 10.9 Q 22.5 10.3 23.1 10.8",
+  "M 18.9 10.8 Q 19.4 10.2 20.1 10.7 M 20.7 9.6 Q 21.4 9.0 22.0 9.7 M 21.9 11.0 Q 22.5 10.5 23.1 10.9"
+]
+
+// Music: Cute headphones arc + earcups on the cat!
+var HEADPHONES_FRAMES = [
+  "M 6.4 7.6 Q 6.4 2.4 11.0 2.4 Q 15.6 2.4 15.6 7.6 M 6.2 7.2 L 6.2 9.4 M 15.8 7.2 L 15.8 9.4",
+  "M 6.4 7.2 Q 6.4 2.0 11.0 2.0 Q 15.6 2.0 15.6 7.2 M 6.2 6.8 L 6.2 9.0 M 15.8 6.8 L 15.8 9.0",
+  "M 7.4 8.6 Q 7.4 3.4 12.0 3.4 Q 16.6 3.4 16.6 8.6 M 7.2 8.2 L 7.2 10.4 M 16.8 8.2 L 16.8 10.4"
+]
+
+// Chat: Floating speech bubble "..."
+var CHAT_BUBBLE_FRAMES = [
+  "M 16.6 4.4 Q 16.6 1.8 19.8 1.8 Q 23.0 1.8 23.0 4.4 Q 23.0 6.8 20.2 6.8 L 18.2 8.0 L 18.6 6.6 Q 16.6 6.2 16.6 4.4 Z",
+  "M 16.6 3.8 Q 16.6 1.2 19.8 1.2 Q 23.0 1.2 23.0 3.8 Q 23.0 6.2 20.2 6.2 L 18.2 7.4 L 18.6 6.0 Q 16.6 5.6 16.6 3.8 Z"
+]
+var CHAT_DOTS_FRAMES = [
+  "M 18.4 4.4 L 18.5 4.4 M 19.8 4.4 L 19.9 4.4 M 21.2 4.4 L 21.3 4.4",
+  "M 18.4 3.8 L 18.5 3.8 M 19.8 3.4 L 19.9 3.4 M 21.2 3.8 L 21.3 3.8"
+]
+
+
+// ============================================================================
+// GAMING (Steam / Lutris / Gamescope / Minecraft / etc.): Gamer Cat with gamepad!
+// ============================================================================
+var GAMING_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[1], EAT_FRAMES[2], EAT_FRAMES[1]]
+var GAMING_FACE_FRAMES = [
+  "M 10.2 8.0 L 10.2 8.9 M 13.4 8.0 L 13.4 8.9",
+  "M 10.8 9.0 L 10.8 9.9 M 14.0 9.0 L 14.0 9.9",
+  "M 10.2 7.6 L 10.2 8.5 M 13.4 7.6 L 13.4 8.5",
+  "M 10.8 9.0 L 10.8 9.9 M 14.0 9.0 L 14.0 9.9"
+]
+var GAMEPAD_PROP_FRAMES = [
+  "M 15.8 13.6 Q 15.8 12.2 17.6 12.2 L 20.6 12.2 Q 22.4 12.2 22.4 13.6 L 22.8 16.0 Q 22.8 16.8 21.4 16.8 L 20.4 15.4 L 17.8 15.4 L 16.8 16.8 Q 15.4 16.8 15.4 16.0 Z",
+  "M 15.8 13.2 Q 15.8 11.8 17.6 11.8 L 20.6 11.8 Q 22.4 11.8 22.4 13.2 L 22.8 15.6 Q 22.8 16.4 21.4 16.4 L 20.4 15.0 L 17.8 15.0 L 16.8 16.4 Q 15.4 16.4 15.4 15.6 Z"
+]
+var GAMEPAD_BUTTONS_FRAMES = [
+  "M 17.2 13.8 L 18.4 13.8 M 17.8 13.2 L 17.8 14.4 M 20.4 13.4 L 20.5 13.4 M 21.4 14.2 L 21.5 14.2",
+  "M 17.2 13.4 L 18.4 13.4 M 17.8 12.8 L 17.8 14.0 M 20.4 13.8 L 20.5 13.8 M 21.4 13.0 L 21.5 13.0"
+]
+
+// ============================================================================
+// BROWSING / SURFING / READING (Firefox / Chrome / Brave / Obsidian / PDFs)
+// Curious Scholar Cat wearing tiny round glasses!
+// ============================================================================
+var READING_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[0], EAT_FRAMES[1]]
+var READING_FACE_FRAMES = [
+  "M 10.2 8.4 L 10.2 9.0 M 13.6 8.4 L 13.6 9.0",
+  "M 10.2 8.0 L 10.2 8.6 M 13.6 8.0 L 13.6 8.6",
+  "M 10.6 8.4 L 10.6 9.0 M 14.0 8.4 L 14.0 9.0",
+  "M 10.8 9.4 L 10.8 10.0 M 14.2 9.4 L 14.2 10.0"
+]
+var GLASSES_FRAMES = [
+  "M 8.8 8.7 Q 8.8 7.3 10.2 7.3 Q 11.6 7.3 11.6 8.7 Q 11.6 10.1 10.2 10.1 Q 8.8 10.1 8.8 8.7 Z M 11.6 8.6 L 12.2 8.6 M 12.2 8.7 Q 12.2 7.3 13.6 7.3 Q 15.0 7.3 15.0 8.7 Q 15.0 10.1 13.6 10.1 Q 12.2 10.1 12.2 8.7 Z",
+  "M 8.8 8.3 Q 8.8 6.9 10.2 6.9 Q 11.6 6.9 11.6 8.3 Q 11.6 9.7 10.2 9.7 Q 8.8 9.7 8.8 8.3 Z M 11.6 8.2 L 12.2 8.2 M 12.2 8.3 Q 12.2 6.9 13.6 6.9 Q 15.0 6.9 15.0 8.3 Q 15.0 9.7 13.6 9.7 Q 12.2 9.7 12.2 8.3 Z",
+  "M 8.8 8.7 Q 8.8 7.3 10.2 7.3 Q 11.6 7.3 11.6 8.7 Q 11.6 10.1 10.2 10.1 Q 8.8 10.1 8.8 8.7 Z M 11.6 8.6 L 12.2 8.6 M 12.2 8.7 Q 12.2 7.3 13.6 7.3 Q 15.0 7.3 15.0 8.7 Q 15.0 10.1 13.6 10.1 Q 12.2 10.1 12.2 8.7 Z",
+  "M 9.4 9.7 Q 9.4 8.3 10.8 8.3 Q 12.2 8.3 12.2 9.7 Q 12.2 11.1 10.8 11.1 Q 9.4 11.1 9.4 9.7 Z M 12.2 9.6 L 12.8 9.6 M 12.8 9.7 Q 12.8 8.3 14.2 8.3 Q 15.6 8.3 15.6 9.7 Q 15.6 11.1 14.2 11.1 Q 12.8 11.1 12.8 9.7 Z"
+]
+// Open book held up in front of her chest: two curved pages meeting at the spine, with text lines.
+var BOOK_PROP_PATH = "M 8.2 11.6 Q 10.1 10.8 12.0 11.6 L 12.0 15.8 Q 10.1 15.0 8.2 15.8 Z M 12.0 11.6 Q 13.9 10.8 15.8 11.6 L 15.8 15.8 Q 13.9 15.0 12.0 15.8 Z"
+var BOOK_LINES_PATH = "M 9.0 12.6 L 11.2 12.6 M 9.0 13.6 L 11.2 13.6 M 9.0 14.6 L 10.6 14.6 M 12.8 12.6 L 15.0 12.6 M 12.8 13.6 L 15.0 13.6 M 12.8 14.6 L 14.2 14.6"
+
+// ============================================================================
+// WRITING (LibreOffice / OnlyOffice / Obsidian / Notion / GIMP / Figma)
+// Busy cat filling a clipboard with handwriting, pencil in paw. Six steps per
+// page: half a line, the full line, for three lines; then a fresh page.
+// ============================================================================
+var WRITING_BODY_FRAMES = [EAT_FRAMES[0], EAT_FRAMES[3], EAT_FRAMES[0], EAT_FRAMES[3], EAT_FRAMES[0], EAT_FRAMES[3]]
+var WRITING_FACE_FRAMES = [
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  "M 11.8 9.0 L 11.8 9.7 M 14.8 9.0 L 14.8 9.7",
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  "M 11.8 9.0 L 11.8 9.7 M 14.8 9.0 L 14.8 9.7",
+  "M 10.9 8.7 L 10.9 9.4 M 13.9 8.7 L 13.9 9.4",
+  EAT_FACE_FRAMES[3]
+]
+var CLIPBOARD_PATH = "M 17.8 8.2 L 22.4 8.2 Q 22.8 8.2 22.8 8.6 L 22.8 16.4 Q 22.8 16.8 22.4 16.8 L 17.8 16.8 Q 17.4 16.8 17.4 16.4 L 17.4 8.6 Q 17.4 8.2 17.8 8.2 Z"
+var CLIPBOARD_CLIP_PATH = "M 19.3 7.4 L 20.9 7.4 Q 21.2 7.4 21.2 7.7 L 21.2 9.0 L 19.0 9.0 L 19.0 7.7 Q 19.0 7.4 19.3 7.4 Z"
+var WRITING_LINE_Y = [10.4, 12.0, 13.6]
+// The pencil leans down-left from its tip at 60 degrees; the paw holds its far end.
+var PENCIL_DIR = [-0.5, 0.866]
+var PENCIL_NORMAL = [0.866, 0.5]
+
+function writingStep(index) { return ((Math.floor(index) % 6) + 6) % 6 }
+function writingTip(index) {
+  var step = writingStep(index)
+  return [step % 2 ? 22.0 : 20.2, WRITING_LINE_Y[Math.floor(step / 2)]]
+}
+// A point `along` the pencil from its tip, offset `side` across it.
+function pencilPoint(index, along, side) {
+  var tip = writingTip(index)
+  return (tip[0] + PENCIL_DIR[0] * along + PENCIL_NORMAL[0] * side).toFixed(2) + " "
+    + (tip[1] + PENCIL_DIR[1] * along + PENCIL_NORMAL[1] * side).toFixed(2)
+}
+function handwriting(index) {
+  var step = writingStep(index)
+  var current = Math.floor(step / 2)
+  var path = []
+  for (var line = 0; line <= current; line++) {
+    var y = WRITING_LINE_Y[line]
+    var d = "M 18.2 " + y + " Q 18.7 " + (y - 0.5).toFixed(1) + " 19.2 " + y + " Q 19.7 " + (y + 0.5).toFixed(1) + " 20.2 " + y
+    if (line < current || step % 2)
+      d += " Q 20.7 " + (y - 0.5).toFixed(1) + " 21.2 " + y + " Q 21.6 " + (y + 0.4).toFixed(1) + " 22.0 " + y
+    path.push(d)
+  }
+  return path.join(" ")
+}
+function pencilTip(index) {
+  return "M " + pencilPoint(index, 0, 0) + " L " + pencilPoint(index, 0.7, 0.42) + " L " + pencilPoint(index, 0.7, -0.42) + " Z"
+}
+function pencilBody(index) {
+  return "M " + pencilPoint(index, 0.7, 0.42) + " L " + pencilPoint(index, 3.6, 0.42)
+    + " L " + pencilPoint(index, 3.6, -0.42) + " L " + pencilPoint(index, 0.7, -0.42) + " Z"
+}
+// Coat-coloured arm from her chest to the paw, so the paw never floats.
+function writingArm(index) {
+  return "M 14.4 14.0 L " + pencilPoint(index, 3.6, 0)
+}
+function writingPaw(index) {
+  var tip = writingTip(index)
+  var x = tip[0] + PENCIL_DIR[0] * 3.6
+  var y = tip[1] + PENCIL_DIR[1] * 3.6
+  function p(dx, dy) { return (x + dx).toFixed(2) + " " + (y + dy).toFixed(2) }
+  return "M " + p(-1.1, 0) + " Q " + p(-1.1, -0.9) + " " + p(0, -0.9) + " Q " + p(1.1, -0.9) + " " + p(1.1, 0)
+    + " Q " + p(1.1, 0.9) + " " + p(0, 0.9) + " Q " + p(-1.1, 0.9) + " " + p(-1.1, 0) + " Z"
+}
+
+// ============================================================================
+// ZOOMIES, HEARTS, MUSIC NOTES, RAT, LASER
+// ============================================================================
+var ZOOMIES_DUST_FRAMES = [
+  "M 0.6 15.6 Q 2.0 14.6 3.2 15.4 M 1.0 13.4 L 3.4 13.4",
+  "M 0.4 14.8 Q 1.8 13.6 3.0 14.6 M 0.8 16.2 L 3.2 16.2",
+  "M 0.8 15.4 Q 2.4 14.4 3.6 15.4 M 1.2 12.8 L 3.6 12.8"
+]
+
+var HEART_FRAMES = [
+  "M 7.6 2.8 Q 7.6 1.4 8.7 1.4 Q 9.5 1.4 9.8 2.2 Q 10.1 1.4 10.9 1.4 Q 12.0 1.4 12.0 2.8 Q 12.0 4.0 9.8 5.2 Q 7.6 4.0 7.6 2.8 Z",
+  "M 8.0 1.8 Q 8.0 0.4 9.1 0.4 Q 9.9 0.4 10.2 1.2 Q 10.5 0.4 11.3 0.4 Q 12.4 0.4 12.4 1.8 Q 12.4 3.0 10.2 4.2 Q 8.0 3.0 8.0 1.8 Z"
+]
+
+var NOTE_FRAMES = [
+  "M 18.6 5.6 L 18.6 1.8 L 21.6 1.2 L 21.6 4.8 M 17.6 5.8 Q 18.6 5.2 18.6 6.2 M 20.6 5.0 Q 21.6 4.4 21.6 5.4",
+  "M 19.2 4.8 L 19.2 1.0 L 22.2 0.6 L 22.2 4.0 M 18.2 5.0 Q 19.2 4.4 19.2 5.4 M 21.2 4.2 Q 22.2 3.6 22.2 4.6"
+]
+
+var RAT_FRAMES = [
+  "M 2.0 15.4 Q 3.8 14.4 5.8 15.4 Q 6.4 13.4 9.0 13.4 Q 10.6 13.4 11.4 14.2 Q 11.8 12.6 12.8 13.2 Q 13.4 13.8 12.8 14.6 L 14.8 15.6 Q 15.0 16.4 13.6 16.6 L 7.0 16.6 Q 5.8 16.6 5.6 15.8 Q 3.6 15.0 2.0 16.0 Z",
+  "M 1.6 14.0 Q 3.6 15.4 5.8 14.8 Q 6.4 12.8 9.0 12.8 Q 10.6 12.8 11.4 13.6 Q 11.8 12.0 12.8 12.6 Q 13.4 13.2 12.8 14.0 L 14.8 15.0 Q 15.0 15.8 13.6 16.2 L 7.2 16.2 Q 5.8 16.2 5.6 15.2 Q 3.4 16.0 1.6 14.6 Z"
+]
+
+var LASER_SWAT_FRAMES = [
+  "M 6.8 6.4 L 7.4 2.6 L 10.2 5.0 Q 11.6 4.8 12.6 5.2 L 14.4 2.8 L 15.0 6.6 Q 16.6 8.2 16.0 10.4 Q 15.4 11.8 14.2 12.2 L 17.6 10.2 Q 18.8 10.0 18.6 11.2 Q 18.2 12.2 15.4 13.2 L 14.6 15.8 Q 14.4 17.0 13.2 17.0 L 5.6 17.0 Q 3.4 16.8 3.6 13.6 Q 3.6 11.4 4.8 9.8 Q 2.4 8.2 1.8 5.6 Q 1.6 4.2 3.0 4.0 Q 4.2 4.0 4.4 5.8 Q 4.8 7.4 5.8 8.0 Q 6.2 7.2 6.8 6.4 Z",
+  "M 7.4 7.0 L 8.0 3.2 L 10.8 5.6 Q 12.2 5.4 13.2 5.8 L 15.0 3.4 L 15.6 7.2 Q 17.2 8.8 16.6 11.0 Q 16.0 12.2 14.6 12.6 L 18.4 14.6 Q 19.0 15.6 17.8 16.2 Q 16.6 16.6 14.8 15.0 L 14.4 15.8 Q 14.2 17.0 13.0 17.0 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.2 9.8 Q 2.6 9.6 1.4 8.0 Q 0.8 6.8 2.0 6.2 Q 3.2 5.8 4.2 7.2 Q 5.0 8.2 6.0 8.4 Q 6.6 7.6 7.4 7.0 Z"
+]
+var LASER_SWAT_FACE = [
+  "M 10.4 8.2 L 10.4 9.0 M 13.6 8.2 L 13.6 9.0",
+  "M 11.0 8.8 L 11.0 9.6 M 14.2 8.8 L 14.2 9.6"
+]
+
+// ============================================================================
+// UNIFIED EVENT POSES (All with 2 clear separate eyes!)
+// ============================================================================
+var EVENT_BODY = {
+  wake: [
+    "M 3.4 16.8 Q 1.6 16.0 2.0 12.8 Q 2.4 9.6 5.4 8.8 Q 3.6 7.2 4.6 5.8 Q 5.6 4.8 6.6 6.4 Q 7.4 7.4 8.2 7.6 Q 10.8 6.8 13.6 8.0 L 14.4 4.2 L 17.0 6.6 Q 18.2 6.4 19.2 6.8 L 20.8 4.4 L 21.4 8.2 Q 22.8 9.8 22.2 12.2 Q 21.4 13.8 19.6 14.0 L 19.8 16.0 Q 19.6 16.8 18.2 16.8 L 5.6 16.8 Z",
+    "M 4.4 9.6 Q 2.4 7.2 2.4 4.2 Q 2.6 2.8 4.0 3.0 Q 5.0 3.2 5.0 5.0 Q 5.2 6.6 6.4 6.6 Q 9.2 4.8 12.6 7.8 Q 14.0 9.0 15.2 9.6 L 16.0 6.2 L 18.4 8.4 Q 19.6 8.2 20.4 8.6 L 22.0 6.4 L 22.4 9.8 Q 23.6 11.2 22.8 13.0 Q 22.0 14.2 20.2 14.2 L 23.0 15.6 Q 23.4 16.8 21.8 16.8 L 17.4 16.8 Q 16.2 16.8 15.2 15.0 Q 13.0 12.2 9.4 11.6 L 7.4 15.6 Q 6.8 16.8 5.4 16.8 Q 4.2 16.8 4.4 15.2 L 4.6 11.4 Q 4.2 10.4 4.4 9.6 Z",
+    standCat([0.3, -0.3, -0.3, 0.3], "curl")
+  ],
+  tuck: [WALK_FRAMES[1], CROUCH_FRAME, SLEEP_FRAMES[0]],
+  pet: [WALK_FRAMES[1], standCat(WALK_SWING[1], "up", 0, -0.4), EAT_FRAMES[2]],
+  sleepPet: [
+    "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 8.0 L 14.0 3.8 L 16.2 6.2 Q 17.4 6.0 18.4 6.4 L 20.2 4.0 L 20.6 7.8 Q 22.2 9.6 21.4 13.0 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z",
+    EAT_FRAMES[0],
+    EAT_FRAMES[2]
+  ],
+  meow: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[0]],
+  chat: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[0]],
+  sleepMeow: [
+    SLEEP_FRAMES[0],
+    "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 7.8 L 14.0 3.6 L 16.2 6.0 Q 17.4 5.8 18.4 6.2 L 20.2 3.8 L 20.6 7.6 Q 22.2 9.4 21.4 13.0 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z",
+    SLEEP_FRAMES[1]
+  ],
+  groom: [GROOM_BODY_FRAMES[0], GROOM_BODY_FRAMES[1], GROOM_BODY_FRAMES[2]],
+  returnWalk: [
+    standCat(WALK_SWING[0], "up"),
+    standCat(WALK_SWING[1], "up"),
+    standCat(WALK_SWING[2], "up")
+  ],
+  // Upgraded workspace-switch glance: clear head swivel forward/sideways!
+  // Workspace-switch glance: head swivels toward the new side.
+  glance: [WALK_FRAMES[1], standCat(WALK_SWING[1], "curl", 0.5, 0), WALK_FRAMES[1]],
+  music: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[1]],
+  yawn: [
+    SLEEP_FRAMES[0],
+    "M 3.6 16.4 Q 1.6 14.8 2.4 10.8 Q 3.6 6.8 8.8 6.8 Q 11.6 6.8 13.2 7.8 L 14.0 3.6 L 16.2 6.0 Q 17.4 5.8 18.4 6.2 L 20.2 3.8 L 20.6 7.6 Q 22.2 9.4 21.4 13.0 Q 20.4 16.6 16.6 16.8 L 5.6 16.8 Q 4.2 16.8 3.6 16.4 Z",
+    SLEEP_FRAMES[1]
+  ],
+  laserLost: [EAT_FRAMES[0], EAT_FRAMES[2], EAT_FRAMES[0]]
+}
+EVENT_BODY.returnWake = EVENT_BODY.wake
+EVENT_BODY.recover = [CROUCH_FRAME, EVENT_BODY.wake[1], EVENT_BODY.wake[2]]
+
+var EVENT_FACE = {
+  wake: [
+    "M 16.0 10.4 Q 16.7 11.1 17.4 10.4 M 19.0 10.4 Q 19.7 11.1 20.4 10.4",
+    "M 17.8 11.0 Q 18.5 11.7 19.2 11.0 M 20.4 11.0 Q 21.1 11.7 21.8 11.0",
+    "M 17.4 7.0 L 17.4 7.7 M 20.2 7.0 L 20.2 7.7"
+  ],
+  tuck: [
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5",
+    "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3",
+    SLEEP_FACE_FRAMES[0]
+  ],
+  pet: [
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5",
+    "M 16.4 7.4 Q 17.1 6.6 17.8 7.4 M 19.6 7.4 Q 20.3 6.6 21.0 7.4",
+    "M 9.8 8.2 Q 10.5 7.4 11.2 8.2 M 13.0 8.2 Q 13.7 7.4 14.4 8.2"
+  ],
+  sleepPet: [
+    "M 14.8 9.1 L 15.7 9.7 M 18.6 9.1 L 17.7 9.7 M 15.5 11.5 Q 16.7 10.2 17.9 11.5",
+    "M 9.7 7.9 L 11.1 8.6 M 14.4 7.9 L 13.0 8.6 M 11.2 10.9 Q 12.0 9.7 12.8 10.9",
+    "M 9.7 8.1 Q 10.4 8.7 11.1 8.1 M 13.0 8.1 Q 13.7 8.7 14.4 8.1 M 11.3 10.4 Q 12.0 9.7 12.7 10.4"
+  ],
+  meow: [
+    "M 10.2 8.2 L 10.2 8.9 M 13.4 8.2 L 13.4 8.9",
+    "M 10.0 7.8 L 10.0 8.5 M 13.2 7.8 L 13.2 8.5 M 11.6 9.8 Q 12.1 10.6 12.6 9.8",
+    "M 9.8 8.4 Q 10.5 7.8 11.2 8.4 M 13.0 8.4 Q 13.7 7.8 14.4 8.4"
+  ],
+  chat: [
+    "M 10.2 8.2 L 10.2 8.9 M 13.4 8.2 L 13.4 8.9",
+    "M 10.0 7.8 L 10.0 8.5 M 13.2 7.8 L 13.2 8.5 M 11.6 9.8 Q 12.1 10.5 12.6 9.8",
+    "M 10.2 8.2 L 10.2 8.9 M 13.4 8.2 L 13.4 8.9"
+  ],
+  sleepMeow: [
+    SLEEP_FACE_FRAMES[0],
+    "M 12.8 8.2 Q 11.6 10.4 12.6 12.6 M 15.0 9.6 L 15.0 10.3 M 18.4 9.6 L 18.4 10.3 M 16.6 11.4 Q 17.1 12.0 17.6 11.4",
+    SLEEP_FACE_FRAMES[0]
+  ],
+  groom: [
+    "M 10.4 8.2 L 10.4 8.9 M 13.4 8.2 L 13.4 8.9",
+    "M 10.4 9.0 Q 11.1 8.3 11.8 9.0 M 13.4 9.0 Q 14.1 8.3 14.8 9.0",
+    "M 9.8 8.0 Q 10.5 7.3 11.2 8.0 M 12.6 8.0 Q 13.3 7.3 14.0 8.0"
+  ],
+  returnWalk: [
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5",
+    "M 17.4 6.6 L 17.4 7.3 M 20.2 6.6 L 20.2 7.3",
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
+  ],
+  glance: [
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5",
+    "M 18.8 6.8 L 18.8 7.5 M 21.6 6.8 L 21.6 7.5",
+    "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
+  ],
+  music: [
+    "M 9.8 8.4 Q 10.5 7.6 11.2 8.4 M 13.0 8.4 Q 13.7 7.6 14.4 8.4",
+    "M 9.8 7.8 Q 10.5 7.0 11.2 7.8 M 13.0 7.8 Q 13.7 7.0 14.4 7.8",
+    "M 10.6 9.4 Q 11.3 8.6 12.0 9.4 M 13.8 9.4 Q 14.5 8.6 15.2 9.4"
+  ],
+  yawn: [
+    SLEEP_FACE_FRAMES[0],
+    "M 12.8 8.2 Q 11.6 10.4 12.6 12.6 M 14.8 9.6 Q 15.5 8.9 16.2 9.6 M 18.0 9.6 Q 18.7 8.9 19.4 9.6 M 16.3 11.0 Q 17.1 10.6 17.9 11.0 Q 18.0 13.0 17.1 13.0 Q 16.2 13.0 16.3 11.0 Z",
+    SLEEP_FACE_FRAMES[0]
+  ],
+  laserLost: [
+    "M 9.6 8.2 L 9.6 8.9 M 12.8 8.2 L 12.8 8.9",
+    "M 10.6 7.8 L 10.6 8.5 M 13.8 7.8 L 13.8 8.5",
+    "M 11.2 8.2 L 11.2 8.9 M 14.4 8.2 L 14.4 8.9"
+  ]
+}
+EVENT_FACE.returnWake = EVENT_FACE.wake
+EVENT_FACE.recover = [CROUCH_PEEK, EVENT_FACE.wake[1], EVENT_FACE.wake[2]]
+
+var MEDIA_TILT_FRAME =
+  "M 7.8 7.3 L 9.0 3.5 L 11.4 6.2 Q 12.8 6.2 13.8 6.8 L 16.0 4.9 L 16.1 8.6 Q 17.4 10.4 16.5 12.4 Q 15.8 13.7 14.2 13.6 L 14.8 16.0 Q 14.8 17.0 13.4 17.0 L 5.6 17.0 Q 3.4 16.8 3.8 13.6 Q 4.0 11.4 5.4 10.0 Q 3.0 10.6 1.4 9.4 Q 0.6 8.4 1.6 7.4 Q 2.8 6.8 4.2 8.0 Q 5.2 8.8 6.2 8.8 Q 7.0 8.0 7.8 7.3 Z"
+var LASER_SKID_FRAME =
+  "M 5.8 11.0 Q 3.2 10.2 2.0 7.8 Q 1.4 6.4 2.8 6.0 Q 4.0 5.6 4.7 7.0 Q 5.6 8.8 7.2 9.0 Q 10.8 8.6 14.0 9.6 L 15.4 9.0 L 15.8 5.4 L 18.3 7.7 Q 19.4 7.6 20.4 8.0 L 22.2 6.2 L 22.4 9.8 Q 23.8 11.6 23.0 13.2 Q 22.2 14.2 20.4 14.2 L 23.0 15.5 Q 24.0 16.8 22.2 16.8 L 18.6 16.8 Q 16.8 16.8 15.8 15.2 L 15.0 14.4 Q 12.2 14.7 9.6 14.0 L 8.0 16.0 Q 7.2 16.8 5.8 16.8 Q 4.4 16.8 4.8 15.5 L 6.0 13.2 Q 5.6 12.0 5.8 11.0 Z"
+
+var SHY_MOUTH = "M 11.4 11.2 Q 11.85 11.6 12.3 11.2"
+var COVER_PAW_LEFT = "M 8.9 12.4 Q 8.6 10.8 8.9 9.6 Q 8.5 8.4 9.3 7.5 Q 10.3 6.8 11.3 7.4 Q 11.9 8.2 11.6 9.4 Q 11.3 10.4 10.9 11.0 L 10.8 12.4 Q 9.85 13.2 8.9 12.4 Z"
+var COVER_PAW_RIGHT = " M 14.9 12.4 Q 15.2 10.8 14.9 9.6 Q 15.3 8.4 14.5 7.5 Q 13.5 6.8 12.5 7.4 Q 11.9 8.2 12.2 9.4 Q 12.5 10.4 12.9 11.0 L 13.0 12.4 Q 13.95 13.2 14.9 12.4 Z"
+
+// Brief reactions use direct frame indices and hold their last [body, face] pair.
+var REACTION_FRAMES = {
+  // Sitting up, both paws over her eyes ("see no evil"); the camera peek drops one paw.
+  cameraShy: [[EAT_FRAMES[0], SHY_MOUTH], [EAT_FRAMES[0], "M 13.6 8.0 L 13.6 9.0 " + SHY_MOUTH]],
+  privacy: [[EAT_FRAMES[0], SHY_MOUTH]],
+  napTwitch: [[SLEEP_FRAMES[0], SLEEP_FACE_FRAMES[0]], [curledNapBody(21.6, 5.8), SLEEP_FACE_FRAMES[0]]],
+  groomPause: [[GROOM_BODY_FRAMES[2], EAT_FACE_FRAMES[0]]],
+  refillAlert: [[EVENT_BODY.wake[2], EVENT_FACE.wake[2]]],
+  sniffBowl: [
+    [CROUCH_FRAME, CROUCH_OPEN],
+    [CARE_LOWERED, "M 18.5 11.1 L 18.5 11.9 M 21.5 11.7 L 21.5 12.4 M 22.2 13.9 L 23.0 14.0"]
+  ],
+  idleBlink: [[EAT_FRAMES[0], "M 9.5 8.6 L 11.1 8.6 M 12.7 8.6 L 14.3 8.6"]],
+  mediaOff: [
+    [EVENT_BODY.music[0], EVENT_FACE.music[0]],
+    [MEDIA_TILT_FRAME, "M 10.7 8.5 L 10.6 9.4 M 14.0 9.3 L 13.9 10.2"]
+  ],
+  laserCatch: [[CROUCH_FRAME, CROUCH_OPEN], [CROUCH_FRAME, "M 17.8 10.9 L 17.8 11.6 M 20.6 10.9 L 20.6 11.6"]],
+  laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
+  // One drawing per 120 ms tick: startled (4), a fast shake left/right (8), then clean and pleased.
+  themeShake: [
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[0], "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"]
+  ],
+  hungryMeow: [
+    [EAT_FRAMES[0], "M 10.0 7.7 L 10.0 8.7 M 13.5 7.7 L 13.5 8.7 M 11.5 10.2 Q 12.0 9.7 12.5 10.2 Q 12.0 11.0 11.5 10.2 Z"],
+    [EVENT_BODY.meow[1], EVENT_FACE.meow[1]],
+    [EVENT_BODY.meow[2], EVENT_FACE.meow[2]]
+  ]
+}
+
+// ============================================================================
+// BADGES: like the music note, a bold colour-coded icon in the empty space
+// beside her says what she is doing even at bar size. badge() returns up to
+// four layers [path, fill, stroke, width]; colours are hex, "detail" or "".
+// Glyphs are drawn around (0, 0) and pre-flipped when the cat is mirrored so
+// letters such as "?" still read the right way round.
+// ============================================================================
+var BADGE_COLORS = {
+  paper: "#eef0f8", note: "#f4d35e", screen: "#7df9aa", fish: "#e9a15b", heart: "#ff6b81",
+  sad: "#9aa3b5", laser: "#ff5c5c", water: "#8fd3ff", gold: "#f4c542", steel: "#c3c9d6"
+}
+function glyph(cmds, cx, cy, s, flip) {
+  return cmds.map(function(c) {
+    var out = c[0]
+    for (var i = 1; i < c.length; i += 2)
+      out += " " + fix2(cx + (flip ? -c[i] : c[i]) * s) + " " + fix2(cy + c[i + 1] * s)
+    return out
+  }).join(" ")
+}
+var GLYPH = {
+  heart: [["M", 0, 1.9], ["Q", -2.2, 0.7, -2.2, -0.5], ["Q", -2.2, -1.9, -1.1, -1.9], ["Q", -0.3, -1.9, 0, -1.1],
+    ["Q", 0.3, -1.9, 1.1, -1.9], ["Q", 2.2, -1.9, 2.2, -0.5], ["Q", 2.2, 0.7, 0, 1.9], ["Z"]],
+  crack: [["M", 0.1, -1.1], ["L", -0.5, -0.1], ["L", 0.4, 0.5], ["L", -0.1, 1.5]],
+  code: [["M", -1.2, -1.5], ["L", -2.5, 0], ["L", -1.2, 1.5], ["M", 1.2, -1.5], ["L", 2.5, 0], ["L", 1.2, 1.5],
+    ["M", 0.5, -1.9], ["L", -0.5, 1.9]],
+  soundSmall: [["M", -1.4, -1.2], ["Q", -0.5, 0, -1.4, 1.2]],
+  soundBig: [["M", -1.4, -1.2], ["Q", -0.5, 0, -1.4, 1.2], ["M", 0.2, -2.3], ["Q", 1.8, 0, 0.2, 2.3]],
+  cloud: [["M", -2.9, 0.3], ["Q", -3.3, -1.6, -1.4, -1.9], ["Q", -0.6, -2.9, 0.8, -2.3], ["Q", 2.9, -2.4, 2.9, -0.4],
+    ["Q", 3.4, 1.4, 1.6, 1.9], ["Q", 0.2, 2.6, -1.2, 1.9], ["Q", -3.0, 2.2, -2.9, 0.3], ["Z"],
+    ["M", -3.4, 2.6], ["Q", -3.4, 2.0, -2.8, 2.0], ["Q", -2.2, 2.0, -2.2, 2.6], ["Q", -2.2, 3.2, -2.8, 3.2], ["Q", -3.4, 3.2, -3.4, 2.6], ["Z"]],
+  fish: [["M", -1.7, 0], ["Q", -0.5, -1.2, 0.8, -0.2], ["L", 1.8, -1.0], ["L", 1.8, 1.0], ["L", 0.8, 0.2], ["Q", -0.5, 1.2, -1.7, 0], ["Z"]],
+  sparkle: [["M", 0, -1.5], ["Q", 0.2, -0.2, 1.5, 0], ["Q", 0.2, 0.2, 0, 1.5], ["Q", -0.2, 0.2, -1.5, 0], ["Q", -0.2, -0.2, 0, -1.5], ["Z"]],
+  bolt: [["M", 0.7, -2.6], ["L", -1.5, 0.4], ["L", -0.1, 0.4], ["L", -0.7, 2.6], ["L", 1.5, -0.4], ["L", 0.1, -0.4], ["Z"]],
+  bang: [["M", 0, -2.0], ["L", 0, 0.5], ["M", 0, 2.0], ["L", 0, 2.05]],
+  question: [["M", -1.1, -1.0], ["Q", -1.1, -2.2, 0, -2.2], ["Q", 1.2, -2.2, 1.2, -1.0], ["Q", 1.2, -0.2, 0, 0.4],
+    ["L", 0, 0.9], ["M", 0, 2.1], ["L", 0, 2.15]],
+  shackle: [["M", -1.1, -0.4], ["L", -1.1, -1.4], ["Q", -1.1, -2.6, 0, -2.6], ["Q", 1.1, -2.6, 1.1, -1.4], ["L", 1.1, -0.4]],
+  lockBody: [["M", -1.8, -0.5], ["L", 1.8, -0.5], ["L", 1.8, 2.2], ["L", -1.8, 2.2], ["Z"]],
+  keyhole: [["M", 0, 0.5], ["L", 0, 1.2]],
+  camera: [["M", -2.5, -1.0], ["L", -1.0, -1.0], ["L", -0.6, -1.8], ["L", 0.6, -1.8], ["L", 1.0, -1.0], ["L", 2.5, -1.0],
+    ["L", 2.5, 1.9], ["L", -2.5, 1.9], ["Z"]],
+  lens: [["M", -0.9, 0.45], ["Q", -0.9, -0.45, 0, -0.45], ["Q", 0.9, -0.45, 0.9, 0.45], ["Q", 0.9, 1.35, 0, 1.35],
+    ["Q", -0.9, 1.35, -0.9, 0.45], ["Z"]],
+  flash: [["M", -3.4, -2.6], ["L", -2.7, -1.9], ["M", 0, -3.6], ["L", 0, -2.6], ["M", 3.4, -2.6], ["L", 2.7, -1.9]],
+  tongue: [["M", -0.6, 0], ["L", 0.6, 0], ["Q", 0.7, 1.1, 0, 1.2], ["Q", -0.7, 1.1, -0.6, 0], ["Z"]],
+  ball: [["M", -1.6, 0], ["Q", -1.6, -1.6, 0, -1.6], ["Q", 1.6, -1.6, 1.6, 0], ["Q", 1.6, 1.6, 0, 1.6], ["Q", -1.6, 1.6, -1.6, 0], ["Z"]],
+  wraps: [["M", -1.2, -0.6], ["Q", 0, -0.1, 0.6, 1.3], ["M", -0.4, -1.4], ["Q", 0.7, -0.6, 1.4, 0.4]],
+  kibble: [["M", -0.45, 0], ["Q", -0.45, -0.45, 0, -0.45], ["Q", 0.45, -0.45, 0.45, 0], ["Q", 0.45, 0.45, 0, 0.45], ["Q", -0.45, 0.45, -0.45, 0], ["Z"]],
+  rustle: [["M", -4.4, 0.4], ["L", -3.8, 1.2], ["M", 0, -0.4], ["L", 0, 0.8], ["M", 4.4, 0.4], ["L", 3.8, 1.2]],
+  shake: [["M", -8.2, -1.6], ["L", -8.9, 0.2], ["L", -8.2, 2.0], ["M", -9.8, -0.9], ["L", -10.3, 0.2], ["L", -9.8, 1.3],
+    ["M", 8.2, -1.6], ["L", 8.9, 0.2], ["L", 8.2, 2.0], ["M", 9.8, -0.9], ["L", 10.3, 0.2], ["L", 9.8, 1.3]],
+  scent: [["M", -0.8, 1.6], ["Q", -1.4, 0.8, -0.8, 0], ["Q", -0.2, -0.8, -0.8, -1.6], ["M", 0.8, 1.6], ["Q", 0.2, 0.8, 0.8, 0], ["Q", 1.4, -0.8, 0.8, -1.6]]
+}
+var BADGE_SLOTS = 4
+function layer(name, cx, cy, s, flip, fill, stroke, width) {
+  return [glyph(GLYPH[name], cx, cy, s, flip), fill || "", stroke || "", width || 0]
+}
+function badgeLayers(pose, index, flip) {
+  var C = BADGE_COLORS, bob = index % 2 ? -0.35 : 0
+  if (pose === "coding") return [layer("code", 20.4, 3.6 + bob, 1, false, "", C.screen, 0.95)]
+  if (pose === "meow") {
+    if (eventIndex(index) !== 1) return []
+    return [layer(index % 2 ? "soundBig" : "soundSmall", 18.2, 8.6, 1, flip, "", C.paper, 0.85)]
+  }
+  if (pose === "hungryMeow") return [
+    layer("cloud", 20.4, 3.0, 1, flip, C.paper, "detail", 0.45),
+    layer("fish", 20.6, 2.6 + bob * 0.5, 1, flip, C.fish, "detail", 0.35)]
+  if (pose === "idleBlink") return [layer("heart", 19.6, 3.4, 0.85, false, C.heart)]
+  if (pose === "laserLost") return [layer("question", 19.6, 3.4 + (index >= 4 && index < 8 ? -0.4 : 0), 1, flip, "", C.laser, 1.0)]
+  if (pose === "groom") {
+    if (groomIndex(index) === 0 || groomIndex(index) === 3) return []
+    return [layer("sparkle", 19.8, 5.6, index % 2 ? 0.95 : 0.7, false, C.water),
+      layer("sparkle", 21.8, 2.8, index % 2 ? 0.6 : 0.85, false, C.water)]
+  }
+  if (pose === "gaming") return index % 2 ? [layer("sparkle", 20.6, 4.0, 1.1, false, C.note)] : []
+  if (pose === "recover") return [layer("bolt", 10.6, 3.0, 1.15, flip, C.screen, "detail", 0.4)]
+  if (pose === "refillAlert") return [layer("bang", 10.6, 2.6, 1, false, "", C.note, 1.35)]
+  if (pose === "careLeave") return [layer("heart", 10.2, 3.6, 0.85, false, C.sad),
+    layer("crack", 10.2, 3.6, 0.85, flip, "", "detail", 0.45)]
+  if (pose === "careReturn") return [layer("heart", 10.2, 2.8 + bob * 0.5, 0.85, false, C.heart)]
+  if (pose === "privacy") return [
+    layer("shackle", 20.2, 3.8, 1.2, false, "", C.steel, 0.7),
+    layer("lockBody", 20.2, 3.8, 1.2, false, C.gold, "detail", 0.4),
+    layer("keyhole", 20.2, 3.8, 1.2, false, "", "detail", 0.55)]
+  if (pose === "cameraShy") {
+    var cam = [layer("camera", 20.4, 4.2, 1.15, flip, C.steel, "detail", 0.4),
+      layer("lens", 20.4, 4.2, 1.15, flip, "", "detail", 0.55)]
+    return index < 1 ? cam.concat([layer("flash", 20.4, 4.2, 1.15, flip, "", C.note, 0.65)]) : cam
+  }
+  if (pose === "themeShake") {
+    var t = Math.floor(index)
+    if (t < 4) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
+    if (t < 12) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2 + (t % 2 ? 0.35 : -0.35), 11.0, 1, false, "", C.steel, 0.6)]
+    return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
+  }
+  if (pose === "careEat") {
+    var meal = mealStage(index)
+    if (meal === "sniff") return [layer("scent", 22.8, 8.6 + bob, 0.9, false, "", C.steel, 0.6)]
+    if (meal === "down") return [
+      layer("kibble", index % 2 ? 23.2 : 22.6, index % 2 ? 11.6 : 12.5, 1.15, false, "#c8925a", "detail", 0.25),
+      layer("kibble", index % 2 ? 23.8 : 23.5, index % 2 ? 12.6 : 11.2, 0.95, false, "#f2c185")]
+    if (meal === "lick") return [layer("tongue", 19.6, 11.7, 1, false, "#ff8fa3", "detail", 0.3)]
+    if (meal === "content") return [layer("heart", 19.0, 2.4, 0.85, false, C.heart)]
+    return []
+  }
+  if (pose === "boxSit") {
+    var step = boxStep(index)
+    return step === "hide" ? [layer("rustle", 12.0, 8.8, 1, false, "", C.steel, 0.6)] : []
+  }
+  if (pose === "sleep") {
+    var dream = dreamOf(index)
+    if (!dream) return []
+    // Dots rise from her head to a cloud above her back.
+    var bubble = glyph(GLYPH.cloud, 8.8, 2.7, 0.85, false) + " " + glyph(GLYPH.kibble, 13.3, 5.5, 0.7, false) + " " + glyph(GLYPH.kibble, 12.3, 4.5, 1.0, false)
+    var out = [[bubble, C.paper, "detail", 0.4]]
+    return dream === "fish" ? out.concat([layer("fish", 8.9, 2.4, 0.9, false, C.fish, "detail", 0.3)])
+      : out.concat([layer("ball", 8.9, 2.5, 0.9, false, "#e07a5f"), layer("wraps", 8.9, 2.5, 0.9, false, "", "detail", 0.35)])
+  }
+  if (pose === "laserCatch") return index >= 1 ? [layer("question", 19.4, 3.4, 1, flip, "", C.laser, 1.0)] : []
+  if (pose === "eat") {
+    var step = Math.floor(index)
+    if (step === 8) return [layer("tongue", 12.0, 10.3, 1, false, "#ff8fa3", "detail", 0.3)]
+    return step >= 10 ? [layer("heart", 19.4, 5.2 + bob * 0.5, 0.85, false, C.heart)] : []
+  }
+  if (pose === "sniffBowl") return index >= 1 ? [layer("scent", 21.2, 3.4 + bob, 1, false, "", C.steel, 0.6)] : []
+  return []
+}
+// Always exactly BADGE_SLOTS layers so CatIcon can bind fixed ShapePaths.
+function badge(pose, index, mirrored) {
+  var out = badgeLayers(pose, Math.max(0, Math.floor(index)), !!mirrored).slice(0, BADGE_SLOTS)
+  while (out.length < BADGE_SLOTS) out.push(["", "", "", 0])
+  return out
+}
+
+// Theme switch: the new theme's paint lands on her (full colour while she startles, ticks 0–3),
+// then she shakes it off over eight ticks (4–11). 0 = her own coat, 1 = all paint.
+function splashAmount(pose, index) {
+  if (pose !== "themeShake") return 0
+  var i = Math.floor(index)
+  return i < 4 ? 1 : i < 12 ? (12 - i) / 9 : 0
+}
+// Paint drops flung outward, further each shake tick.
+function paintDrops(index) {
+  var d = (Math.floor(index) - 3) * 0.55
+  var spots = [[3.6 - d, 9.4, 0.75], [17.6 + d, 9.0, 0.75], [6.0 - d * 0.6, 4.6 - d * 0.5, 0.6],
+    [16.2 + d * 0.6, 4.0 - d * 0.5, 0.6], [4.8 - d * 0.8, 14.6 + d * 0.2, 0.55], [18.4 + d * 0.8, 14.2 + d * 0.2, 0.55]]
+  return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
+}
+
+// ============================================================================
+// MOMENT ALBUM: which drawn pose and frame counts as which album moment, and the
+// [pose, frame] each album tile is drawn with. momentFor(momentArt(key)) === key.
+// ============================================================================
+var MOMENT_ART = {
+  yarn: ["yarn", 2], pounce: ["pounce", 0], zoomies: ["zoomies", 0], butterflyNose: ["butterfly", 10],
+  laserCatch: ["laserCatch", 0], laserSkid: ["laserMiss", 0], laserMystery: ["laserCatch", 1], ratChase: ["ratChase", 0],
+  boxPeek: ["boxSit", 3], knead: ["knead", 0], groom: ["groom", 6], dreamFish: ["sleep", 5], dreamYarn: ["sleep", 13],
+  napTwitch: ["napTwitch", 1], yawn: ["yawn", 4],
+  treat: ["eat", 10], bowlMeal: ["careEat", 24], hungryMeow: ["hungryMeow", 0], sniffBowl: ["sniffBowl", 1],
+  pet: ["pet", 4], playPet: ["petBow", 0], sleepPet: ["sleepPet", 0], idleBlink: ["idleBlink", 0],
+  returnWake: ["returnWake", 4], meow: ["meow", 5], cameraShy: ["cameraShy", 0], privacy: ["privacy", 0],
+  coding: ["coding", 1], writing: ["writing", 3], reading: ["reading", 0], gaming: ["gaming", 1], chat: ["chat", 4],
+  movie: ["movie", 1], music: ["music", 0],
+  wake: ["wake", 4], tuck: ["tuck", 8], themeShake: ["themeShake", 0], scamper: ["scamper", 1], recover: ["recover", 0],
+  careReturn: ["careReturn", 0]
+}
+function momentArt(key) { return MOMENT_ART[key] || ["rest", 0] }
+// The moment a drawn pose and frame shows, or "" when it isn't album-worthy.
+function momentFor(pose, frame) {
+  var f = Math.floor(frame)
+  if (pose === "butterfly") return f >= 8 && f < 14 ? "butterflyNose" : ""
+  if (pose === "sleep") { var dream = dreamOf(f); return dream === "fish" ? "dreamFish" : dream === "yarn" ? "dreamYarn" : "" }
+  if (pose === "boxSit") return boxStep(f) === "peek" ? "boxPeek" : ""
+  if (pose === "laserCatch") return f >= 1 ? "laserMystery" : "laserCatch"
+  if (pose === "laserMiss") return "laserSkid"
+  if (pose === "eat") return f >= 10 ? "treat" : ""
+  if (pose === "careEat") return mealStage(f) === "lick" ? "bowlMeal" : ""
+  if (pose === "petBow" || pose === "petWiggle" || pose === "petPounce") return "playPet"
+  if (pose === "yawn") return eventIndex(f) === 1 ? "yawn" : ""
+  if (pose === "tuck") return f >= 8 ? "tuck" : ""
+  if (pose === "wake" || pose === "returnWake") return eventIndex(f) >= 1 ? pose : ""
+  var direct = ["yarn", "pounce", "zoomies", "ratChase", "knead", "groom", "napTwitch", "hungryMeow", "sniffBowl",
+    "pet", "sleepPet", "idleBlink", "meow", "cameraShy", "privacy", "coding", "writing", "reading", "gaming", "chat",
+    "movie", "music", "themeShake", "scamper", "recover", "careReturn"]
+  return direct.indexOf(pose) >= 0 ? pose : ""
+}
+
+function reactionFrame(pose, index) {
+  var frames = REACTION_FRAMES[pose]
+  return frames && frames[Math.max(0, Math.min(Math.floor(index), frames.length - 1))]
+}
+
+function reactionPaw(pose, index) {
+  if (pose === "groom") return groomPaw(index)
+  if (pose === "groomPause") return groomPaw(8)
+  if (pose === "privacy" || (pose === "cameraShy" && index < 1)) return COVER_PAW_LEFT + COVER_PAW_RIGHT
+  if (pose === "cameraShy") return COVER_PAW_LEFT
+  if (pose === "laserCatch") return index < 1
+    ? "M 19.4 16.8 Q 19.2 14.4 21.4 14.2 Q 23.6 14.2 23.6 16.0 Q 23.6 16.8 22.6 16.8 Z"
+    : "M 19.8 14.6 Q 19.8 13.4 21.2 13.4 Q 22.6 13.4 22.6 14.4 Q 22.6 15.2 21.2 15.2 Q 19.8 15.2 19.8 14.6 Z"
+  return ""
+}
+
+var PET_BOW = EVENT_BODY.wake[1]
+var PET_WIGGLE = CROUCH_WIGGLE_FRAME
+var PET_POUNCE = POUNCE_FRAME
+
+function hoverHead(direction) {
+  return direction < 0
+    ? "M 14.0 9.6 L 14.6 3.0 L 17.0 5.0 Q 18.2 4.8 19.2 5.2 L 20.6 2.8 L 21.2 6.2 Q 22.6 7.8 22.0 10.0 Q 21.2 11.4 19.2 11.6 Q 16.0 11.6 14.0 9.6 Z"
+    : "M 14.8 9.6 L 15.4 3.0 L 17.8 5.0 Q 19.0 4.8 20.0 5.2 L 21.6 2.8 L 22.0 6.2 Q 23.4 7.8 22.8 10.0 Q 22.0 11.4 20.0 11.6 Q 16.8 11.6 14.8 9.6 Z"
+}
+function hoverFace(direction) {
+  return direction < 0
+    ? "M 16.6 7.0 L 16.6 7.8 M 19.4 7.0 L 19.4 7.8"
+    : "M 18.4 7.0 L 18.4 7.8 M 21.2 7.0 L 21.2 7.8"
+}
+
+function eventIndex(index) { return index < 4 ? 0 : index < 8 ? 1 : 2 }
+
+function sleepPetIndex(index) { return index < 2 ? 0 : index < 8 ? 1 : 2 }
+// ============================================================================
+// SHORT STORIES: each pose plays a beginning, middle and end instead of a loop.
+// ============================================================================
+// Bowl meal (28 frames, then the paw wash): sniff, eat with a chew-up every
+// fourth frame, lick her lips, then sit content.
+function mealStage(index) {
+  var i = Math.floor(index)
+  return i < 2 ? "sniff" : i < 24 ? (i % 6 === 0 ? "chew" : "down") : i < 26 ? "lick" : "content"
+}
+function careHeadDown(index) { return mealStage(index) === "down" }
+function careEatBody(index) {
+  return careHeadDown(index) ? (Math.floor(index) % 2 === 1 ? CARE_LOWERED : CARE_NIBBLE) : CROUCH_FRAME
+}
+var CROUCH_HAPPY = "M 16.6 10.2 Q 17.3 9.4 18.0 10.2 M 19.4 10.2 Q 20.1 9.4 20.8 10.2"
+
+// Butterfly (20 frames): swat at it, it lands on her nose and she goes
+// cross-eyed, then it flutters off and she watches it go.
+function butterflyStage(index) { return index < 8 ? "chase" : index < 14 ? "nose" : "away" }
+var BUTTERFLY_AWAY_PATH = [[13.4, 7.4, 0.55], [15.4, 5.8, 0.6], [17.4, 4.4, 0.65], [19.4, 3.2, 0.7], [21.2, 2.2, 0.75], [22.8, 1.4, 0.75]]
+// Scale a path about its own anchor (ax, ay), then move that anchor to (x, y).
+function scaledTo(path, ax, ay, s, x, y) {
+  var k = 0
+  return path.replace(/-?\d+(?:\.\d+)?/g, function(v) {
+    var odd = k++ % 2
+    return fix2(odd ? y + (parseFloat(v) - ay) * s : x + (parseFloat(v) - ax) * s)
+  })
+}
+
+// Box (one frame per 2.2 s): hop in, settle, duck out of sight, peek with ears
+// and eyes, pop up happy, blink, duck again, peek, settle.
+var BOX_STEPS = ["hop", "sit", "hide", "peek", "happy", "blink", "hide", "peek", "sit"]
+function boxStep(index) { return BOX_STEPS[Math.max(0, Math.min(Math.floor(index), BOX_STEPS.length - 1))] }
+var BOX_HOP_BODY = shifted(BOX_CAT_FRAMES[0], 0, -2.2) + " M 6.6 8.6 L 17.4 8.6 L 17.4 11.4 L 6.6 11.4 Z"
+
+// Nap dreams: every eighth frame (2.4 s each) she dreams for three frames,
+// alternating a fish and a ball of yarn.
+function dreamOf(index) {
+  var i = Math.floor(index)
+  return i % 8 < 5 ? "" : Math.floor(i / 8) % 2 ? "yarn" : "fish"
+}
+
+function body(pose, index) {
+  var reaction = reactionFrame(pose, index)
+  if (reaction) return reaction[0]
+  if (pose === "rest") return EAT_FRAMES[0]
+  if (pose === "careEat") return careEatBody(index)
+  if (pose === "careLeave") return pick(SAD_WALK_FRAMES, index)
+  if (pose === "careReturn") return pick(EVENT_BODY.returnWalk, index)
+  if (pose === "groom") return GROOM_BODY_FRAMES[groomIndex(index)]
+  if (pose === "returnWalk") return pick(EVENT_BODY.returnWalk, index)
+  if (pose === "yarn") return pick(YARN_BODY_FRAMES, index)
+  if (pose === "boxSit") {
+    var box = boxStep(index)
+    return box === "hop" ? BOX_HOP_BODY : box === "hide" ? shifted(BOX_CAT_FRAMES[1], 0, 5.6)
+      : box === "peek" ? BOX_CAT_FRAMES[1] : box === "happy" ? BOX_CAT_FRAMES[2] : BOX_CAT_FRAMES[0]
+  }
+  if (pose === "butterfly") {
+    var flight = butterflyStage(index)
+    return flight === "chase" ? pick(BUTTERFLY_CAT_FRAMES, index) : flight === "nose" ? EAT_FRAMES[0] : EAT_FRAMES[2]
+  }
+  if (pose === "knead") return pick(KNEAD_BODY_FRAMES, index)
+  if (pose === "coding") return pick(CODING_BODY_FRAMES, index)
+  if (pose === "writing") return pick(WRITING_BODY_FRAMES, index)
+  if (pose === "movie") return pick(MOVIE_BODY_FRAMES, index)
+  if (pose === "gaming") return pick(GAMING_BODY_FRAMES, index)
+  if (pose === "reading") return pick(READING_BODY_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FRAMES, index)
+  if (pose === "laserStalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
+  if (pose === "laserPounce") return POUNCE_FRAME
+  if (pose === "laserSwat") return pick(LASER_SWAT_FRAMES, index)
+  if (pose === "petBow") return PET_BOW
+  if (pose === "petWiggle") return index % 2 ? CROUCH_FRAME : PET_WIGGLE
+  if (pose === "petPounce") return PET_POUNCE
+  if (pose === "petLand") return CROUCH_FRAME
+  if (pose === "sleepPet") return EVENT_BODY.sleepPet[sleepPetIndex(index)]
+  if (EVENT_BODY[pose]) return EVENT_BODY[pose][eventIndex(index)]
+  if (pose === "stalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
+  if (pose === "land") return CROUCH_FRAME
+  if (pose === "pounce") return POUNCE_FRAME
+  if (pose === "eat") return treatStep(index)[0]
+  return pick(pose === "sleep" ? SLEEP_FRAMES : WALK_FRAMES, index)
+}
+
+function face(pose, index) {
+  var reaction = reactionFrame(pose, index)
+  if (reaction) return reaction[1]
+  if (pose === "rest") return EAT_FACE_FRAMES[index ? 2 : 0]
+  if (pose === "careEat") {
+    var meal = mealStage(index)
+    return meal === "down"
+      ? (Math.floor(index) % 2 === 1
+        ? "M 18.0 10.6 Q 18.6 10.1 19.2 10.6 M 20.6 10.8 Q 21.2 10.3 21.8 10.8"
+        : "M 18.2 11.2 Q 18.8 10.7 19.4 11.2 M 20.8 11.4 Q 21.4 10.9 22.0 11.4")
+      : meal === "chew" || meal === "lick" || meal === "content" ? CROUCH_HAPPY : CROUCH_OPEN
+  }
+  if (pose === "careLeave") return "M 17.1 7.9 L 18.4 8.3 M 20.1 7.9 L 21.4 8.3"
+  if (pose === "careReturn") return pick(EVENT_FACE.returnWalk, index)
+  if (pose === "groom") return groomFace(index)
+  if (pose === "returnWalk") return pick(EVENT_FACE.returnWalk, index)
+  if (pose === "yarn") return pick(YARN_FACE_FRAMES, index)
+  if (pose === "boxSit") {
+    var step = boxStep(index)
+    return step === "hop" ? shifted(BOX_FACE_FRAMES[0], 0, -2.2) : step === "hide" ? shifted(BOX_FACE_FRAMES[1], 0, 5.6)
+      : step === "peek" ? BOX_FACE_FRAMES[1] : step === "happy" ? BOX_FACE_FRAMES[2]
+      : step === "blink" ? BOX_FACE_FRAMES[3] : BOX_FACE_FRAMES[0]
+  }
+  if (pose === "butterfly") {
+    var look = butterflyStage(index)
+    // Cross-eyed at the butterfly on her nose, then eyes up and to the right as it leaves.
+    return look === "chase" ? pick(BUTTERFLY_FACE_FRAMES, index)
+      : look === "nose" ? "M 11.2 8.7 L 11.2 9.4 M 12.7 8.7 L 12.7 9.4"
+      : "M 10.8 7.0 L 10.8 7.7 M 14.1 7.0 L 14.1 7.7"
+  }
+  if (pose === "knead") return pick(KNEAD_FACE_FRAMES, index)
+  if (pose === "coding") return pick(CODING_FACE_FRAMES, index)
+  if (pose === "writing") return pick(WRITING_FACE_FRAMES, index)
+  if (pose === "movie") return pick(MOVIE_FACE_FRAMES, index)
+  if (pose === "gaming") return pick(GAMING_FACE_FRAMES, index)
+  if (pose === "reading") return pick(READING_FACE_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FACE_FRAMES, index)
+  if (pose === "laserStalk" || pose === "stalk" || pose === "land" || pose === "petLand") return CROUCH_OPEN
+  if (pose === "laserPounce" || pose === "pounce" || pose === "petPounce") return "M 17.6 6.8 L 17.6 7.5 M 20.4 6.8 L 20.4 7.5"
+  if (pose === "laserSwat") return pick(LASER_SWAT_FACE, index)
+  if (pose === "petBow") return "M 17.8 11.0 Q 18.5 11.7 19.2 11.0 M 20.4 11.0 Q 21.1 11.7 21.8 11.0"
+  if (pose === "petWiggle") return CROUCH_OPEN
+  if (pose === "sleepPet") return EVENT_FACE.sleepPet[sleepPetIndex(index)]
+  if (EVENT_FACE[pose]) return EVENT_FACE[pose][eventIndex(index)]
+  if (pose === "walk") return "M 17.4 6.8 L 17.4 7.5 M 20.2 6.8 L 20.2 7.5"
+  if (pose === "eat") return treatStep(index)[1]
+  return pick(pose === "sleep" ? SLEEP_FACE_FRAMES : EAT_FACE_FRAMES, index)
+}
+
+function sleepTail(index) { return pick(SLEEP_TAIL_FRAMES, index) }
+function fish(index) { return FISH_STAGES[treatStep(index)[2]] }
+function sleepZ(index) { return pick(SLEEP_Z_FRAMES, index) }
+function yarnBall(index) { return pick(YARN_BALL_FRAMES, index) }
+function yarnThread(index) { return pick(YARN_THREAD_FRAMES, index) }
+function rat(index) { return pick(RAT_FRAMES, index) }
+function boxProp() { return BOX_PROP_PATH }
+function boxDetail() { return BOX_DETAIL_PATH }
+function boxPaws(index) {
+  var step = boxStep(index)
+  return step === "hide" || step === "peek" ? "" : step === "happy" ? boxRimPaws(-0.2) : boxRimPaws(0)
+}
+function butterfly(index) {
+  var i = Math.floor(index), flight = butterflyStage(i)
+  if (flight === "chase") return pick(BUTTERFLY_FRAMES, i)
+  // Wings slowly open and close on her nose; flapping fast as it flies away.
+  if (flight === "nose") return scaledTo(BUTTERFLY_FRAMES[i % 2 ? 1 : 0], 20.4, 4.8, 0.85, 11.95, 9.7)
+  var at = BUTTERFLY_AWAY_PATH[Math.min(i - 14, BUTTERFLY_AWAY_PATH.length - 1)]
+  return scaledTo(BUTTERFLY_FRAMES[i % 2 ? 1 : 0], 20.4, 4.8, at[2], at[0], at[1])
+}
+function kneadPaws(index) { return pick(KNEAD_PAW_FRAMES, index) }
+function laptopProp() { return LAPTOP_PROP_PATH }
+function laptopScreen(index) { return pick(LAPTOP_SCREEN_FRAMES, index) }
+function typingPaws(index) { return pick(TYPING_PAWS_FRAMES, index) }
+function popcornBucket() { return POPCORN_BUCKET_PATH }
+function popcornTop(index) { return pick(POPCORN_TOP_FRAMES, index) }
+function popcornStripes() { return POPCORN_STRIPES_PATH }
+function popcornKernels(index) { return POPCORN_KERNEL_LINES[pick([0, 0, 1, 1], index)] }
+function headphones(index) { return pick(HEADPHONES_FRAMES, eventIndex(index)) }
+function chatBubble(index) { return pick(CHAT_BUBBLE_FRAMES, index) }
+function chatDots(index) { return pick(CHAT_DOTS_FRAMES, index) }
+function zoomiesDust(index) { return pick(ZOOMIES_DUST_FRAMES, index) }
+function heart(index) { return pick(HEART_FRAMES, index) }
+function musicNote(index) { return pick(NOTE_FRAMES, index) }
+
+function gamepadProp(index) { return pick(GAMEPAD_PROP_FRAMES, index) }
+function gamepadButtons(index) { return pick(GAMEPAD_BUTTONS_FRAMES, index) }
+function glasses(index) { return pick(GLASSES_FRAMES, index) }
+function bookProp() { return BOOK_PROP_PATH }
+function bookLines() { return BOOK_LINES_PATH }
+function fishEye(index) { return treatStep(index)[2] === 0 ? "M 18.1 13.4 L 18.15 13.4" : "" }
+function clipboardProp() { return CLIPBOARD_PATH }
+function clipboardClip() { return CLIPBOARD_CLIP_PATH }
+
+return { VIEWBOX_WIDTH, VIEWBOX_HEIGHT, pick, EAT_FRAMES, EAT_FACE_FRAMES, FISH_STAGES, TREAT_LOOK, TREAT_HAPPY, TREAT_CHEW, TREAT_STEPS, treatStep, curledNapBody, SLEEP_FRAMES, SLEEP_TAIL_FRAMES, SLEEP_FACE_FRAMES, SLEEP_Z_FRAMES, LEG_RADIUS, FLOOR_Y, fix2, limb, shifted, STAND_TORSO, STAND_HEAD, LEG_ROOTS, TAILS, standCat, WALK_SWING, WALK_FRAMES, SAD_WALK_FRAMES, RUN_FRAMES, RUN_FACE_FRAMES, CROUCH_FRAME, CROUCH_WIGGLE_FRAME, CROUCH_CLOSED, CROUCH_PEEK, CROUCH_OPEN, CARE_LOWERED, CARE_NIBBLE, POUNCE_FRAME, GROOM_BODY_FRAMES, groomIndex, groomPaw, groomFace, YARN_BODY_FRAMES, YARN_FACE_FRAMES, YARN_BALL_FRAMES, yarnWraps, YARN_THREAD_FRAMES, BOX_CAT_FRAMES, BOX_FACE_FRAMES, BOX_PROP_PATH, BOX_DETAIL_PATH, boxRimPaws, BOX_PAWS_FRAMES, BUTTERFLY_CAT_FRAMES, BUTTERFLY_FACE_FRAMES, BUTTERFLY_FRAMES, KNEAD_BODY_FRAMES, KNEAD_FACE_FRAMES, KNEAD_PAW_FRAMES, CODING_BODY_FRAMES, CODING_FACE_FRAMES, LAPTOP_PROP_PATH, LAPTOP_SCREEN_FRAMES, TYPING_PAWS_FRAMES, MOVIE_BODY_FRAMES, MOVIE_FACE_FRAMES, POPCORN_BUCKET_PATH, POPCORN_STRIPES_PATH, POPCORN_PILE, POPCORN_PILE_LOW, POPCORN_KERNEL, POPCORN_TOP_FRAMES, POPCORN_KERNEL_LINES, HEADPHONES_FRAMES, CHAT_BUBBLE_FRAMES, CHAT_DOTS_FRAMES, GAMING_BODY_FRAMES, GAMING_FACE_FRAMES, GAMEPAD_PROP_FRAMES, GAMEPAD_BUTTONS_FRAMES, READING_BODY_FRAMES, READING_FACE_FRAMES, GLASSES_FRAMES, BOOK_PROP_PATH, BOOK_LINES_PATH, WRITING_BODY_FRAMES, WRITING_FACE_FRAMES, CLIPBOARD_PATH, CLIPBOARD_CLIP_PATH, WRITING_LINE_Y, PENCIL_DIR, PENCIL_NORMAL, writingStep, writingTip, pencilPoint, handwriting, pencilTip, pencilBody, writingArm, writingPaw, ZOOMIES_DUST_FRAMES, HEART_FRAMES, NOTE_FRAMES, RAT_FRAMES, LASER_SWAT_FRAMES, LASER_SWAT_FACE, EVENT_BODY, EVENT_FACE, MEDIA_TILT_FRAME, LASER_SKID_FRAME, SHY_MOUTH, COVER_PAW_LEFT, COVER_PAW_RIGHT, REACTION_FRAMES, BADGE_COLORS, glyph, GLYPH, BADGE_SLOTS, layer, badgeLayers, badge, splashAmount, paintDrops, MOMENT_ART, momentArt, momentFor, reactionFrame, reactionPaw, PET_BOW, PET_WIGGLE, PET_POUNCE, hoverHead, hoverFace, eventIndex, sleepPetIndex, mealStage, careHeadDown, careEatBody, CROUCH_HAPPY, butterflyStage, BUTTERFLY_AWAY_PATH, scaledTo, BOX_STEPS, boxStep, BOX_HOP_BODY, dreamOf, body, face, sleepTail, fish, sleepZ, yarnBall, yarnThread, rat, boxProp, boxDetail, boxPaws, butterfly, kneadPaws, laptopProp, laptopScreen, typingPaws, popcornBucket, popcornTop, popcornStripes, popcornKernels, headphones, chatBubble, chatDots, zoomiesDust, heart, musicNote, gamepadProp, gamepadButtons, glasses, bookProp, bookLines, fishEye, clipboardProp, clipboardClip }
+})();
+const Pet = (function () {
+function period(hour) {
+  return hour < 6 || hour >= 22 ? "night" : hour < 18 ? "day" : "evening"
+}
+
+// Random values are supplied by the widget so the policy is testable.
+function weatherNextActivity(time, r, calm, weatherTheme) {
+  function restTicks() { return 250 + Math.floor(r * 200) }
+  if (time === "evening") {
+    if (weatherTheme === "storm") {
+      if (r < 0.45) return { pose: "boxSit", ticks: 160 }
+      if (r < 0.80) return { pose: "sleep", ticks: 450 }
+      if (r < 0.92) return { pose: "rest", ticks: restTicks() }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "rain") {
+      if (r < 0.45) return { pose: "sleep", ticks: 450 }
+      if (r < 0.72) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.90) return { pose: "boxSit", ticks: 160 }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "snow") {
+      if (r < 0.55) return { pose: "sleep", ticks: 450 }
+      if (r < 0.78) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.92) return { pose: "boxSit", ticks: 160 }
+      return { pose: "knead", ticks: 44 }
+    }
+    if (weatherTheme === "windy") {
+      if (r < 0.35) return { pose: "rest", ticks: restTicks() }
+      if (r < 0.58) return { pose: "walk", ticks: 65 }
+      if (r < 0.76) return { pose: "play", ticks: 27 }
+      if (r < 0.90) return { pose: "boxSit", ticks: 160 }
+      return { pose: "sleep", ticks: 450 }
+    }
+    return null
+  }
+  if (weatherTheme === "storm") {
+    if (r < 0.32) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.65) return { pose: "boxSit", ticks: 160 }
+    if (r < 0.88) return { pose: "sleep", ticks: 340 }
+    if (r < 0.95) return { pose: "knead", ticks: 44 }
+    return { pose: "groom", ticks: 36 }
+  }
+  if (weatherTheme === "rain") {
+    if (r < 0.34) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.62) return { pose: "sleep", ticks: 340 }
+    if (r < 0.78) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.86) return { pose: "yarn", ticks: 44 }
+    if (r < 0.93) return { pose: "groom", ticks: 36 }
+    return { pose: "knead", ticks: 44 }
+  }
+  if (weatherTheme === "snow") {
+    if (r < 0.30) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.66) return { pose: "sleep", ticks: 360 }
+    if (r < 0.82) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.90) return { pose: "knead", ticks: 44 }
+    if (r < 0.95) return { pose: "walk", ticks: 70 }
+    return { pose: calm ? "groom" : "zoomies", ticks: calm ? 36 : 32 }
+  }
+  if (weatherTheme === "windy") {
+    if (r < 0.28) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.48) return { pose: "walk", ticks: 80 }
+    if (r < 0.68) return { pose: "play", ticks: 27 }
+    if (r < 0.80) return { pose: calm ? "walk" : "zoomies", ticks: calm ? 80 : 32 }
+    if (r < 0.90) return { pose: "yarn", ticks: 44 }
+    if (r < 0.96) return { pose: "boxSit", ticks: 140 }
+    return { pose: "sleep", ticks: 280 }
+  }
+  if (weatherTheme === "autumn") {
+    if (r < 0.34) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.54) return { pose: "walk", ticks: 80 }
+    if (r < 0.68) return { pose: "play", ticks: 27 }
+    if (r < 0.82) return { pose: "sleep", ticks: 300 }
+    if (r < 0.92) return { pose: "boxSit", ticks: 140 }
+    return { pose: "knead", ticks: 44 }
+  }
+  if (weatherTheme === "spring") {
+    if (r < 0.32) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.52) return { pose: "butterfly", ticks: 40 }
+    if (r < 0.68) return { pose: "walk", ticks: 80 }
+    if (r < 0.80) return { pose: "play", ticks: 27 }
+    if (r < 0.92) return { pose: "sleep", ticks: 280 }
+    return { pose: "groom", ticks: 36 }
+  }
+  if (weatherTheme === "summer") {
+    if (r < 0.36) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.66) return { pose: "sleep", ticks: 340 }
+    if (r < 0.78) return { pose: "butterfly", ticks: 40 }
+    if (r < 0.88) return { pose: "walk", ticks: 70 }
+    if (r < 0.95) return { pose: "groom", ticks: 36 }
+    return { pose: "boxSit", ticks: 140 }
+  }
+  if (weatherTheme === "fog") {
+    if (r < 0.42) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.68) return { pose: "sleep", ticks: 320 }
+    if (r < 0.84) return { pose: "boxSit", ticks: 150 }
+    if (r < 0.93) return { pose: "groom", ticks: 36 }
+    return { pose: "walk", ticks: 65 }
+  }
+  if (weatherTheme === "starry") {
+    if (r < 0.40) return { pose: "rest", ticks: restTicks() }
+    if (r < 0.72) return { pose: "sleep", ticks: 340 }
+    if (r < 0.88) return { pose: "boxSit", ticks: 150 }
+    return { pose: "knead", ticks: 44 }
+  }
+  return null
+}
+
+function nextActivity(hour, ateToday, random, calm, previous, weatherTheme) {
+  var time = period(hour)
+  var r = Math.max(0, Math.min(0.999, random))
+  if (time === "night") return { pose: "sleep", ticks: 500 }
+  if (time === "evening" && !ateToday) return { pose: "eat", ticks: 80 }
+  var rest = { pose: "rest", ticks: 250 + Math.floor(r * 200) }
+  if (previous !== "rest" && previous !== "boxSit" && previous !== "sleep") return rest
+  if (weatherTheme && weatherTheme !== "none") {
+    var themed = weatherNextActivity(time, r, calm, weatherTheme)
+    if (themed) return themed
+  }
+  if (time === "evening") {
+    if (r < 0.4) return { pose: "sleep", ticks: 450 }
+    if (r < 0.75) return rest
+    if (r < 0.88) return { pose: "boxSit", ticks: 160 }
+    if (r < 0.96) return { pose: "knead", ticks: 44 }
+    return { pose: "walk", ticks: 65 }
+  }
+  if (r < 0.40) return rest
+  if (r < 0.65) return { pose: "sleep", ticks: 320 }
+  if (r < 0.75) return { pose: "walk", ticks: 80 }
+  if (r < 0.82) return { pose: "boxSit", ticks: 140 }
+  if (r < 0.87) return { pose: "yarn", ticks: 44 }
+  if (r < 0.91) return { pose: "butterfly", ticks: 40 }
+  if (r < 0.95) return { pose: "play", ticks: 27 }
+  if (r < 0.975) return { pose: calm ? "groom" : "zoomies", ticks: calm ? 36 : 32 }
+  return { pose: "knead", ticks: 44 }
+}
+
+// The app lists are data: config/apps.json ships the defaults and the user's
+// ${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/apps.json is merged on top.
+// Checked in this order; "none" makes an app do nothing.
+var ACTIVITIES = ["none", "movie", "coding", "writing", "gaming", "chat", "reading"]
+
+function plainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+function entryList(list) {
+  return (Array.isArray(list) ? list : []).filter(function(entry) { return typeof entry === "string" })
+    .map(function(entry) { return entry.trim().toLowerCase() })
+    .filter(function(entry) { return entry !== "" })
+}
+
+// Merge shipped defaults with the user's file. The user's app entries are
+// checked first, so they win; browsers, players and sites add up.
+function appRules(defaults, user) {
+  var sources = [plainObject(user) ? user : {}, plainObject(defaults) ? defaults : {}]
+  var apps = []
+  sources.forEach(function(source) {
+    var lists = plainObject(source.apps) ? source.apps : {}
+    ACTIVITIES.forEach(function(activity) {
+      var entries = entryList(lists[activity])
+      if (entries.length) apps.push([activity, entries])
+    })
+  })
+  var players = Object.create(null)
+  sources.slice().reverse().forEach(function(source) {
+    var map = plainObject(source.videoPlayers) ? source.videoPlayers : {}
+    Object.keys(map).forEach(function(name) {
+      var canonical = name.trim().toLowerCase()
+      if (canonical) entryList(map[name]).concat([canonical]).forEach(function(id) { players[id] = canonical })
+    })
+  })
+  function joined(key) { return entryList(sources[1][key]).concat(entryList(sources[0][key])) }
+  return { apps: apps, browsers: joined("browsers"), videoPlayers: players,
+    videoSites: joined("videoSites"), notVideoSites: joined("notVideoSites") }
+}
+
+// An entry matches the whole app ID or a whole part of it between . - _ or spaces:
+// "zen" matches "app.zen_browser.zen" but not "zenity"; "steam" matches "steam_app_620".
+function appMatches(id, entry) {
+  for (var at = id.indexOf(entry); at >= 0; at = id.indexOf(entry, at + 1)) {
+    var before = at === 0 ? "." : id.charAt(at - 1)
+    var after = at + entry.length === id.length ? "." : id.charAt(at + entry.length)
+    if (". -_".indexOf(before) >= 0 && ". -_".indexOf(after) >= 0) return true
+  }
+  return false
+}
+
+// Use the app identifier only; window titles can contain private text.
+function windowActivity(appClass, rules) {
+  var id = typeof appClass === "string" ? appClass.trim().toLowerCase() : ""
+  if (!id || !rules) return ""
+  for (var i = 0; i < rules.apps.length; i++) {
+    if (rules.apps[i][1].some(function(entry) { return appMatches(id, entry) }))
+      return rules.apps[i][0] === "none" ? "" : rules.apps[i][0]
+  }
+  return isBrowser(id, rules) ? "reading" : ""
+}
+
+function batteryGate(armed, present, percent, discharging, charging) {
+  if (!present || !isFinite(percent)) return { armed: armed, panic: false }
+  if (charging || percent >= 25) armed = true
+  if (armed && discharging && percent <= 20) return { armed: false, panic: true }
+  return { armed: armed, panic: false }
+}
+
+function playStage(tick) {
+  return tick < 10 ? "stalk" : tick < 15 ? "pounce" : "land"
+}
+
+function playPetStage(tick) {
+  return tick < 8 ? "petBow" : tick < 15 ? "petWiggle" : tick < 20 ? "petPounce" : "petLand"
+}
+
+function walkFrame(tick) {
+  return [2, 1, 0, 1][Math.floor(tick / 5) % 4]
+}
+
+function periodEvent(previous, current, hour) {
+  if (previous === "night" && current === "day" && hour >= 6 && hour < 10) return "wake"
+  if (previous && previous !== "night" && current === "night") return "tuck"
+  return ""
+}
+
+function clickReaction(action, motionEnabled, cooldown) {
+  if (!motionEnabled || cooldown > 0) return ""
+  if (action === "sleep") return "sleepPet"
+  if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) return "playPet"
+  if (["rest", "walk", "returnWalk", "glance", "yawn", "groom", "boxSit", "knead", "coding", "writing", "movie", "music", "gaming", "reading", "chat"].indexOf(action) >= 0) return "pet"
+  return ""
+}
+
+function recoveryEdge(scarred, wasCharging, charging) {
+  return !!scarred && !wasCharging && !!charging
+}
+
+function canStartEvent(action) {
+  return action !== "eat" && action !== "treat" && action !== "panic" && action !== "ratChase" && action !== "recover"
+    && action !== "wake" && action !== "tuck"
+}
+
+function canMeow(action, visible, motionEnabled, dnd, pendingVital, lastAt, now) {
+  if (!visible || !motionEnabled || dnd !== false || pendingVital) return false
+  if (["rest", "walk", "play", "yarn", "butterfly", "boxSit", "knead", "coding", "writing", "movie", "music", "gaming", "reading", "chat", "sleep", "groom"].indexOf(action) < 0) return false
+  return lastAt < 0 || (now >= lastAt && now - lastAt >= 30000)
+}
+
+function canAmbient(action, visible, motionEnabled, pendingVital, lastAt, now, time) {
+  if (!visible || !motionEnabled || pendingVital || time === "night") return false
+  if (action !== "rest" && action !== "boxSit") return false
+  return lastAt < 0 || now - lastAt >= 60000
+}
+
+function canRatChase(action, visible, motionEnabled) {
+  if (!visible || !motionEnabled) return false
+  return action !== "eat"
+}
+
+// Hovering the lane is an explicit request to play, so the laser also interrupts the
+// focused-app poses (she returns to them afterwards); only care, events and night block it.
+var LASER_ACTIONS = ["rest", "sleep", "walk", "boxSit", "groom", "knead", "play", "yarn", "butterfly", "music",
+  "movie", "coding", "writing", "reading", "gaming", "chat"]
+function canLaser(action, time, visible, motionEnabled, pendingVital) {
+  return (time === "day" || time === "evening") && visible && motionEnabled && !pendingVital
+    && LASER_ACTIONS.includes(action)
+}
+
+// App IDs, desktop entries and MPRIS service IDs reduce to one lower-case key.
+function appKey(appId) {
+  if (typeof appId !== "string") return ""
+  return appId.trim().toLowerCase()
+    .replace(/^org\.mpris\.mediaplayer2\./, "")
+    .replace(/(?:\.desktop|\.instance[0-9_]+)$/, "")
+}
+
+// Known video players match by exact ID or alias from the rules' videoPlayers.
+function videoPlayer(appId, rules) {
+  var id = appKey(appId)
+  return rules && Object.prototype.hasOwnProperty.call(rules.videoPlayers, id) ? rules.videoPlayers[id] : ""
+}
+
+// Only the host of a player's xesam:url is read; path, query and track title stay private.
+// A listed site matches itself and its subdomains.
+function videoSite(url, rules) {
+  var host = /^https?:\/\/([^\/?#:]+)/i.exec(typeof url === "string" ? url : "")
+  if (!host || !rules) return false
+  var name = host[1].toLowerCase()
+  function listed(sites) {
+    return sites.some(function(site) { return name === site || name.slice(-site.length - 1) === "." + site })
+  }
+  return listed(rules.videoSites) && !listed(rules.notVideoSites)
+}
+
+function isBrowser(appId, rules) {
+  var id = appKey(appId)
+  return !!id && !!rules && rules.browsers.some(function(entry) { return appMatches(id, entry) })
+}
+
+// Gecko sends the page URL, so only video sites count. Chromium sends none.
+// ponytail: a playing Chromium browser always counts as video, so YouTube Music there gets popcorn too.
+function browserVideo(playerIds, url, rules) {
+  if (!(playerIds || []).some(function(id) { return isBrowser(id, rules) })) return false
+  return typeof url === "string" && url !== "" ? videoSite(url, rules) : true
+}
+
+// playingVideoPlayers holds native video players and "browser" for a browser playing video.
+function mediaPose(playing, focusedAppId, playingVideoPlayers, time, rules) {
+  if (!playing || (time !== "day" && time !== "evening")) return ""
+  var focused = videoPlayer(focusedAppId, rules) || (isBrowser(focusedAppId, rules) ? "browser" : "")
+  if (focused && (playingVideoPlayers || []).some(function(id) { return (videoPlayer(id, rules) || id) === focused }))
+    return "movie"
+  return "music"
+}
+
+// A still-focused app gets its pose again after three quiet minutes.
+function focusRepeat(activity, lastAt, now) {
+  return !!activity && activity !== "movie" && (lastAt < 0 || now - lastAt >= 180000)
+}
+
+// Express quiet-state intervals in 120 ms ticks; moving poses still use one.
+function tickStride(action) {
+  if (action === "sleep") return 20
+  if (action === "rest" || action === "boxSit") return 12
+  return action === "music" ? 7 : 1
+}
+
+function laserMoved(previous, current) {
+  var dx = current.x - previous.x
+  var dy = current.y - previous.y
+  return dx * dx + dy * dy >= 9
+}
+
+function laserDotCenter(x, laneWidth, diameter) {
+  var radius = Math.min(laneWidth, diameter) / 2
+  return Math.max(radius, Math.min(laneWidth - radius, x))
+}
+
+var laserSwatReach = 11
+var laserPounceRange = 26
+
+function laserStep(catCenterX, laserX, currentFacingLeft, laserStillTicks) {
+  var dx = laserX - catCenterX
+  var dist = Math.abs(dx)
+  var facingLeft = dist > 3 ? (dx < 0) : !!currentFacingLeft
+  if (dist > laserPounceRange) {
+    return { pose: "laserChase", speed: 3.4, facingLeft: facingLeft }
+  }
+  if (dist > laserSwatReach) {
+    if (laserStillTicks >= 4) {
+      return { pose: "laserPounce", speed: 2.6, facingLeft: facingLeft }
+    }
+    return { pose: "laserStalk", speed: 1.1, facingLeft: facingLeft }
+  }
+  return { pose: "laserSwat", speed: 0, facingLeft: facingLeft }
+}
+
+// After a catch she only checks under her paw if the dot really went somewhere:
+// out of swatting reach, or behind her back.
+function laserGone(catCenterX, laserX, facingLeft) {
+  var dx = laserX - catCenterX
+  return Math.abs(dx) > laserSwatReach || (facingLeft ? dx > 3 : dx < -3)
+}
+
+// Speed is the distance covered in one tick toward the target.
+function laserOutcome(center, target, speed) {
+  var reach = Math.min(laserPounceRange, laserSwatReach + Math.max(0, speed))
+  return Math.abs(target - center) <= reach ? "laserCatch" : "laserMiss"
+}
+
+function workspaceDirection(previous, current) {
+  return previous > 0 && current > 0 && previous !== current ? (current > previous ? 1 : -1) : 0
+}
+
+function napNext(random) { return random < 0.5 ? "sleep" : "wake" }
+
+function canWakeFromIdle(action, time, visible, motionEnabled, pendingVital) {
+  return time !== "night" && visible && motionEnabled && !pendingVital
+    && ["sleep", "rest", "boxSit"].includes(action)
+}
+
+function idleGreeting(elapsedMs) {
+  return elapsedMs >= 5 * 60 * 1000 ? "returnWake" : "idleBlink"
+}
+
+function weatherReaction(previousTheme, nextTheme, action, timePeriod, visible, motionEnabled, pendingVital) {
+  if (!visible || !motionEnabled || pendingVital || timePeriod === "night") return ""
+  if (!nextTheme || nextTheme === "none" || nextTheme === previousTheme) return ""
+  if (action !== "rest" && action !== "walk" && action !== "boxSit") return ""
+  if (nextTheme === "storm") return action === "boxSit" ? "" : "boxSit"
+  if (nextTheme === "rain") return action === "walk" ? "boxSit" : ""
+  if (nextTheme === "windy") return "play"
+  if (nextTheme === "spring") return "butterfly"
+  if (nextTheme === "snow") return action === "walk" ? "sleep" : ""
+  return ""
+}
+
+if (typeof module !== "undefined") module.exports = {
+  period: period, nextActivity: nextActivity, windowActivity: windowActivity,
+  appRules: appRules, appMatches: appMatches,
+  batteryGate: batteryGate, playStage: playStage, playPetStage: playPetStage,
+  walkFrame: walkFrame, periodEvent: periodEvent, clickReaction: clickReaction,
+  recoveryEdge: recoveryEdge, canStartEvent: canStartEvent,
+  canMeow: canMeow, canAmbient: canAmbient, canRatChase: canRatChase,
+  canLaser: canLaser, laserMoved: laserMoved, laserDotCenter: laserDotCenter, laserStep: laserStep,
+  laserOutcome: laserOutcome, laserGone: laserGone, videoPlayer: videoPlayer, mediaPose: mediaPose,
+  videoSite: videoSite, isBrowser: isBrowser, browserVideo: browserVideo,
+  focusRepeat: focusRepeat, tickStride: tickStride,
+  workspaceDirection: workspaceDirection,
+  napNext: napNext, canWakeFromIdle: canWakeFromIdle, idleGreeting: idleGreeting,
+  weatherReaction: weatherReaction
+}
+
+return { period, weatherNextActivity, nextActivity, ACTIVITIES, plainObject, entryList, appRules, appMatches, windowActivity, batteryGate, playStage, playPetStage, walkFrame, periodEvent, clickReaction, recoveryEdge, canStartEvent, canMeow, canAmbient, canRatChase, LASER_ACTIONS, canLaser, appKey, videoPlayer, videoSite, isBrowser, browserVideo, mediaPose, focusRepeat, tickStride, laserMoved, laserDotCenter, laserSwatReach, laserPounceRange, laserStep, laserGone, laserOutcome, workspaceDirection, napNext, canWakeFromIdle, idleGreeting, weatherReaction }
+})();
+const Appearance = (function () {
+// Hex is the only user-entered color format. Keep parsing strict so a typo
+// never reaches the SVG renderer as transparent or black.
+function normalizeHex(value) {
+  var text = String(value === undefined || value === null ? "" : value).trim().toLowerCase()
+  if (text.charAt(0) !== "#") text = "#" + text
+  return /^#[0-9a-f]{6}$/.test(text) ? text : ""
+}
+
+function channel(value) {
+  var c = value / 255
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+}
+
+function luminance(hex) {
+  var color = normalizeHex(hex)
+  if (!color) return 0
+  return 0.2126 * channel(parseInt(color.substr(1, 2), 16))
+    + 0.7152 * channel(parseInt(color.substr(3, 2), 16))
+    + 0.0722 * channel(parseInt(color.substr(5, 2), 16))
+}
+
+// Eyes and knockout lines need to read against the chosen coat, not just the
+// theme background. Pick whichever of near-black / near-white contrasts more.
+function contrastInk(hex) {
+  var l = luminance(hex)
+  var darkRatio = (l + 0.05) / 0.05
+  var lightRatio = 1.05 / (l + 0.05)
+  return darkRatio >= lightRatio ? "#101010" : "#f7f7f7"
+}
+
+// A QML colour's 0–1 channels as "#rrggbb", so theme colours can use contrastInk.
+function hexFromRgb(r, g, b) {
+  function two(v) { return ("0" + Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255).toString(16)).slice(-2) }
+  return "#" + two(r) + two(g) + two(b)
+}
+
+if (typeof module !== "undefined") module.exports = {
+  normalizeHex: normalizeHex,
+  hexFromRgb: hexFromRgb,
+  luminance: luminance,
+  contrastInk: contrastInk
+}
+
+return { normalizeHex, channel, luminance, contrastInk, hexFromRgb }
+})();
+const Weather = (function () {
+var SEASON_ALIASES = {
+  "": "auto",
+  "auto": "auto",
+  "off": "off",
+  "none": "off",
+  "false": "off",
+  "rain": "rain",
+  "rainy": "rain",
+  "drizzle": "rain",
+  "monsoon": "rain",
+  "storm": "storm",
+  "stormy": "storm",
+  "thunder": "storm",
+  "thunderstorm": "storm",
+  "wind": "windy",
+  "windy": "windy",
+  "breeze": "windy",
+  "breezy": "windy",
+  "autumn": "autumn",
+  "fall": "autumn",
+  "snow": "snow",
+  "snowy": "snow",
+  "winter": "snow",
+  "frost": "snow",
+  "spring": "spring",
+  "blossom": "spring",
+  "petals": "spring",
+  "summer": "summer",
+  "sunny": "summer",
+  "clear": "summer",
+  "fog": "fog",
+  "foggy": "fog",
+  "mist": "fog",
+  "misty": "fog",
+  "cloudy": "fog",
+  "overcast": "fog",
+  "night": "starry",
+  "starry": "starry",
+  "stars": "starry"
+}
+
+var VALID_THEMES = ["rain", "storm", "windy", "autumn", "snow", "spring", "summer", "fog", "starry"]
+
+var ICON_MAP = {
+  "\ue30d": { condition: "clear", isNight: false },
+  "\ue32b": { condition: "clear", isNight: true },
+  "\ue302": { condition: "partlyCloudy", isNight: false },
+  "\ue32e": { condition: "partlyCloudy", isNight: true },
+  "\ue33d": { condition: "cloudy", isNight: false },
+  "\ue313": { condition: "fog", isNight: false },
+  "\ue346": { condition: "fog", isNight: true },
+  "\ue308": { condition: "lightRain", isNight: false },
+  "\ue333": { condition: "lightRain", isNight: true },
+  "\ue318": { condition: "rain", isNight: false },
+  "\ue31d": { condition: "storm", isNight: false },
+  "\ue30a": { condition: "lightSnow", isNight: false },
+  "\ue327": { condition: "lightSnow", isNight: true },
+  "\ue31a": { condition: "snow", isNight: false },
+  "\ue3ad": { condition: "sleet", isNight: false }
+}
+
+// Normalize a user season/theme setting or alias; invalid values return "".
+function normalizeSeason(value) {
+  if (value === false) return "off"
+  if (typeof value !== "string") return ""
+  var key = value.trim().toLowerCase()
+  return Object.prototype.hasOwnProperty.call(SEASON_ALIASES, key) ? SEASON_ALIASES[key] : ""
+}
+
+// Map an omarchy-weather-icon Nerd Font glyph to a normalized condition and day/night flag.
+function parseWeatherIcon(glyph) {
+  var key = typeof glyph === "string" ? glyph.trim() : ""
+  if (!key) return { condition: "unknown", isNight: false }
+  var entry = ICON_MAP[key]
+  return entry ? { condition: entry.condition, isNight: entry.isNight } : { condition: "unknown", isNight: false }
+}
+
+// Parse temperature and wind from omarchy-weather-status output regardless of locale wording.
+function parseWeatherStatus(text) {
+  var raw = typeof text === "string" ? text.trim() : ""
+  var result = { tempC: null, tempText: "", windKmh: null, windDir: -1 }
+  if (!raw) return result
+
+  var tempMatch = /([+-]?\d+(?:\.\d+)?)\s*°\s*([CF])/i.exec(raw)
+  if (tempMatch) {
+    var tempVal = parseFloat(tempMatch[1])
+    var unit = tempMatch[2].toUpperCase()
+    if (isFinite(tempVal)) {
+      result.tempC = unit === "F" ? Math.round(((tempVal - 32) * 5 / 9) * 10) / 10 : Math.round(tempVal * 10) / 10
+      result.tempText = (tempVal < 0 ? "-" + Math.abs(tempVal) : String(tempVal)) + "°" + unit
+    }
+  }
+
+  var windMatch = /([↑↗→↘↓↙←↖])?\s*(\d+(?:\.\d+)?)\s*(km\/h|kmh|mph|m\/s)/i.exec(raw)
+  if (windMatch) {
+    var arrow = windMatch[1] || ""
+    var speedVal = parseFloat(windMatch[2])
+    var windUnit = windMatch[3].toLowerCase()
+    if (isFinite(speedVal)) {
+      var kmh = windUnit === "mph" ? speedVal * 1.60934 : windUnit === "m/s" ? speedVal * 3.6 : speedVal
+      result.windKmh = Math.round(kmh * 10) / 10
+    }
+    if ("→↗↘".indexOf(arrow) >= 0) result.windDir = 1
+    else if ("←↖↙".indexOf(arrow) >= 0) result.windDir = -1
+  }
+  return result
+}
+
+// Parse combined two-line stdout from `omarchy-weather-icon` and `omarchy-weather-status`.
+function parseWeatherOutput(output) {
+  var lines = typeof output === "string" ? output.split(/\r?\n/) : []
+  var glyph = (lines[0] || "").trim()
+  var statusLine = lines.slice(1).join(" ").trim()
+  var icon = parseWeatherIcon(glyph)
+  var status = parseWeatherStatus(statusLine)
+  return {
+    iconGlyph: glyph,
+    condition: icon.condition,
+    isNight: icon.isNight,
+    tempC: status.tempC,
+    tempText: status.tempText,
+    windKmh: status.windKmh,
+    windDir: status.windDir
+  }
+}
+
+function seasonFromMonth(monthIndex) {
+  var m = typeof monthIndex === "number" && isFinite(monthIndex) ? ((Math.floor(monthIndex) % 12) + 12) % 12 : 3
+  if (m === 11 || m <= 1) return "snow"
+  if (m <= 4) return "spring"
+  if (m <= 7) return "summer"
+  return "autumn"
+}
+
+function windStrength(windKmh) {
+  if (windKmh === null || windKmh === undefined || !isFinite(windKmh)) return 0
+  if (windKmh >= 30) return 1.0
+  if (windKmh >= 20) return 0.75
+  if (windKmh >= 12) return 0.4
+  return 0.15
+}
+
+// Night sky on the bar: the moon (and the summer sun) sits on the side away from the bowl, just past
+// Kitty's resting spot so she doesn't cover it, and the stars and night motes spread over eight even
+// slots between the moon and the bowl. Positions are fractions of the widget's width and height.
+// Kitty rests at the start of her lane: the left edge with the bowl on the right, or just right of a
+// left bowl (bowl 24 of 138 units wide, cat about 22).
+var SKY_STAR_SLOTS = [0, 2, 4, 5, 7]
+var SKY_MOTE_SLOTS = [1, 3, 6]
+
+function skyHash(index, salt) {
+  var x = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
+function skyLayout(bowlLeft) {
+  var from = bowlLeft ? 0.38 : 0.3
+  var to = bowlLeft ? 0.85 : 0.78
+  var slotU = function (slot) {
+    return from + (slot + 0.5 + (skyHash(slot, 53) - 0.5) * 0.45) / 8 * (to - from)
+  }
+  return {
+    moonU: bowlLeft ? 0.93 : 0.22,
+    stars: SKY_STAR_SLOTS.map(function (slot, k) {
+      return { u: slotU(slot), v: (k % 2 === 0 ? 0.1 : 0.26) + skyHash(k, 52) * 0.12 }
+    }),
+    motes: SKY_MOTE_SLOTS.map(function (slot, k) {
+      return { u: slotU(slot), v: 0.2 + skyHash(k, 54) * 0.25 }
+    })
+  }
+}
+
+// Derive the active visual theme from live weather, optional user/test override, and calendar month.
+function resolveTheme(weather, overrideSeason, monthIndex) {
+  var override = normalizeSeason(overrideSeason)
+  if (override === "off") {
+    return { theme: "none", intensity: 0, windLevel: 0, windDir: -1, isNight: false }
+  }
+  if (VALID_THEMES.indexOf(override) >= 0) {
+    return {
+      theme: override,
+      intensity: override === "fog" ? 0.85 : 1.0,
+      windLevel: override === "windy" || override === "storm" ? 1.0 : override === "autumn" || override === "rain" ? 0.45 : 0.2,
+      windDir: weather && weather.windDir ? weather.windDir : -1,
+      isNight: override === "starry"
+    }
+  }
+
+  if (!weather) return { theme: "none", intensity: 0, windLevel: 0, windDir: -1, isNight: false }
+  var cond = weather.condition || "unknown"
+  var tempC = weather.tempC !== undefined ? weather.tempC : null
+  var windKmh = weather.windKmh !== undefined ? weather.windKmh : null
+  var windDir = weather.windDir || -1
+  var isNight = !!weather.isNight
+  var windLevel = windStrength(windKmh)
+
+  if (cond === "unknown" && windKmh === null && tempC === null) {
+    return { theme: "none", intensity: 0, windLevel: 0, windDir: windDir, isNight: false }
+  }
+  if (cond === "storm") {
+    return { theme: "storm", intensity: 1.0, windLevel: Math.max(0.7, windLevel), windDir: windDir, isNight: isNight }
+  }
+  if (cond === "snow" || cond === "lightSnow") {
+    return { theme: "snow", intensity: cond === "snow" ? 1.0 : 0.65, windLevel: windLevel, windDir: windDir, isNight: isNight }
+  }
+  if (cond === "rain" || cond === "lightRain" || cond === "sleet") {
+    return { theme: "rain", intensity: cond === "rain" ? 1.0 : 0.6, windLevel: windLevel, windDir: windDir, isNight: isNight }
+  }
+  if (windKmh !== null && windKmh >= 20) {
+    return { theme: "windy", intensity: windKmh >= 30 ? 1.0 : 0.75, windLevel: windLevel, windDir: windDir, isNight: isNight }
+  }
+  if (cond === "fog" || cond === "cloudy") {
+    return { theme: "fog", intensity: cond === "fog" ? 1.0 : 0.6, windLevel: windLevel, windDir: windDir, isNight: isNight }
+  }
+  if (isNight && (cond === "clear" || cond === "partlyCloudy")) {
+    return { theme: "starry", intensity: cond === "clear" ? 1.0 : 0.65, windLevel: windLevel, windDir: windDir, isNight: true }
+  }
+  if (cond === "clear" || cond === "partlyCloudy") {
+    var seasonal = "summer"
+    var intensity = 1.0
+    if (tempC !== null && isFinite(tempC)) {
+      if (tempC <= 1) { seasonal = "snow"; intensity = 0.45 }
+      else if (tempC < 12) { seasonal = "autumn"; intensity = 0.7 }
+      else if (tempC < 22) { seasonal = "spring"; intensity = 0.75 }
+      else { seasonal = "summer"; intensity = 1.0 }
+    } else {
+      seasonal = seasonFromMonth(monthIndex)
+      intensity = seasonal === "snow" ? 0.45 : seasonal === "summer" ? 1.0 : 0.75
+    }
+    return { theme: seasonal, intensity: intensity, windLevel: windLevel, windDir: windDir, isNight: false }
+  }
+
+  return { theme: "none", intensity: 0, windLevel: 0, windDir: windDir, isNight: false }
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    VALID_THEMES: VALID_THEMES,
+    normalizeSeason: normalizeSeason,
+    parseWeatherIcon: parseWeatherIcon,
+    parseWeatherStatus: parseWeatherStatus,
+    parseWeatherOutput: parseWeatherOutput,
+    seasonFromMonth: seasonFromMonth,
+    windStrength: windStrength,
+    resolveTheme: resolveTheme,
+    skyLayout: skyLayout
+  }
+}
+
+return { SEASON_ALIASES, VALID_THEMES, ICON_MAP, normalizeSeason, parseWeatherIcon, parseWeatherStatus, parseWeatherOutput, seasonFromMonth, windStrength, SKY_STAR_SLOTS, SKY_MOTE_SLOTS, skyHash, skyLayout, resolveTheme }
+})();
+(function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
+  const $ = s => document.querySelector(s)
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+  const state = {
+    current: 0,
+    coat: defaultTheme.foreground,
+    customCoat: false,
+    windDir: -1,
+    pose: "auto",
+    speed: 1,
+    playing: !reduce
+  }
+
+  const TINT = {
+    storm: "#4a6fa5", rain: "#5b9bd5", snow: "#9bd0ff",
+    windy: "#d99b38", autumn: "#d99b38", spring: "#f4a6b8",
+    summer: "#f6c453", starry: "#5c6bc0", fog: defaultTheme.foreground, none: "transparent"
+  }
+
+  const POSE_LABELS = {
+    rest: "rest", walk: "walk", sleep: "sleep", boxSit: "boxSit", play: "play (stalk/pounce)",
+    butterfly: "butterfly", yarn: "yarn", knead: "knead", groom: "groom", zoomies: "zoomies"
+  }
+
+  function routineFor(entry) {
+    const seen = []
+    if (entry.reactionPose) seen.push(entry.reactionPose)
+    for (let s = 0; s < 100; s++) {
+      const p = Pet.nextActivity(12, false, s / 100, false, "rest", entry.id).pose
+      if (!seen.includes(p)) seen.push(p)
+    }
+    return seen
+  }
+
+  function lighter(hex, factor) {
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+    let h = 0, s = max ? d / max : 0, v = max * factor
+    if (d) h = (max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6
+    if (v > 1) { s = Math.max(0, s - (v - 1)); v = 1 }
+    const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), u = v * (1 - (1 - f) * s)
+    ;[r, g, b] = [[v, u, p], [q, v, p], [p, v, u], [p, q, v], [u, p, v], [v, p, q]][i % 6]
+    return "#" + [r, g, b].map(c => Math.round(c * 255).toString(16).padStart(2, "0")).join("")
+  }
+
+  function hash(index, salt) {
+    const x = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453
+    return x - Math.floor(x)
+  }
+
+  function createSim(entry) {
+    const particles = Array.from({ length: 10 }, (_, i) => ({
+      u: hash(i, 1), v: hash(i, 2), phase: hash(i, 3) * Math.PI * 2,
+      speed: 0.75 + hash(i, 4) * 0.55, rot: hash(i, 5) * 360
+    }))
+    const streaks = Array.from({ length: 4 }, (_, j) => ({
+      u: hash(j, 11), v: 0.14 + hash(j, 12) * 0.64,
+      phase: hash(j, 13) * Math.PI * 2, speed: 0.8 + hash(j, 14) * 0.45
+    }))
+    const splashes = Array.from({ length: 3 }, (_, k) => ({ u: 0.2 + k * 0.28, life: 0 }))
+    if (entry.id === "starry") {
+      Weather.skyLayout(false).motes.forEach((m, k) => {
+        Object.assign(particles[k], { homeU: m.u, homeV: m.v, u: m.u, v: m.v })
+      })
+    }
+    const routine = routineFor(entry)
+    return {
+      entry, routine, routineIdx: 0, poseTick: 0, x: 42, left: false,
+      elapsed: 0, flashAlpha: 0, nextFlashAt: 2.8, particles, streaks, splashes
+    }
+  }
+
+  function activeCount(entry) {
+    if (entry.id === "storm") return 10
+    if (entry.id === "rain") return Math.max(5, Math.round(5 + 5 * entry.intensity))
+    if (entry.id === "snow") return Math.max(4, Math.round(4 + 6 * entry.intensity))
+    if (entry.id === "windy") return 6
+    if (entry.id === "autumn") return 5
+    if (entry.id === "spring") return 7
+    if (entry.id === "summer") return 6
+    if (entry.id === "fog") return 2
+    if (entry.id === "starry") return 3
+    return 0
+  }
+
+  function poseSpeed(pose, tick) {
+    if (pose === "walk") return 0.34
+    if (pose === "zoomies") return 2.8
+    if (pose === "yarn") return tick % 8 === 3 || tick % 8 === 4 ? 0.65 : 0
+    if (pose === "butterfly") return tick < 16 && (tick % 6 === 2 || tick % 6 === 3) ? 0.65 : 0
+    if (pose === "play" && Pet.playStage(tick % 27) === "pounce") return [0.8, 1.7, 2.2, 1.7, 0.8][(tick % 27) - 10]
+    return 0
+  }
+
+  function currentPoseFor(sim) {
+    return state.pose === "auto" ? sim.routine[sim.routineIdx % sim.routine.length] : state.pose
+  }
+
+  function stepSimCat(sim) {
+    const pose = currentPoseFor(sim)
+    sim.poseTick++
+    const speed = poseSpeed(pose, sim.poseTick)
+    if (speed > 0) {
+      sim.x += sim.left ? -speed : speed
+      if (sim.x <= 2) { sim.x = 2; sim.left = false }
+      else if (sim.x >= 90) { sim.x = 90; sim.left = true }
+    } else if (pose !== "walk" && pose !== "play" && pose !== "butterfly" && pose !== "yarn" && pose !== "zoomies") {
+      sim.left = false
+    }
+    if (state.pose === "auto" && sim.poseTick >= 30) {
+      sim.poseTick = 0
+      sim.routineIdx = (sim.routineIdx + 1) % sim.routine.length
+    }
+  }
+
+  function stepSim(sim, dt) {
+    const t = sim.entry.id
+    if (t === "none") return
+    sim.elapsed += dt
+    const dir = state.windDir
+    const windLevel = sim.entry.windLevel
+
+    if (t === "storm") {
+      if (sim.elapsed >= sim.nextFlashAt) {
+        sim.flashAlpha = 0.28
+        sim.nextFlashAt = sim.elapsed + 3.8 + hash(Math.floor(sim.elapsed * 10), 21) * 3.5
+      } else if (sim.flashAlpha > 0) {
+        sim.flashAlpha = Math.max(0, sim.flashAlpha - dt * 1.5)
+      }
+    } else sim.flashAlpha = 0
+
+    for (const s of sim.streaks) {
+      const horiz = t === "fog" ? 0.09 : (t === "storm" ? 0.62 : 0.48)
+      s.u += dir * horiz * s.speed * dt
+      if (s.u > 1.25) s.u = -0.25
+      else if (s.u < -0.25) s.u = 1.25
+    }
+
+    const count = activeCount(sim.entry)
+    for (let i = 0; i < count; i++) {
+      const p = sim.particles[i]
+      p.phase += dt * (t === "windy" ? 5.2 : 2.6)
+      if (t === "rain" || t === "storm") {
+        p.v += (t === "storm" ? 2.4 : 1.85) * p.speed * dt
+        p.u = (p.u + dir * (t === "storm" ? 0.48 : 0.22 + windLevel * 0.22) * p.speed * dt + 1) % 1
+        if (p.v >= 0.96) {
+          if (i < sim.splashes.length) { sim.splashes[i].u = p.u; sim.splashes[i].life = 1 }
+          p.v = -0.08
+          p.u = (p.u + 0.17 + hash(i, Math.floor(sim.elapsed * 7)) * 0.25) % 1
+        }
+      } else if (t === "windy" || t === "autumn") {
+        p.u += dir * (t === "windy" ? 0.56 : 0.16) * p.speed * dt
+        p.v += (t === "windy" ? 0.08 : 0.22) * p.speed * dt + Math.sin(p.phase) * (t === "windy" ? 0.22 : 0.12) * dt
+        p.rot = (p.rot + dir * (t === "windy" ? 190 : 70) * p.speed * dt) % 360
+        if (p.u > 1.08) p.u = -0.08
+        else if (p.u < -0.08) p.u = 1.08
+        if (p.v > 1.05) p.v = 0.05 + hash(i, 31) * 0.35
+        else if (p.v < 0.02) p.v = 0.15 + hash(i, 33) * 0.65
+      } else if (t === "snow") {
+        p.v += 0.34 * p.speed * dt
+        p.u += (Math.sin(p.phase) * 0.09 + dir * windLevel * 0.14) * dt
+        p.rot = (p.rot + 35 * dt) % 360
+        if (p.v > 1.04) { p.v = -0.06; p.u = hash(i + Math.floor(sim.elapsed), 41) }
+        if (p.u > 1.05) p.u = -0.05
+        else if (p.u < -0.05) p.u = 1.05
+      } else if (t === "spring") {
+        p.v += 0.24 * p.speed * dt
+        p.u += (dir * 0.14 + Math.cos(p.phase) * 0.06) * p.speed * dt
+        p.rot = Math.sin(p.phase) * 28
+        if (p.v > 1.05) p.v = -0.06
+        if (p.u > 1.06) p.u = -0.06
+        else if (p.u < -0.06) p.u = 1.06
+      } else if (t === "summer") {
+        p.v -= 0.11 * p.speed * dt
+        p.u += Math.sin(p.phase * 0.7) * 0.04 * dt
+        if (p.v < -0.06) p.v = 0.98
+        if (p.u > 1.04) p.u = -0.04
+        else if (p.u < -0.04) p.u = 1.04
+      } else if (t === "fog") {
+        p.u += dir * 0.07 * p.speed * dt
+        if (p.u > 1.2) p.u = -0.2
+        else if (p.u < -0.2) p.u = 1.2
+      } else if (t === "starry") {
+        p.u = p.homeU + Math.sin(p.phase * 0.35) * 0.012
+        p.v = p.homeV + Math.sin(p.phase * 0.8) * 0.04
+      }
+    }
+    for (const sp of sim.splashes) if (sp.life > 0) sp.life = Math.max(0, sp.life - dt * 3.6)
+  }
+
+  function catColors() {
+    return {
+      coat: state.coat,
+      detail: state.customCoat ? Appearance.contrastInk(state.coat) : defaultTheme.background
+    }
+  }
+
+  function catSvg(pose, tick, x, left) {
+    const c = catColors()
+    const mappedPose = pose === "play" ? Pet.playStage(tick % 27) : pose
+    const i = mappedPose === "walk" ? Pet.walkFrame(tick)
+      : mappedPose === "zoomies" ? tick
+      : mappedPose === "rest" ? 0
+      : Math.floor(tick / (mappedPose === "sleep" ? 20 : mappedPose === "boxSit" ? 18 : 2))
+    const is = p => mappedPose === p
+    const curled = is("sleep")
+    const paw = c.coat, pawStroke = 0.6
+    const layers = [
+      [Frames.body(mappedPose, i), c.coat, "", 0, "nonzero"],
+      [Frames.face(mappedPose, i), "", c.detail, 0.95],
+      curled && [Frames.sleepTail(i), lighter(c.coat, 1.14), c.detail, 0.95],
+      [Frames.reactionPaw(mappedPose, i), paw, c.detail, pawStroke],
+      is("boxSit") && [Frames.boxProp(), "#b68656", c.detail, 0.8],
+      is("boxSit") && [Frames.boxDetail(), "", c.detail, 0.6],
+      is("boxSit") && [Frames.boxPaws(i), paw, c.detail, pawStroke],
+      is("knead") && [Frames.kneadPaws(i), paw, c.detail, pawStroke],
+      is("yarn") && [Frames.yarnBall(i), "#e07a5f"],
+      is("yarn") && [Frames.yarnThread(i), "", c.detail, 0.65],
+      is("butterfly") && [Frames.butterfly(i), "#7ec8e3"],
+      is("zoomies") && [Frames.zoomiesDust(i), "", "#a5aebe", 0.9],
+      is("knead") && [Frames.heart(i), "#ff6b81"],
+      is("sleep") && [Frames.sleepZ(i), "", c.coat, 1.35],
+      ...Frames.badge(mappedPose, i, !!left).map(([d, fill, stroke, w]) =>
+        [d, fill === "detail" ? c.detail : fill, stroke === "detail" ? c.detail : stroke, w])
+    ].filter(x => x && x[0])
+
+    const paths = layers.map(([d, fill, stroke, sw, rule]) =>
+      `<path d="${d}" fill="${fill || "none"}" fill-rule="${rule || "evenodd"}"` +
+      (stroke ? ` stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"` : "") + "/>").join("")
+
+    const flip = left ? ` translate(${(x + 21.33).toFixed(2)} 9) scale(-1 1)` : ` translate(${x.toFixed(2)} 9)`
+    return `<g transform="${flip} scale(0.888)">${paths}</g>`
+  }
+
+  function renderScene(svgEl, sim) {
+    const W = 138, H = 36, t = sim.entry.id
+    const dir = state.windDir
+    const fg = defaultTheme.foreground
+    const edgeFade = (u, v) => Math.max(0, Math.min(1, Math.min(u + 0.02, 1.02 - u) * 7)) * Math.max(0, Math.min(1, Math.min(v + 0.06, 1.06 - v) * 5))
+    let back = ""
+    let front = ""
+
+    if (t !== "none") {
+      const tint = TINT[t] || fg
+      const topOp = t === "storm" ? 0.14 : 0.09
+      back += `<defs><linearGradient id="g-${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${tint}" stop-opacity="${topOp}"/><stop offset="100%" stop-color="${tint}" stop-opacity="0"/></linearGradient></defs>`
+      back += `<rect width="${W}" height="${H}" fill="url(#g-${t})"/>`
+
+      if (t === "storm" && sim.flashAlpha > 0.01) {
+        back += `<rect width="${W}" height="${H}" fill="#e0f2fe" opacity="${sim.flashAlpha.toFixed(2)}"/>`
+        if (sim.flashAlpha > 0.05) {
+          back += `<path transform="translate(${(Weather.skyLayout(false).moonU * W - 12).toFixed(1)} 0)" d="M 11.8 1.5 L 8.2 7.0 L 10.8 7.0 L 9.4 12.5 L 14.2 5.8 L 11.4 5.8 Z" fill="#fde68a" opacity="${Math.min(1, sim.flashAlpha * 4).toFixed(2)}"/>`
+        }
+      }
+
+      if (t === "summer") {
+        const glow = (0.25 + 0.08 * Math.sin(sim.elapsed * 1.8)).toFixed(2)
+        const sunX = (Weather.skyLayout(false).moonU * W).toFixed(1)
+        back += `<circle cx="${sunX}" cy="7" r="5.5" fill="#f6c453" opacity="${glow}"/><circle cx="${sunX}" cy="7" r="3" fill="#fde68a" opacity="0.78"/>`
+      } else if (t === "starry") {
+        const sky = Weather.skyLayout(false), stars = sky.stars
+        back += `<path transform="translate(${(sky.moonU * W - 12).toFixed(1)} 0)" d="M 11.6 2.0 A 3.6 3.6 0 1 0 14.2 7.8 A 2.9 2.9 0 1 1 11.6 2.0 Z" fill="#fde68a" opacity="0.78"/>`
+        for (let k = 0; k < 5; k++) {
+          const sx = (stars[k].u * W).toFixed(1)
+          const sy = (stars[k].v * H).toFixed(1)
+          const op = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(sim.elapsed * 2.2 + k * 1.35))).toFixed(2)
+          back += `<circle cx="${sx}" cy="${sy}" r="${k % 2 === 0 ? 1 : 0.75}" fill="${k % 2 === 0 ? "#fde68a" : fg}" opacity="${op}"/>`
+        }
+      }
+
+      const showWind = t === "windy" || t === "storm" || (t === "rain" && sim.entry.windLevel >= 0.65)
+      if (t === "fog" || showWind) {
+        const limit = t === "fog" ? 4 : 3
+        for (let j = 0; j < limit; j++) {
+          const s = sim.streaks[j]
+          const x = s.u * W
+          const y = s.v * H + Math.sin(sim.elapsed * 2 + s.phase) * 1.5
+          const fade = Math.max(0, Math.min(1, Math.min(s.u + 0.15, 1.15 - s.u) * 3.5))
+          const op = ((t === "fog" ? 0.15 : t === "storm" ? 0.36 : 0.3) * fade).toFixed(2)
+          if (t === "fog") {
+            back += `<rect x="${(x - 12).toFixed(1)}" y="${(y - 2.5).toFixed(1)}" width="24" height="5" rx="2.5" fill="${fg}" opacity="${op}"/>`
+          } else {
+            const path = j % 2 === 0
+              ? "M 1 5 Q 11 5 18 4 C 23 3.5 26 1.2 23 1.2 C 20.5 1.2 20.5 3.8 24 4.2"
+              : "M 1 4 Q 9 1.5 17 4.2 T 27 3.2"
+            const flip = dir < 0 ? `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(-1 1) translate(-14 -4)` : `translate(${(x - 14).toFixed(1)} ${(y - 4).toFixed(1)})`
+            back += `<path d="${path}" transform="${flip}" fill="none" stroke="${t === "storm" ? "#a5c4ff" : fg}" stroke-width="0.95" stroke-linecap="round" opacity="${op}"/>`
+          }
+        }
+      }
+
+      const count = activeCount(sim.entry)
+      for (let i = 0; i < count; i++) {
+        const p = sim.particles[i]
+        const px = p.u * W, py = p.v * H
+        const pulse = (t === "summer" || t === "starry") ? (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(p.phase))) : 1
+        const base = t === "fog" ? 0.12 : (t === "rain" ? 0.7 : t === "storm" ? 0.82 : 0.88)
+        const op = (base * pulse * edgeFade(p.u, p.v)).toFixed(2)
+
+        if (t === "rain" || t === "storm") {
+          const h = t === "storm" ? 7 : 5.5
+          const ang = (t === "storm" ? 22 : 13) * -dir
+          const col = t === "storm" ? "#9cc2ff" : "#7dcfff"
+          front += `<rect x="${(px - 0.65).toFixed(1)}" y="${(py - h / 2).toFixed(1)}" width="1.3" height="${h}" rx="0.65" fill="${col}" opacity="${op}" transform="rotate(${ang} ${px.toFixed(1)} ${py.toFixed(1)})"/>`
+        } else if (t === "windy" || t === "autumn") {
+          const col = ["#e07a5f", "#e9a15b", "#d9a441", "#c95d47"][i % 4]
+          front += `<path d="M 0.5 2.3 Q 3.3 0.1 6.0 2.2 Q 3.3 4.3 0.5 2.3 Z" fill="${col}" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-3.2 -2.2)"/>`
+        } else if (t === "snow") {
+          if (i % 2 === 0) {
+            front += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.15" fill="#eef7ff" opacity="${op}"/>`
+          } else {
+            front += `<path d="M 2.5 0.4 L 2.5 4.6 M 0.7 1.45 L 4.3 3.55 M 4.3 1.45 L 0.7 3.55" stroke="#e0f2fe" stroke-width="0.7" stroke-linecap="round" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-2.5 -2.5)"/>`
+          }
+        } else if (t === "spring") {
+          const col = ["#f4a6b8", "#fbcfe8", "#f9c0d0"][i % 3]
+          front += `<path d="M 0.5 1.8 Q 2.5 0.1 4.5 1.7 Q 2.5 3.4 0.5 1.8 Z" fill="${col}" opacity="${op}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${p.rot.toFixed(0)}) translate(-2.5 -1.8)"/>`
+        } else if (t === "summer" || t === "starry") {
+          const col = i % 2 === 0 ? "#fde68a" : "#f6c453"
+          front += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.2" fill="${col}" opacity="${op}"/>`
+        } else if (t === "fog") {
+          front += `<rect x="${(px - 9).toFixed(1)}" y="${(py - 2).toFixed(1)}" width="18" height="4" rx="2" fill="${fg}" opacity="${op}"/>`
+        }
+      }
+
+      if (t === "rain" || t === "storm") {
+        for (const sp of sim.splashes) {
+          if (sp.life <= 0) continue
+          const w = 2 + (1 - sp.life) * 5
+          front += `<rect x="${(sp.u * W - w / 2).toFixed(1)}" y="${H - 2.5}" width="${w.toFixed(1)}" height="1.3" rx="0.65" fill="${t === "storm" ? "#a5c4ff" : "#8be0ff"}" opacity="${(sp.life * 0.55).toFixed(2)}"/>`
+        }
+      }
+    }
+
+    const bowl = `<g transform="translate(118 13)"><ellipse cx="8" cy="4.2" rx="6.4" ry="1.65" fill="#3a4a5c" stroke="#9ab3cf" stroke-width="0.65"/><path d="M 2.5 4.4 Q 8.0 1.6 13.5 4.4 Q 8.0 5.5 2.5 4.4 Z" fill="#d99247" stroke="#a86424" stroke-width="0.4"/><circle cx="5.2" cy="4.0" r="0.6" fill="#b56b26"/><circle cx="7.0" cy="3.6" r="0.55" fill="#f2c185"/><circle cx="8.2" cy="2.8" r="0.55" fill="#f2c185"/><circle cx="10.3" cy="3.7" r="0.55" fill="#b56b26"/><path d="M 1.4 4.2 Q 8.0 5.75 14.6 4.2 C 14.8 7.5 13.4 10.2 11.4 10.7 Q 8.0 11.4 4.6 10.7 C 2.6 10.2 1.2 7.5 1.4 4.2 Z" fill="#6e88a6" stroke="${defaultTheme.background}" stroke-width="0.65" stroke-linejoin="round"/><path d="M 1.9 4.45 Q 8.0 5.85 14.1 4.45 M 2.9 6.2 Q 3.1 8.3 4.3 9.4" fill="none" stroke="#9ab3cf" stroke-width="0.6" stroke-linecap="round"/><path d="M 8.0 9.3 C 7.0 8.6 6.4 7.8 7.05 7.25 C 7.45 6.92 8.0 7.3 8.0 7.65 C 8.0 7.3 8.55 6.92 8.95 7.25 C 9.6 7.8 9.0 8.6 8.0 9.3 Z" fill="#b0c7e0"/></g>`
+    const pose = currentPoseFor(sim)
+    const cat = catSvg(pose, sim.poseTick, sim.x, sim.left)
+    svgEl.innerHTML = back + cat + front + bowl
+  }
+
+  const grid = $("#grid")
+  const sims = themes.map((entry, idx) => {
+    const sim = createSim(entry)
+    const chips = sim.routine.map((p, rIdx) =>
+      `<span class="chip${rIdx === 0 ? " react" : ""}" data-pose="${p}" data-r="${rIdx}">${p}</span>`
+    ).join("")
+    grid.insertAdjacentHTML("beforeend",
+      `<div class="card" role="button" tabindex="0" data-i="${idx}" aria-pressed="${idx === 0}">` +
+      `<div class="card-head"><span class="name">${entry.title}</span><span class="now-pose"></span></div>` +
+      `<div class="bar-wrap"><svg class="bar-svg" viewBox="0 0 138 36" aria-hidden="true"></svg></div>` +
+      `<div class="trigger">${entry.trigger}</div>` +
+      `<div class="chips">${chips}</div>` +
+      `<div class="behavior">Kitty: ${entry.behavior}</div></div>`)
+    const el = grid.lastElementChild
+    el.addEventListener("click", e => {
+      const chip = e.target.closest(".chip")
+      if (chip) {
+        state.pose = "auto"
+        $("#pose").value = "auto"
+        sim.routineIdx = Number(chip.dataset.r)
+        sim.poseTick = 0
+        select(idx)
+        return
+      }
+      select(idx)
+      $("#stage").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+    })
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(idx) }
+    })
+    return { sim, el, svg: el.querySelector(".bar-svg"), nowPose: el.querySelector(".now-pose") }
+  })
+
+  function renderStageChips(item) {
+    const box = $("#stageChips")
+    const activePose = currentPoseFor(item.sim)
+    box.innerHTML = item.sim.routine.map((p, rIdx) =>
+      `<button type="button" class="chip-btn${p === activePose ? " active" : ""}" data-r="${rIdx}" data-pose="${p}">${rIdx === 0 && item.sim.entry.id !== "none" ? "★ " : ""}${POSE_LABELS[p] || p}</button>`
+    ).join("")
+    for (const btn of box.querySelectorAll(".chip-btn")) {
+      btn.addEventListener("click", () => {
+        state.pose = "auto"
+        $("#pose").value = "auto"
+        item.sim.routineIdx = Number(btn.dataset.r)
+        item.sim.poseTick = 0
+        updatePoseLabels()
+      })
+    }
+  }
+
+  function updatePoseLabels() {
+    const activeItem = sims[state.current]
+    const pose = currentPoseFor(activeItem.sim)
+    $("#nowPose").textContent = `Showing behavior: ${POSE_LABELS[pose] || pose}` + (state.pose === "auto" ? " (cycling routine)" : " (pinned)")
+    for (const btn of $("#stageChips").querySelectorAll(".chip-btn")) {
+      btn.classList.toggle("active", btn.dataset.pose === pose)
+    }
+    for (const item of sims) {
+      const p = currentPoseFor(item.sim)
+      item.nowPose.textContent = p
+      for (const chip of item.el.querySelectorAll(".chip")) {
+        chip.classList.toggle("active", chip.dataset.pose === p)
+      }
+    }
+  }
+
+  function select(idx) {
+    state.current = (idx + sims.length) % sims.length
+    const item = sims[state.current]
+    const entry = item.sim.entry
+    $("#title").textContent = entry.title
+    $("#key").textContent = `season: "${entry.id}"`
+    $("#trigger").textContent = entry.trigger
+    $("#note").textContent = entry.note
+    $("#behavior").textContent = "Kitty: " + entry.behavior
+    $("#ipcCmd").textContent = `omarchy-shell io.github.19naveen.meowarchy weatherTest ${entry.id === "none" ? "off" : entry.id}`
+    sims.forEach((s, i) => s.el.setAttribute("aria-pressed", String(i === state.current)))
+    renderStageChips(item)
+    updatePoseLabels()
+  }
+
+  function updateMapper() {
+    const icon = $("#simIcon").value
+    const temp = $("#simTemp").value
+    const wind = $("#simWind").value
+    const month = Number($("#simMonth").value)
+    const status = (temp || wind) ? `City · ${temp ? "Temp " + temp : ""} · ${wind ? "Wind " + wind : ""}` : ""
+    const parsed = Weather.parseWeatherOutput(`${icon}\n${status}`)
+    const resolved = Weather.resolveTheme(parsed, "auto", month)
+    $("#simResult").textContent = `→ theme: "${resolved.theme}" · intensity: ${resolved.intensity} · windLevel: ${resolved.windLevel} · windDir: ${resolved.windDir > 0 ? "→" : "←"}`
+    const found = themes.findIndex(t => t.id === resolved.theme)
+    if (found >= 0) select(found)
+  }
+
+  $("#prev").addEventListener("click", () => select(state.current - 1))
+  $("#next").addEventListener("click", () => select(state.current + 1))
+  $("#play").addEventListener("click", () => {
+    state.playing = !state.playing
+    $("#play").textContent = state.playing ? "Pause" : "Play"
+  })
+  $("#windDir").addEventListener("change", e => { state.windDir = Number(e.target.value) })
+  $("#pose").addEventListener("change", e => { state.pose = e.target.value; updatePoseLabels() })
+  $("#speed").addEventListener("change", e => { state.speed = Number(e.target.value) })
+  $("#coat").value = defaultTheme.foreground
+  $("#coat").addEventListener("input", e => { state.coat = e.target.value; state.customCoat = true })
+  $("#resetCoat").addEventListener("click", () => {
+    state.coat = defaultTheme.foreground; state.customCoat = false; $("#coat").value = defaultTheme.foreground
+  })
+  $("#simApply").addEventListener("click", updateMapper)
+  for (const id of ["#simIcon", "#simTemp", "#simWind", "#simMonth"]) $(id).addEventListener("change", updateMapper)
+
+  const bigSvg = $("#bigSvg")
+  const actualSvg = $("#actualSvg")
+  let last = performance.now()
+  let catAcc = 0
+
+  function loop(now) {
+    const rawDt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    const dt = state.playing ? rawDt * state.speed : 0
+    if (dt > 0) {
+      catAcc += dt * 1000
+      let stepped = false
+      while (catAcc >= 120) {
+        catAcc -= 120
+        stepped = true
+        for (const item of sims) stepSimCat(item.sim)
+      }
+      if (stepped) updatePoseLabels()
+      for (const item of sims) stepSim(item.sim, dt)
+    }
+    const activeSim = sims[state.current].sim
+    renderScene(bigSvg, activeSim)
+    renderScene(actualSvg, activeSim)
+    for (const item of sims) renderScene(item.svg, item.sim)
+    requestAnimationFrame(loop)
+  }
+
+  select(0)
+  $("#play").textContent = state.playing ? "Pause" : "Play"
+  requestAnimationFrame(loop)
+})(Frames, Pet, Appearance, Weather, [{"id":"rain","title":"Rainy","trigger":"Rain / drizzle / sleet icons (   )","sampleIcon":"","sampleTemp":"14°C","sampleWind":"12km/h","note":"Slanted sky-blue raindrops, expanding bottom-edge splash ripples, and wind streaks when breezy (≥ 20 km/h).","behavior":"Stays cozy indoors: shelters in her box if walking, naps more, plays with yarn, kneads, and skips butterflies.","reactionPose":"boxSit","intensity":1,"windLevel":0.45},{"id":"storm","title":"Stormy","trigger":"Thunderstorm icon ()","sampleIcon":"","sampleTemp":"17°C","sampleWind":"34km/h","note":"Heavy steep rain, splash ripples, fast wind ribbons, and periodic lightning flashes with a corner bolt.","behavior":"Hops straight into her box for shelter, curls up to sleep, kneads, or washes paws instead of roaming.","reactionPose":"boxSit","intensity":1,"windLevel":1},{"id":"windy","title":"Windy","trigger":"Wind speed ≥ 20 km/h (when dry)","sampleIcon":"","sampleTemp":"16°C","sampleWind":"26km/h","note":"Sweeping wind-gust ribbons and 6 tumbling autumn leaves flying across the lane past Kitty.","behavior":"Perks up to stalk and pounce at flying leaves, patrols more, gets zoomies, and bats yarn.","reactionPose":"play","intensity":0.85,"windLevel":0.9},{"id":"snow","title":"Snowy / Winter","trigger":"Snow icons (  ) or clear ≤ 1°C / Dec–Feb","sampleIcon":"","sampleTemp":"-2°C","sampleWind":"9km/h","note":"Cool icy tint with swaying snow dots and 6-spoke ice crystals drifting gently down.","behavior":"Curls up for longer cozy winter naps, kneads biscuits, sits in her box, and occasionally gets snow zoomies.","reactionPose":"sleep","intensity":1,"windLevel":0.25},{"id":"spring","title":"Spring","trigger":"Clear / partly cloudy day at 12°C–21.9°C (or Mar–May)","sampleIcon":"","sampleTemp":"18°C","sampleWind":"8km/h","note":"Soft cherry-blossom tint and 7 pink petals fluttering diagonally across the lane.","behavior":"Chases butterflies right away, patrols the bar, plays outside, and naps in the sun.","reactionPose":"butterfly","intensity":0.75,"windLevel":0.2},{"id":"summer","title":"Sunny / Summer","trigger":"Clear / partly cloudy day at ≥ 22°C (or Jun–Aug)","sampleIcon":"","sampleTemp":"27°C","sampleWind":"6km/h","note":"Warm sunlit glow, pulsing corner sun, and 6 golden sun motes rising gently.","behavior":"Sunbathes with lazy daytime naps, chases butterflies, strolls, and washes paws.","reactionPose":"sleep","intensity":1,"windLevel":0.15},{"id":"autumn","title":"Autumn","trigger":"Clear / partly cloudy day at 1.1°C–11.9°C (or Sep–Nov)","sampleIcon":"","sampleTemp":"9°C","sampleWind":"10km/h","note":"Warm amber tint and calm falling autumn leaves without strong gust streaks.","behavior":"Patrols, pounces gently at drifting leaves, and mixes in cozy naps, box sits, and kneading.","reactionPose":"walk","intensity":0.7,"windLevel":0.25},{"id":"fog","title":"Misty / Cloudy","trigger":"Fog / mist / overcast icons ( )","sampleIcon":"","sampleTemp":"11°C","sampleWind":"5km/h","note":"Soft neutral mist wisps gliding calmly behind and in front of Kitty.","behavior":"Keeps quiet and observant: rests, naps, tucks into her box, and washes paws.","reactionPose":"rest","intensity":0.9,"windLevel":0.15},{"id":"starry","title":"Starry Night","trigger":"Clear / partly cloudy night icons ( )","sampleIcon":"","sampleTemp":"13°C","sampleWind":"4km/h","note":"Twilight indigo tint, crescent moon, 5 twinkling stars, and slow warm night motes.","behavior":"Sleeps during nighttime hours (22:00–06:00), or cycles calm rest, naps, box sits, and kneading if pinned by day.","reactionPose":"sleep","intensity":1,"windLevel":0.15},{"id":"none","title":"None (Off / Offline)","trigger":"Weather unavailable or season = \"off\"","sampleIcon":"","sampleTemp":"","sampleWind":"","note":"Clean bar with no weather overlay.","behavior":"Uses the standard daytime routine across all poses.","reactionPose":"walk","intensity":0,"windLevel":0}], {"foreground":"#cacccc","background":"#101315","accent":"#cacccc","warning":"#c4a35a"});
+</script>
+</body>
+</html>

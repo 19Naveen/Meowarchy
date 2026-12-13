@@ -30,8 +30,15 @@ function contrastInk(hex) {
   return darkRatio >= lightRatio ? "#101010" : "#f7f7f7"
 }
 
+// A QML colour's 0–1 channels as "#rrggbb", so theme colours can use contrastInk.
+function hexFromRgb(r, g, b) {
+  function two(v) { return ("0" + Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255).toString(16)).slice(-2) }
+  return "#" + two(r) + two(g) + two(b)
+}
+
 if (typeof module !== "undefined") module.exports = {
   normalizeHex: normalizeHex,
+  hexFromRgb: hexFromRgb,
   luminance: luminance,
   contrastInk: contrastInk
 }

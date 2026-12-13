@@ -1,3 +1,4 @@
 singleton CareStore 1.0 CareStore.qml
 singleton Moments 1.0 Moments.qml
 singleton UserConfig 1.0 UserConfig.qml
+singleton WeatherStore 1.0 WeatherStore.qml

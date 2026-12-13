@@ -1,31 +1,64 @@
 ---
 name: meowarchy-config
 description: >
-  Set up the Meowarchy bar cat for this user without them touching a file or a command. Covers its coat color ("make my cat orange", "match my theme", "black cat") and food bowl side. Also tunes which app makes it code, write, read, game, chat or watch a movie, from the apps actually installed and open on this machine; the scan reads app IDs only, never titles. Everything goes in the user's own ~/.config/omarchy/meowarchy/ (settings.json, apps.json), which the widget reloads live. Triggers: meowarchy, cat color or coat, bowl side, my cat doesn't notice an app, cat should code/read/write in X, ignore an app, add a video site or player, tune or fine-tune Meowarchy.
+  Set up and customize the Meowarchy bar cat for this user without them touching plugin code or commands.
+  Covers Kitty's name, coat color ("make my cat orange", "match my theme", "black cat"), food bowl side,
+  laser pointer toggle, and weather/season themes ("turn off weather", "make it rain", "follow Omarchy
+  weather", "windy mode", "snowy cat"). Also tunes which app makes it code, write, read, game, chat or
+  watch a movie from installed and open apps (app IDs only, never titles). All user settings and state
+  live on the user side in ~/.config/omarchy/meowarchy/ (settings.json, apps.json) and
+  ~/.local/state/omarchy/meowarchy/care.json, reloaded live.
+  Triggers: meowarchy, cat name, rename cat, cat color or coat, bowl side, laser pointer, weather,
+  season, rain, storm, windy, autumn, snow, winter, spring, summer, fog, starry, turn off weather,
+  my cat doesn't notice an app, cat should code/read/write in X, ignore an app, add a video site or
+  player, tune or fine-tune Meowarchy.
 ---
 
 # Configuring Meowarchy
 
-Do the work for the user: they describe what they want, and you change the files. Everything lives in `${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/`, which is the user's own folder; plugin updates never touch it. The widget reloads both files as soon as they change: at once for an existing file, and within 10 seconds for a new one. Nothing needs a restart.
+Do the work for the user: they describe what they want, and you change their user-side files—never the plugin's own files. Everything configurable lives in `${XDG_CONFIG_HOME:-~/.config}/omarchy/meowarchy/`, and pet care state (name, food, happiness, bond counters) lives in `${XDG_STATE_HOME:-~/.local/state}/omarchy/meowarchy/care.json`; plugin updates never touch either folder. The widget reloads `settings.json` and `apps.json` live as soon as they change (at once for an existing file, and within 10 seconds for a new one). Nothing needs a restart.
 
 | File | Holds |
 |---|---|
-| `settings.json` | how the cat looks: `catColor`, `bowlLeft` |
+| `settings.json` | user look & behavior preferences: `name`, `catColor`, `bowlLeft`, `season`, `laserEnabled` |
 | `apps.json` | which app makes her do what |
+| `care.json` (state dir) | pet care state: `name`, `food`, `happiness`, `petCount`, `treatsGiven`, `away` |
 
-`config.sh` sits next to this file. Run it as `bash <this skill's folder>/config.sh`. `config.sh show` prints both files. It is the only thing that writes them, and it refuses to touch a file that isn't valid JSON; show the user the problem instead.
+`config.sh` sits next to this file. Run it as `bash <this skill's folder>/config.sh`. `config.sh show` prints `settings.json`, `apps.json`, and `care.json`. It is the only thing that writes config files, and it refuses to touch a file that isn't valid JSON; show the user the problem instead.
 
-## The cat's look (`settings.json`)
+## Look, name, laser & weather (`settings.json`)
 
 | Key | Value | Default |
 |---|---|---|
+| `name` | 1–24 characters without control characters; updates Kitty's name in `care.json` (`""` leaves the stored name alone) | `""` (`"Kitty"` initially) |
 | `catColor` | `#rrggbb`, or `""` to follow the theme's foreground color | `""` |
 | `bowlLeft` | `true` puts the food bowl at the left end of her lane | `false` (right) |
+| `season` | `auto` (live Omarchy weather), `off`, or a pinned theme: `rain`, `storm`, `windy`, `autumn`, `snow`, `spring`, `summer`, `fog`, `starry` | `auto` |
+| `laserEnabled` | `true` enables the hover red laser pointer; `false` disables it | `true` |
 
 ```bash
+bash config.sh set name 'Mochi'
 bash config.sh set catColor '#e0823d'   # or '' to follow the theme again
 bash config.sh set bowlLeft true
+bash config.sh set season rain          # or 'auto' for live Omarchy weather, 'off' to disable
+bash config.sh set laserEnabled true
 ```
+
+### Weather & seasons (`season`)
+
+- `auto` (the default) reads Omarchy's built-in weather (`omarchy-weather-icon` and `omarchy-weather-status`) once an hour and reacts live whenever the user changes location in Omarchy's Weather panel (`~/.local/state/omarchy/settings/weather.json`).
+- Depending on the weather, Meowarchy renders ambient effects in the bar and shifts Kitty's behavior:
+  - `rain` (rain/drizzle/sleet): falling raindrops & splashes; Kitty stays cozy indoors and shelters in her box if caught walking.
+  - `storm` (thunderstorm): heavy rain, wind gusts & lightning flashes; Kitty hops straight into her box for shelter.
+  - `windy` (wind ≥ 20 km/h): sweeping wind ribbons & flying autumn leaves; Kitty stalks and pounces at the leaves.
+  - `snow` (snow, or clear day ≤ 1°C / Dec–Feb): drifting snowflakes; Kitty curls up for longer cozy naps.
+  - `spring` (clear day 12–21.9°C / Mar–May): floating cherry-blossom petals; Kitty chases butterflies more often.
+  - `summer` (clear day ≥ 22°C / Jun–Aug): warm corner sun & golden motes; lazy sunbathing naps.
+  - `autumn` (clear day 1.1–11.9°C / Sep–Nov): calm falling leaves; patrols and gentle play.
+  - `fog` (mist/fog/cloudy): drifting mist wisps; quiet resting and grooming.
+  - `starry` (clear/partly cloudy night): crescent moon, twinkling stars & night motes.
+- Aliases accepted by `config.sh set season`: `rainy`/`drizzle` → `rain`, `stormy`/`thunder` → `storm`, `wind`/`breeze` → `windy`, `fall` → `autumn`, `snowy`/`winter`/`frost` → `snow`, `blossom` → `spring`, `sunny`/`clear` → `summer`, `mist`/`cloudy`/`overcast` → `fog`, `night`/`stars` → `starry`, `none`/`false` → `off`.
+- For a temporary live preview without changing `settings.json`, run `omarchy-shell io.github.19naveen.meowarchy weatherTest <theme>` (and `""` to return to live weather).
 
 ### Choosing a coat color
 
@@ -40,7 +73,7 @@ bash config.sh set bowlLeft true
 - Her eyes and the lines cut into her coat switch to near-black or near-white on their own, so any coat stays readable. Only the coat against the bar matters. Before you set a very dark coat on a dark bar, or a very light one on a light bar, warn the user: she can almost disappear. The bar's color is the theme's `background`.
 - Say what you set in words and hex, and tell the user they can see it on the bar now.
 
-Her name isn't here: the user renames her from the care card that opens when they click her.
+The user can also rename Kitty directly from the care card that opens when they right-click her, or via `config.sh set name ...`.
 
 ## Which app does what (`apps.json`)
 

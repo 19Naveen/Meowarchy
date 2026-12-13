@@ -3,16 +3,18 @@
 #
 #   config.sh scan [--all]       list installed apps, open window classes and media players (read-only)
 #   config.sh merge              merge a JSON patch from stdin into apps.json
-#   config.sh set KEY VALUE      catColor '#rrggbb' (or '' for the theme color); bowlLeft true|false
-#   config.sh show               print both user files
+#   config.sh set KEY VALUE      name, catColor, bowlLeft, season, laserEnabled (stored in user settings.json)
+#   config.sh show               print user settings.json, apps.json, and care.json state
 #
 # Reads desktop-entry metadata and app IDs only: never window titles, file names,
 # media metadata, or a web app's URL beyond its host.
 set -euo pipefail
 
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/meowarchy
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/meowarchy
 apps_file=$dir/apps.json
 settings_file=$dir/settings.json
+care_file=$state_dir/care.json
 
 scan() {
   local all=${1:-}
@@ -123,7 +125,16 @@ merge() {
 # Only values the widget accepts are written, so a typo can't silently do nothing.
 set_option() {
   local key=${1:-} value=${2-} json
+  command -v jq >/dev/null || { echo "config.sh needs jq" >&2; exit 1; }
   case $key in
+    name)
+      json=$(jq -en --arg raw "$value" '
+        ($raw | gsub("^\\s+|\\s+$"; "")) as $v
+        | ($v | explode | any(. < 32 or (. >= 127 and . <= 159) or (. >= 8234 and . <= 8238) or (. >= 8294 and . <= 8297))) as $bad
+        | if $v == "" then ""
+          elif ($v | length) <= 24 and ($bad | not) then $v
+          else error("invalid name") end') \
+        || { echo "name is 1-24 characters without control characters, or '' to keep the current care.json name" >&2; exit 1; } ;;
     catColor)
       value=${value,,}
       [[ -z $value || $value =~ ^#?[0-9a-f]{6}$ ]] || { echo "catColor is #rrggbb, or '' for the theme color" >&2; exit 1; }
@@ -135,14 +146,36 @@ set_option() {
         false|right) json=false ;;
         *) echo "bowlLeft is true (left) or false (right)" >&2; exit 1 ;;
       esac ;;
-    *) echo "unknown setting '$key': use catColor or bowlLeft" >&2; exit 1 ;;
+    laserEnabled)
+      case ${value,,} in
+        true|on) json=true ;;
+        false|off) json=false ;;
+        *) echo "laserEnabled is true or false" >&2; exit 1 ;;
+      esac ;;
+    season)
+      case ${value,,} in
+        ""|auto) value=auto ;;
+        off|none|false) value=off ;;
+        rain|rainy|drizzle|monsoon) value=rain ;;
+        storm|stormy|thunder|thunderstorm) value=storm ;;
+        wind|windy|breeze|breezy) value=windy ;;
+        autumn|fall) value=autumn ;;
+        snow|snowy|winter|frost) value=snow ;;
+        spring|blossom|petals) value=spring ;;
+        summer|sunny|clear) value=summer ;;
+        fog|foggy|mist|misty|cloudy|overcast) value=fog ;;
+        night|starry|stars) value=starry ;;
+        *) echo "season is auto, off, rain, storm, windy, autumn, snow, spring, summer, fog, or starry" >&2; exit 1 ;;
+      esac
+      json=$(jq -n --arg v "$value" '$v') ;;
+    *) echo "unknown setting '$key': use name, catColor, bowlLeft, season, or laserEnabled" >&2; exit 1 ;;
   esac
   update "$settings_file" --arg k "$key" --argjson v "$json" '.[$k] = $v'
 }
 
 show() {
   local file
-  for file in "$settings_file" "$apps_file"; do
+  for file in "$settings_file" "$apps_file" "$care_file"; do
     printf '== %s\n' "$file"
     if [[ -e $file ]]; then cat -- "$file"; else echo "(not created: defaults apply)"; fi
   done

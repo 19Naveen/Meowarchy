@@ -181,8 +181,9 @@ var CROUCH_CLOSED = "M 16.1 9.6 Q 16.9 10.5 17.7 10.0 M 19.6 10.0 Q 20.4 10.5 21
 var CROUCH_PEEK = "M 17.3 9.2 L 17.3 10.3 M 19.6 10.0 Q 20.4 10.5 21.2 9.6"
 var CROUCH_OPEN = "M 17.4 9.6 L 17.4 10.3 M 20.2 9.6 L 20.2 10.3"
 
-// Bowls are drawn by the widget, so the feeding cat only lowers its muzzle.
-var CARE_LOWERED = "M 4.2 10.8 Q 2.1 10.0 1.0 8.4 Q 0.3 7.2 1.5 6.7 Q 2.6 6.5 3.5 7.7 Q 4.7 9.0 6.1 9.0 Q 9.7 7.4 13.8 9.0 Q 15.0 9.7 16.3 10.0 L 17.0 6.5 L 19.1 8.7 Q 20.1 8.7 20.9 9.1 L 22.5 7.1 L 22.8 10.8 Q 24.0 12.6 23.8 14.6 Q 23.1 15.7 21.6 15.7 L 20.7 16.7 L 17.4 16.7 Q 16.1 16.7 15.5 14.5 Q 12.1 15.3 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 10.8 Z"
+// Bowls are drawn by the widget, so the feeding cat lowers its muzzle cleanly in front of its paws.
+var CARE_LOWERED = "M 4.2 11.0 Q 2.0 10.2 1.0 8.5 Q 0.4 7.3 1.5 6.8 Q 2.6 6.6 3.5 7.8 Q 4.6 9.1 6.0 9.1 Q 9.8 7.5 14.0 8.9 Q 15.1 9.3 16.2 9.4 L 16.6 6.1 L 18.8 8.3 Q 19.9 8.1 20.8 8.5 L 22.1 6.4 L 22.5 9.9 Q 23.6 11.4 23.3 13.1 Q 22.6 14.3 20.8 14.2 Q 19.2 14.1 18.2 13.4 Q 18.4 15.0 18.4 16.1 Q 18.4 16.8 17.3 16.8 L 15.8 16.8 Q 14.8 16.8 14.8 15.4 L 14.8 14.5 Q 11.6 14.9 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 11.0 Z"
+var CARE_NIBBLE = "M 4.2 11.0 Q 2.1 9.8 1.2 8.0 Q 0.6 6.8 1.7 6.4 Q 2.8 6.2 3.6 7.5 Q 4.6 9.0 6.0 9.0 Q 9.8 7.5 14.0 9.0 Q 15.2 9.5 16.3 9.7 L 16.8 6.6 L 19.0 8.8 Q 20.1 8.6 21.0 9.0 L 22.3 6.9 L 22.7 10.4 Q 23.8 12.0 23.5 13.7 Q 22.8 14.9 21.0 14.7 Q 19.3 14.5 18.2 13.6 Q 18.4 15.1 18.4 16.1 Q 18.4 16.8 17.3 16.8 L 15.8 16.8 Q 14.8 16.8 14.8 15.4 L 14.8 14.5 Q 11.6 14.9 8.4 14.6 Q 7.3 16.8 4.8 16.8 Q 3.1 16.7 3.3 14.8 Q 3.4 12.8 4.2 11.0 Z"
 
 var POUNCE_FRAME =
   "M 5.0 8.6 Q 2.6 8.2 1.0 7.0 Q 0.2 6.0 1.2 5.2 Q 2.4 4.6 3.8 5.8 Q 4.8 6.8 6.2 7.2 Q 9.4 5.6 13.8 6.2 L 14.8 5.6 L 15.6 2.0 L 18.0 4.2 Q 19.2 4.0 20.2 4.4 L 21.8 2.2 L 22.2 5.8 Q 23.6 7.4 23.0 9.4 Q 22.2 10.8 20.4 11.0 L 23.2 13.8 Q 23.6 14.8 22.4 15.2 Q 21.4 15.4 19.8 13.8 L 17.6 12.2 L 17.1 14.8 Q 16.9 16.0 15.7 15.8 Q 14.7 15.6 14.9 14.5 L 15.2 12.4 Q 13.2 12.6 9.4 12.0 L 6.2 15.0 Q 5.0 15.8 4.0 14.8 Q 3.2 14.0 4.8 12.2 L 5.8 11.0 Q 4.8 10.0 5.0 8.6 Z"
@@ -651,6 +652,18 @@ var REACTION_FRAMES = {
   ],
   laserCatch: [[CROUCH_FRAME, CROUCH_OPEN], [CROUCH_FRAME, "M 17.8 10.9 L 17.8 11.6 M 20.6 10.9 L 20.6 11.6"]],
   laserMiss: [[LASER_SKID_FRAME, "M 16.7 10.2 L 18.1 10.8 M 20.0 10.8 L 21.5 10.4"]],
+  // One drawing per 120 ms tick: startled (4), a fast shake left/right (8), then clean and pleased.
+  themeShake: [
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[0], "M 10.0 7.6 L 10.0 9.1 M 13.6 7.6 L 13.6 9.1"],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[1], EAT_FACE_FRAMES[1]], [EAT_FRAMES[3], EAT_FACE_FRAMES[3]],
+    [EAT_FRAMES[0], "M 9.7 8.6 Q 10.4 7.8 11.1 8.6 M 12.7 8.6 Q 13.4 7.8 14.1 8.6"]
+  ],
   hungryMeow: [
     [EAT_FRAMES[0], "M 10.0 7.7 L 10.0 8.7 M 13.5 7.7 L 13.5 8.7 M 11.5 10.2 Q 12.0 9.7 12.5 10.2 Q 12.0 11.0 11.5 10.2 Z"],
     [EVENT_BODY.meow[1], EVENT_FACE.meow[1]],
@@ -707,6 +720,8 @@ var GLYPH = {
   wraps: [["M", -1.2, -0.6], ["Q", 0, -0.1, 0.6, 1.3], ["M", -0.4, -1.4], ["Q", 0.7, -0.6, 1.4, 0.4]],
   kibble: [["M", -0.45, 0], ["Q", -0.45, -0.45, 0, -0.45], ["Q", 0.45, -0.45, 0.45, 0], ["Q", 0.45, 0.45, 0, 0.45], ["Q", -0.45, 0.45, -0.45, 0], ["Z"]],
   rustle: [["M", -4.4, 0.4], ["L", -3.8, 1.2], ["M", 0, -0.4], ["L", 0, 0.8], ["M", 4.4, 0.4], ["L", 3.8, 1.2]],
+  shake: [["M", -8.2, -1.6], ["L", -8.9, 0.2], ["L", -8.2, 2.0], ["M", -9.8, -0.9], ["L", -10.3, 0.2], ["L", -9.8, 1.3],
+    ["M", 8.2, -1.6], ["L", 8.9, 0.2], ["L", 8.2, 2.0], ["M", 9.8, -0.9], ["L", 10.3, 0.2], ["L", 9.8, 1.3]],
   scent: [["M", -0.8, 1.6], ["Q", -1.4, 0.8, -0.8, 0], ["Q", -0.2, -0.8, -0.8, -1.6], ["M", 0.8, 1.6], ["Q", 0.2, 0.8, 0.8, 0], ["Q", 1.4, -0.8, 0.8, -1.6]]
 }
 var BADGE_SLOTS = 4
@@ -745,12 +760,19 @@ function badgeLayers(pose, index, flip) {
       layer("lens", 20.4, 4.2, 1.15, flip, "", "detail", 0.55)]
     return index < 1 ? cam.concat([layer("flash", 20.4, 4.2, 1.15, flip, "", C.note, 0.65)]) : cam
   }
+  if (pose === "themeShake") {
+    var t = Math.floor(index)
+    if (t < 4) return [layer("bang", 19.6, 3.0, 1, false, "", C.note, 1.35)]
+    if (t < 12) return [[paintDrops(t), "splash", "detail", 0.25], layer("shake", 10.2 + (t % 2 ? 0.35 : -0.35), 11.0, 1, false, "", C.steel, 0.6)]
+    return [layer("sparkle", 19.4, 4.2, 1.0, false, C.note), layer("sparkle", 21.6, 2.0, 0.65, false, C.water)]
+  }
   if (pose === "careEat") {
     var meal = mealStage(index)
-    if (meal === "sniff") return [layer("scent", 21.6, 4.8 + bob, 0.9, false, "", C.steel, 0.6)]
-    if (meal === "down") return [layer("kibble", index % 2 ? 22.4 : 21.2, index % 2 ? 8.6 : 9.6, 1.5, false, "#c8925a", "detail", 0.3),
-      layer("kibble", index % 2 ? 20.2 : 23.0, index % 2 ? 7.2 : 7.8, 1.2, false, "#c8925a", "detail", 0.3)]
-    if (meal === "lick") return [layer("tongue", 19.4, 11.7, 1, false, "#ff8fa3", "detail", 0.3)]
+    if (meal === "sniff") return [layer("scent", 22.8, 8.6 + bob, 0.9, false, "", C.steel, 0.6)]
+    if (meal === "down") return [
+      layer("kibble", index % 2 ? 23.2 : 22.6, index % 2 ? 11.6 : 12.5, 1.15, false, "#c8925a", "detail", 0.25),
+      layer("kibble", index % 2 ? 23.8 : 23.5, index % 2 ? 12.6 : 11.2, 0.95, false, "#f2c185")]
+    if (meal === "lick") return [layer("tongue", 19.6, 11.7, 1, false, "#ff8fa3", "detail", 0.3)]
     if (meal === "content") return [layer("heart", 19.0, 2.4, 0.85, false, C.heart)]
     return []
   }
@@ -781,6 +803,59 @@ function badge(pose, index, mirrored) {
   var out = badgeLayers(pose, Math.max(0, Math.floor(index)), !!mirrored).slice(0, BADGE_SLOTS)
   while (out.length < BADGE_SLOTS) out.push(["", "", "", 0])
   return out
+}
+
+// Theme switch: the new theme's paint lands on her (full colour while she startles, ticks 0–3),
+// then she shakes it off over eight ticks (4–11). 0 = her own coat, 1 = all paint.
+function splashAmount(pose, index) {
+  if (pose !== "themeShake") return 0
+  var i = Math.floor(index)
+  return i < 4 ? 1 : i < 12 ? (12 - i) / 9 : 0
+}
+// Paint drops flung outward, further each shake tick.
+function paintDrops(index) {
+  var d = (Math.floor(index) - 3) * 0.55
+  var spots = [[3.6 - d, 9.4, 0.75], [17.6 + d, 9.0, 0.75], [6.0 - d * 0.6, 4.6 - d * 0.5, 0.6],
+    [16.2 + d * 0.6, 4.0 - d * 0.5, 0.6], [4.8 - d * 0.8, 14.6 + d * 0.2, 0.55], [18.4 + d * 0.8, 14.2 + d * 0.2, 0.55]]
+  return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
+}
+
+// ============================================================================
+// MOMENT ALBUM: which drawn pose and frame counts as which album moment, and the
+// [pose, frame] each album tile is drawn with. momentFor(momentArt(key)) === key.
+// ============================================================================
+var MOMENT_ART = {
+  yarn: ["yarn", 2], pounce: ["pounce", 0], zoomies: ["zoomies", 0], butterflyNose: ["butterfly", 10],
+  laserCatch: ["laserCatch", 0], laserSkid: ["laserMiss", 0], laserMystery: ["laserCatch", 1], ratChase: ["ratChase", 0],
+  boxPeek: ["boxSit", 3], knead: ["knead", 0], groom: ["groom", 6], dreamFish: ["sleep", 5], dreamYarn: ["sleep", 13],
+  napTwitch: ["napTwitch", 1], yawn: ["yawn", 4],
+  treat: ["eat", 10], bowlMeal: ["careEat", 24], hungryMeow: ["hungryMeow", 0], sniffBowl: ["sniffBowl", 1],
+  pet: ["pet", 4], playPet: ["petBow", 0], sleepPet: ["sleepPet", 0], idleBlink: ["idleBlink", 0],
+  returnWake: ["returnWake", 4], meow: ["meow", 5], cameraShy: ["cameraShy", 0], privacy: ["privacy", 0],
+  coding: ["coding", 1], writing: ["writing", 3], reading: ["reading", 0], gaming: ["gaming", 1], chat: ["chat", 4],
+  movie: ["movie", 1], music: ["music", 0],
+  wake: ["wake", 4], tuck: ["tuck", 8], themeShake: ["themeShake", 0], scamper: ["scamper", 1], recover: ["recover", 0],
+  careReturn: ["careReturn", 0]
+}
+function momentArt(key) { return MOMENT_ART[key] || ["rest", 0] }
+// The moment a drawn pose and frame shows, or "" when it isn't album-worthy.
+function momentFor(pose, frame) {
+  var f = Math.floor(frame)
+  if (pose === "butterfly") return f >= 8 && f < 14 ? "butterflyNose" : ""
+  if (pose === "sleep") { var dream = dreamOf(f); return dream === "fish" ? "dreamFish" : dream === "yarn" ? "dreamYarn" : "" }
+  if (pose === "boxSit") return boxStep(f) === "peek" ? "boxPeek" : ""
+  if (pose === "laserCatch") return f >= 1 ? "laserMystery" : "laserCatch"
+  if (pose === "laserMiss") return "laserSkid"
+  if (pose === "eat") return f >= 10 ? "treat" : ""
+  if (pose === "careEat") return mealStage(f) === "lick" ? "bowlMeal" : ""
+  if (pose === "petBow" || pose === "petWiggle" || pose === "petPounce") return "playPet"
+  if (pose === "yawn") return eventIndex(f) === 1 ? "yawn" : ""
+  if (pose === "tuck") return f >= 8 ? "tuck" : ""
+  if (pose === "wake" || pose === "returnWake") return eventIndex(f) >= 1 ? pose : ""
+  var direct = ["yarn", "pounce", "zoomies", "ratChase", "knead", "groom", "napTwitch", "hungryMeow", "sniffBowl",
+    "pet", "sleepPet", "idleBlink", "meow", "cameraShy", "privacy", "coding", "writing", "reading", "gaming", "chat",
+    "movie", "music", "themeShake", "scamper", "recover", "careReturn"]
+  return direct.indexOf(pose) >= 0 ? pose : ""
 }
 
 function reactionFrame(pose, index) {
@@ -824,9 +899,12 @@ function sleepPetIndex(index) { return index < 2 ? 0 : index < 8 ? 1 : 2 }
 // fourth frame, lick her lips, then sit content.
 function mealStage(index) {
   var i = Math.floor(index)
-  return i < 2 ? "sniff" : i < 24 ? (i % 4 === 0 ? "chew" : "down") : i < 26 ? "lick" : "content"
+  return i < 2 ? "sniff" : i < 24 ? (i % 6 === 0 ? "chew" : "down") : i < 26 ? "lick" : "content"
 }
 function careHeadDown(index) { return mealStage(index) === "down" }
+function careEatBody(index) {
+  return careHeadDown(index) ? (Math.floor(index) % 2 === 1 ? CARE_LOWERED : CARE_NIBBLE) : CROUCH_FRAME
+}
 var CROUCH_HAPPY = "M 16.6 10.2 Q 17.3 9.4 18.0 10.2 M 19.4 10.2 Q 20.1 9.4 20.8 10.2"
 
 // Butterfly (20 frames): swat at it, it lands on her nose and she goes
@@ -859,7 +937,7 @@ function body(pose, index) {
   var reaction = reactionFrame(pose, index)
   if (reaction) return reaction[0]
   if (pose === "rest") return EAT_FRAMES[0]
-  if (pose === "careEat") return careHeadDown(index) ? CARE_LOWERED : CROUCH_FRAME
+  if (pose === "careEat") return careEatBody(index)
   if (pose === "careLeave") return pick(SAD_WALK_FRAMES, index)
   if (pose === "careReturn") return pick(EVENT_BODY.returnWalk, index)
   if (pose === "groom") return GROOM_BODY_FRAMES[groomIndex(index)]
@@ -880,7 +958,7 @@ function body(pose, index) {
   if (pose === "movie") return pick(MOVIE_BODY_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_BODY_FRAMES, index)
   if (pose === "reading") return pick(READING_BODY_FRAMES, index)
-  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies") return pick(RUN_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FRAMES, index)
   if (pose === "laserStalk") return index % 2 ? CROUCH_WIGGLE_FRAME : CROUCH_FRAME
   if (pose === "laserPounce") return POUNCE_FRAME
   if (pose === "laserSwat") return pick(LASER_SWAT_FRAMES, index)
@@ -903,8 +981,11 @@ function face(pose, index) {
   if (pose === "rest") return EAT_FACE_FRAMES[index ? 2 : 0]
   if (pose === "careEat") {
     var meal = mealStage(index)
-    return meal === "down" ? "M 18.2 11.6 Q 18.9 11.1 19.5 11.7 M 21.0 12.1 Q 21.7 11.6 22.2 12.2"
-      : meal === "lick" || meal === "content" ? CROUCH_HAPPY : CROUCH_OPEN
+    return meal === "down"
+      ? (Math.floor(index) % 2 === 1
+        ? "M 18.0 10.6 Q 18.6 10.1 19.2 10.6 M 20.6 10.8 Q 21.2 10.3 21.8 10.8"
+        : "M 18.2 11.2 Q 18.8 10.7 19.4 11.2 M 20.8 11.4 Q 21.4 10.9 22.0 11.4")
+      : meal === "chew" || meal === "lick" || meal === "content" ? CROUCH_HAPPY : CROUCH_OPEN
   }
   if (pose === "careLeave") return "M 17.1 7.9 L 18.4 8.3 M 20.1 7.9 L 21.4 8.3"
   if (pose === "careReturn") return pick(EVENT_FACE.returnWalk, index)
@@ -930,7 +1011,7 @@ function face(pose, index) {
   if (pose === "movie") return pick(MOVIE_FACE_FRAMES, index)
   if (pose === "gaming") return pick(GAMING_FACE_FRAMES, index)
   if (pose === "reading") return pick(READING_FACE_FRAMES, index)
-  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies") return pick(RUN_FACE_FRAMES, index)
+  if (pose === "ratChase" || pose === "laserChase" || pose === "panic" || pose === "zoomies" || pose === "scamper") return pick(RUN_FACE_FRAMES, index)
   if (pose === "laserStalk" || pose === "stalk" || pose === "land" || pose === "petLand") return CROUCH_OPEN
   if (pose === "laserPounce" || pose === "pounce" || pose === "petPounce") return "M 17.6 6.8 L 17.6 7.5 M 20.4 6.8 L 20.4 7.5"
   if (pose === "laserSwat") return pick(LASER_SWAT_FACE, index)

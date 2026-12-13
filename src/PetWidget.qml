@@ -13,6 +13,7 @@ import "core/Pet.js" as Pet
 import "core/Care.js" as Care
 import "core/CatFrames.js" as Frames
 import "core/Appearance.js" as Appearance
+import "core/Weather.js" as Weather
 import "state" as Store
 
 BarWidget {
@@ -69,6 +70,42 @@ BarWidget {
   readonly property bool careBusy: action === "careTripFood" || action === "careEat"
     || action === "careLeave" || action === "careReturn"
   readonly property bool animationRunning: visible && !underFullscreen && Style.duration(120) > 0
+  readonly property string seasonOption: {
+    var override = Store.Moments.weatherOverride
+    if (override !== "") return Weather.normalizeSeason(override) || "auto"
+    var val = option("season", "auto")
+    return val === false ? "off" : (Weather.normalizeSeason(String(val || "auto")) || "auto")
+  }
+  readonly property var weatherScene: Weather.resolveTheme(Store.WeatherStore.data, seasonOption, new Date().getMonth())
+  readonly property string weatherTheme: weatherScene.theme
+  property string lastWeatherTheme: "none"
+  onSeasonOptionChanged: Store.WeatherStore.setAuto(root, seasonOption === "auto")
+
+  onWeatherThemeChanged: {
+    const prev = lastWeatherTheme
+    lastWeatherTheme = weatherTheme
+    if (!hostReady || careBusy || careGone || laserActive || Store.CareStore.away) return
+    const reaction = Pet.weatherReaction(prev, weatherTheme, action, playPeriod,
+      visible && !underFullscreen, Style.duration(120) > 0,
+      pendingPanic || !!pendingPeriodEvent || pendingRecovery)
+    if (!reaction) return
+    if (reaction === "boxSit") {
+      finishTurn()
+      groomPause.stop()
+      action = "boxSit"
+      actionTick = 0
+      actionLength = 150
+    } else if (reaction === "sleep") {
+      finishTurn()
+      groomPause.stop()
+      action = "sleep"
+      actionTick = 0
+      actionLength = 320
+    } else {
+      startEvent(reaction)
+      actionLength = reaction === "butterfly" ? 40 : 27
+    }
+  }
 
   property int previousWorkspace: 0
   readonly property var activeToplevel: Hyprland.activeToplevel
@@ -106,7 +143,56 @@ BarWidget {
     boxHomeX = catX
     boxHomeLeft = facingLeft
   }
-  onActionChanged: if (action !== "boxSit") boxHomeX = -1
+  onActionChanged: {
+    if (action !== "boxSit") boxHomeX = -1
+    notedMoments = ({})
+  }
+
+  // Theme switches recolour the bar: she startles, shakes, then likes her new look.
+  // Armed a few seconds after start so the palette loading at login doesn't count.
+  readonly property string themeKey: "" + Commons.Color.foreground + Commons.Color.background + Commons.Color.accent
+  property bool themeArmed: false
+  onThemeKeyChanged: if (themeArmed) themeSettle.restart()
+  Timer { id: themeArm; interval: 5000; onTriggered: root.themeArmed = true }
+  Timer { id: themeSettle; interval: 400; onTriggered: root.startleAtTheme() }
+  function startleAtTheme() {
+    if (!animationRunning || careBusy || careGone || Store.CareStore.away || laserActive || eyesCovered
+        || action === "sleep" || timePeriod === "night" || !Pet.canStartEvent(action)) return
+    saveRestPose()
+    startEvent("themeShake")
+  }
+
+  // A workspace switch from rest starts with a short dash toward the new side.
+  property bool glanceScamper: false
+  readonly property int scamperTicks: 6
+
+  // Rare moments for her album, recorded once per occurrence.
+  property var notedMoments: ({})
+  function noteMoment(key) {
+    if (notedMoments[key]) return
+    notedMoments[key] = true
+    Store.CareStore.recordMoment(key)
+  }
+  function forgetMoments(keys) { for (var k of keys) delete notedMoments[k] }
+  function trackMoments() {
+    if (!hostReady || careGone) return
+    var p = cat.pose, f = cat.frameIndex
+    // A new laser chase or a dreamless stretch of sleep can earn those moments again.
+    if (p === "laserChase" || p === "laserStalk") forgetMoments(["laserCatch", "laserMystery", "laserSkid"])
+    var key = Frames.momentFor(p, f)
+    if (key) noteMoment(key)
+    else if (p === "sleep") forgetMoments(["dreamFish", "dreamYarn"])
+  }
+  property string albumHover: ""
+  // The Moments section of the pet card is an accordion: closed by default, remembered for the session.
+  property bool albumOpen: false
+  // Groups inside Moments are accordions too; reassign the object so bindings update.
+  property var albumGroupsOpen: ({})
+  function toggleAlbumGroup(id) {
+    var next = Object.assign({}, albumGroupsOpen)
+    next[id] = !next[id]
+    albumGroupsOpen = next
+  }
   property real laserAim: 0
   property bool laserCanCatch: true
   readonly property bool laserAllowed: laserEnabled && !detailsOpen && !eyesCovered && !cameraPeeking
@@ -158,6 +244,7 @@ BarWidget {
     : laserActive ? laserPose
     : laserLostFrame >= 0 ? "laserLost"
     : returningToBox ? "walk"
+    : action === "glance" && glanceScamper && actionTick < scamperTicks ? "scamper"
     : action === "sleep" && napFlinch.running ? "napTwitch"
     : action === "groom" && groomPause.running ? "groomPause"
     : action === "refillWalk" ? "walk"
@@ -175,6 +262,8 @@ BarWidget {
     property bool scared: false
     property string lastPeriod: ""
     property bool laserEnabled: true
+    property string configNameApplied: ""
+    property string configLaserApplied: ""
   }
 
   function finishTurn() {
@@ -192,7 +281,7 @@ BarWidget {
     }
     var date = Qt.formatDate(now, "yyyy-MM-dd")
     var next = Pet.nextActivity(now.getHours(), remembered.mealDate === date, Math.random(),
-      idleMonitor.isIdle, actionLength > 1 ? action : "")
+      idleMonitor.isIdle, actionLength > 1 ? action : "", weatherTheme)
     if (action === "sleep" && next.pose !== "eat" && timePeriod !== "night"
         && (focusPending || desiredMediaPose))
       next = { pose: "rest", ticks: 250 }
@@ -277,10 +366,35 @@ BarWidget {
     }
   }
 
+  function syncConfigSettings() {
+    if (!Store.UserConfig.loaded) return
+    const rawName = Store.UserConfig.settings && Store.UserConfig.settings.name
+    const cleanName = typeof rawName === "string" ? Care.cleanName(rawName) : ""
+    if (cleanName && cleanName !== remembered.configNameApplied && Store.CareStore.ready) {
+      if (Store.CareStore.rename(cleanName)) remembered.configNameApplied = cleanName
+    } else if (!cleanName) {
+      remembered.configNameApplied = ""
+    }
+    const rawLaser = Store.UserConfig.settings ? Store.UserConfig.settings.laserEnabled : undefined
+    const laserKey = rawLaser === true || rawLaser === "true" ? "true"
+      : rawLaser === false || rawLaser === "false" ? "false" : ""
+    if (laserKey && laserKey !== remembered.configLaserApplied) {
+      remembered.configLaserApplied = laserKey
+      laserEnabled = laserKey === "true"
+    } else if (!laserKey) {
+      remembered.configLaserApplied = ""
+    }
+  }
+
   Connections {
     target: Store.CareStore
-    function onReadyChanged() { root.syncCare() }
+    function onReadyChanged() { root.syncCare(); root.syncConfigSettings() }
     function onAwayChanged() { root.syncCare() }
+  }
+  Connections {
+    target: Store.UserConfig
+    function onLoadedChanged() { root.syncConfigSettings() }
+    function onSettingsChanged() { root.syncConfigSettings() }
   }
 
   onAnimationRunningChanged: {
@@ -412,7 +526,10 @@ BarWidget {
   onWorkspaceIdChanged: {
     var direction = Pet.workspaceDirection(previousWorkspace, workspaceId)
     previousWorkspace = workspaceId
-    if (hostReady && direction !== 0) requestAmbient("glance", direction)
+    if (hostReady && direction !== 0 && requestAmbient("glance", direction)) {
+      glanceScamper = !vertical && resumeAction === "rest"
+      if (glanceScamper) actionLength += scamperTicks
+    }
   }
   function queueFocusedActivity() {
     focusPending = monitor === Hyprland.focusedMonitor && focusedActivity !== "movie" ? focusedActivity : ""
@@ -604,6 +721,10 @@ BarWidget {
     }
     if (updateListening(desiredMediaPose, now.getTime(), ticks)) return
     if (action === "groom" && groomPause.running) return
+    if (action === "glance" && glanceScamper && actionTick < scamperTicks && !laserActive) {
+      catX = Math.max(0, Math.min(travel, catX + (facingLeft ? -1.6 : 1.6)))
+      gaitTick++
+    }
     if (returningToBox) {
       const homeDistance = boxHomeX - catX
       if (vertical || Math.abs(homeDistance) <= 0.9) {
@@ -701,7 +822,7 @@ BarWidget {
         else if (["play", "yarn", "butterfly", "zoomies"].indexOf(action) >= 0) Store.CareStore.reward(1, false)
       }
       if (Store.CareStore.away) return
-      if (["glance", "coding", "writing", "gaming", "reading", "chat", "mediaOff", "idleBlink"].includes(action)) {
+      if (["glance", "coding", "writing", "gaming", "reading", "chat", "mediaOff", "idleBlink", "themeShake"].includes(action)) {
         restoreRestPose()
       } else if (action === "refillAlert") {
         startEvent("refillWalk")
@@ -739,11 +860,18 @@ BarWidget {
     wasCharging = !!(dev && dev.isPresent && dev.state === UPowerDeviceState.Charging)
     chooseActivity(now)
     syncCare()
+    syncConfigSettings()
+    Store.WeatherStore.setAuto(root, seasonOption === "auto")
     previousWorkspace = workspaceId
+    lastWeatherTheme = weatherTheme
     hostReady = true
+    themeArm.restart()
     queueFocusedActivity()
   }
-  Component.onDestruction: Store.CareStore.release(root)
+  Component.onDestruction: {
+    Store.WeatherStore.setAuto(root, false)
+    Store.CareStore.release(root)
+  }
 
   implicitWidth: vertical ? barSize : Style.space(138)
   implicitHeight: vertical ? Style.space(52) : barSize
@@ -893,6 +1021,21 @@ BarWidget {
         }
       }
 
+      Text {
+        visible: root.weatherTheme !== "none"
+        width: parent.width
+        textFormat: Text.PlainText
+        text: {
+          var label = strings.t("weather." + root.weatherTheme)
+          var temp = Store.Moments.weatherOverride === "" && Store.WeatherStore.data.tempText
+            ? " \u00b7 " + Store.WeatherStore.data.tempText : ""
+          return label + temp
+        }
+        color: Qt.alpha(Commons.Color.popups.text, 0.72)
+        font.family: Style.font.family
+        font.pixelSize: Style.font.caption
+      }
+
       // Visual progress bars for food and happiness.
       Repeater {
         model: [
@@ -987,6 +1130,200 @@ BarWidget {
         }
       }
 
+      // Moment album: rare things she has done, drawn with her real art; unseen ones stay faded.
+      // An accordion: the header shows the count and toggles the tiles.
+      Column {
+        id: album
+        width: parent.width
+        spacing: Style.space(4)
+        topPadding: Style.space(4)
+        readonly property var moments: root.careState.moments || ({})
+        readonly property var keys: Care.MOMENT_KEYS
+        readonly property int found: keys.filter(function(k) { return !!moments[k] }).length
+        readonly property string foundText: strings.t("care.momentsFound").replace("%1", Commons.I18n.formatNumber(found))
+          .replace("%2", Commons.I18n.formatNumber(keys.length))
+        Rectangle {
+          id: albumHeader
+          width: parent.width
+          height: albumHeaderRow.implicitHeight + Style.space(8)
+          radius: Style.space(5)
+          color: Qt.alpha(Commons.Color.popups.text, headerHover.hovered || activeFocus ? 0.12 : 0.06)
+          border.width: activeFocus ? 1 : 0
+          border.color: Qt.alpha(Commons.Color.popups.text, 0.5)
+          activeFocusOnTab: true
+          Accessible.role: Accessible.Button
+          Accessible.name: strings.t("care.moments") + ", " + album.foundText
+          Accessible.description: strings.t(root.albumOpen ? "care.momentsCollapse" : "care.momentsExpand")
+          Accessible.onPressAction: root.albumOpen = !root.albumOpen
+          Keys.onReturnPressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          Keys.onEnterPressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          Keys.onSpacePressed: function(event) { root.albumOpen = !root.albumOpen; event.accepted = true }
+          HoverHandler { id: headerHover; cursorShape: Qt.PointingHandCursor }
+          TapHandler { onTapped: root.albumOpen = !root.albumOpen }
+          Row {
+            id: albumHeaderRow
+            anchors.verticalCenter: parent.verticalCenter
+            x: Style.space(6)
+            width: parent.width - Style.space(12)
+            spacing: Style.space(6)
+            // Chevron: points right when closed, down when open.
+            Text {
+              id: chevron
+              textFormat: Text.PlainText
+              text: "▸"
+              rotation: root.albumOpen ? 90 : 0
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              Behavior on rotation { NumberAnimation { duration: Style.duration(120) } }
+            }
+            Text {
+              width: parent.width / 2 - chevron.width - parent.spacing
+              textFormat: Text.PlainText
+              text: strings.t("care.moments")
+              color: Qt.alpha(Commons.Color.popups.text, 0.85)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+            }
+            Text {
+              width: parent.width / 2
+              horizontalAlignment: Text.AlignRight
+              textFormat: Text.PlainText
+              text: album.foundText
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              font.bold: true
+            }
+          }
+        }
+        // One collapsible row per group, each with its own count, then its tiles.
+        Column {
+          visible: root.albumOpen
+          width: parent.width
+          spacing: Style.space(3)
+          Repeater {
+            model: Care.MOMENT_GROUPS
+            delegate: Column {
+              id: group
+              required property var modelData
+              readonly property string gid: modelData[0]
+              readonly property var keys: modelData[1]
+              readonly property bool open: !!root.albumGroupsOpen[gid]
+              readonly property int found: keys.filter(function(k) { return !!album.moments[k] }).length
+              width: parent.width
+              spacing: Style.space(3)
+              Rectangle {
+                width: parent.width
+                height: groupRow.implicitHeight + Style.space(6)
+                radius: Style.space(4)
+                color: Qt.alpha(Commons.Color.popups.text, groupHover.hovered || activeFocus ? 0.1 : 0.04)
+                border.width: activeFocus ? 1 : 0
+                border.color: Qt.alpha(Commons.Color.popups.text, 0.5)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: strings.t("momentGroup." + group.gid) + ", " + group.found + " / " + group.keys.length
+                Accessible.onPressAction: root.toggleAlbumGroup(group.gid)
+                Keys.onReturnPressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                Keys.onEnterPressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                Keys.onSpacePressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                HoverHandler { id: groupHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: root.toggleAlbumGroup(group.gid) }
+                Row {
+                  id: groupRow
+                  anchors.verticalCenter: parent.verticalCenter
+                  x: Style.space(10)
+                  width: parent.width - Style.space(16)
+                  spacing: Style.space(6)
+                  Text {
+                    id: groupChevron
+                    textFormat: Text.PlainText
+                    text: "▸"
+                    rotation: group.open ? 90 : 0
+                    color: Qt.alpha(Commons.Color.popups.text, 0.8)
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    Behavior on rotation { NumberAnimation { duration: Style.duration(120) } }
+                  }
+                  Text {
+                    width: parent.width - groupChevron.width - groupCount.width - parent.spacing * 2
+                    textFormat: Text.PlainText
+                    text: strings.t("momentGroup." + group.gid)
+                    color: Qt.alpha(Commons.Color.popups.text, 0.85)
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                  Text {
+                    id: groupCount
+                    textFormat: Text.PlainText
+                    text: Commons.I18n.formatNumber(group.found) + " / " + Commons.I18n.formatNumber(group.keys.length)
+                    color: group.found === group.keys.length ? Commons.Color.accent : Commons.Color.popups.text
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    font.bold: true
+                  }
+                }
+              }
+              Grid {
+                id: groupGrid
+                visible: group.open
+                width: parent.width
+                columns: 6
+                spacing: Style.space(3)
+                readonly property real tile: (width - spacing * (columns - 1)) / columns
+                Repeater {
+                  model: group.keys
+                  delegate: Rectangle {
+                    required property string modelData
+                    readonly property var entry: album.moments[modelData]
+                    readonly property var art: Frames.momentArt(modelData)
+                    width: groupGrid.tile
+                    height: groupGrid.tile * 0.78
+                    radius: Style.space(4)
+                    color: Qt.alpha(Commons.Color.popups.text, root.albumHover === modelData ? 0.16 : 0.07)
+                    border.width: root.albumHover === modelData ? 1 : 0
+                    border.color: Qt.alpha(Commons.Color.popups.text, 0.4)
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: strings.t("moment." + modelData) + (entry ? "" : ", " + strings.t("care.momentUnseen"))
+                    CatIcon {
+                      anchors.centerIn: parent
+                      iconSize: parent.height * 0.86
+                      pose: parent.art[0]
+                      frameIndex: parent.art[1]
+                      opacity: parent.entry ? 1 : 0.22
+                      iconColor: parent.entry ? Commons.Color.popups.text : Qt.alpha(Commons.Color.popups.text, 0.6)
+                      detailColor: Commons.Color.popups.background
+                    }
+                    HoverHandler {
+                      onHoveredChanged: {
+                        if (hovered) root.albumHover = parent.modelData
+                        else if (root.albumHover === parent.modelData) root.albumHover = ""
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        Text {
+          visible: root.albumOpen
+          width: parent.width
+          wrapMode: Text.WordWrap
+          textFormat: Text.PlainText
+          readonly property var entry: root.albumHover ? (root.careState.moments || {})[root.albumHover] : null
+          text: !root.albumHover ? strings.t("care.momentHint")
+            : strings.t("moment." + root.albumHover) + " · " + (entry
+              ? strings.t("care.momentFirst").replace("%1", Qt.formatDate(new Date(entry.first), "dd/MM/yyyy"))
+                .replace("%2", Commons.I18n.formatNumber(entry.count))
+              : strings.t("care.momentUnseen"))
+          color: Qt.alpha(Commons.Color.popups.text, 0.75)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+        }
+      }
+
       Text {
         visible: root.nameError
         width: parent.width
@@ -1062,12 +1399,33 @@ BarWidget {
     }
   }
 
+  WeatherOverlay {
+    id: weatherBack
+    anchors.fill: parent
+    plane: "back"
+    theme: root.weatherTheme
+    intensity: root.weatherScene.intensity
+    windLevel: root.weatherScene.windLevel
+    windDir: root.weatherScene.windDir
+    running: root.animationRunning
+    visible: root.animationRunning && root.weatherTheme !== "none"
+    vertical: root.vertical
+    bowlLeft: root.bowlLeft
+    barForeground: root.bar ? root.bar.barForeground : Commons.Color.foreground
+    z: 0
+  }
+
   CatIcon {
     id: cat
+    z: 2
     visible: !root.careGone
+    onPoseChanged: root.trackMoments()
+    onFrameIndexChanged: root.trackMoments()
     iconSize: root.catHeight
+    readonly property real eatReach: (root.action === "careEat" || root.action === "sniffBowl") && !root.vertical
+      ? (root.bowlLeft ? -Style.space(5) : Style.space(5)) : 0
     x: root.laneX + (root.vertical ? (root.width - width) / 2 : (root.action === "careLeave" || root.action === "careReturn"
-      ? Math.max(-width - root.laneX, Math.min(root.travel, root.catX)) : Math.max(0, Math.min(root.travel, root.catX))))
+      ? Math.max(-width - root.laneX, Math.min(root.travel, root.catX)) : Math.max(0, Math.min(root.travel, root.catX))) + eatReach)
     y: root.vertical ? Math.max(0, (root.height - bowl.height - height) / 2) : (root.height - height) / 2
     pose: root.displayPose
     frameIndex: root.eyesCovered ? 0
@@ -1077,6 +1435,8 @@ BarWidget {
       ? (root.laserPose === "laserChase" ? root.laserTick
         : root.laserPose === "laserCatch" ? (root.laserSurprised ? 1 : 0) : Math.floor(root.laserTick / 2))
       : root.laserLostFrame >= 0 ? root.laserLostFrame * 4
+      : root.displayPose === "scamper" ? root.gaitTick
+      : root.displayPose === "themeShake" ? root.actionTick
       : root.returningToBox || root.action === "walk" || root.action === "returnWalk" || root.action === "careTripFood" || root.action === "refillWalk"
         || root.action === "careLeave" || root.action === "careReturn" ? Pet.walkFrame(root.gaitTick)
       : root.action === "panic" || root.action === "ratChase" || root.action === "zoomies" ? root.gaitTick
@@ -1085,8 +1445,13 @@ BarWidget {
       : Math.floor(root.actionTick / (root.action === "sleep" ? 20 : root.action === "boxSit" ? 18 : root.action === "coding" || root.action === "writing" ? 4
         : root.action === "careEat" || root.action === "treat" ? 3 : 2))
     mirrored: root.facingLeft
-    iconColor: root.catColor !== "" ? root.catColor : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
-    detailColor: root.catColor !== "" ? Appearance.contrastInk(root.catColor) : Commons.Color.background
+    readonly property color coatColor: root.catColor !== "" ? root.catColor : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
+    readonly property real splash: Frames.splashAmount(pose, frameIndex)
+    // After a theme switch she wears the new accent as paint, then shakes it off.
+    iconColor: splash > 0 ? Qt.rgba(coatColor.r + (splashColor.r - coatColor.r) * splash,
+      coatColor.g + (splashColor.g - coatColor.g) * splash, coatColor.b + (splashColor.b - coatColor.b) * splash, 1) : coatColor
+    detailColor: splash > 0.5 ? Appearance.contrastInk(Appearance.hexFromRgb(splashColor.r, splashColor.g, splashColor.b))
+      : root.catColor !== "" ? Appearance.contrastInk(root.catColor) : Commons.Color.background
     lookDirection: hover.hovered && !root.laserActive && Style.duration(120) > 0
       && (root.action === "walk" || root.action === "groom")
       ? (hover.point.position.x < width / 2 ? -1 : 1) * (root.facingLeft ? -1 : 1) : 0
@@ -1126,6 +1491,22 @@ BarWidget {
   Timer {
     id: groomPause
     interval: 700
+  }
+
+  WeatherOverlay {
+    id: weatherFront
+    anchors.fill: parent
+    plane: "front"
+    theme: root.weatherTheme
+    intensity: root.weatherScene.intensity
+    windLevel: root.weatherScene.windLevel
+    windDir: root.weatherScene.windDir
+    running: root.animationRunning
+    visible: root.animationRunning && root.weatherTheme !== "none"
+    vertical: root.vertical
+    bowlLeft: root.bowlLeft
+    barForeground: root.bar ? root.bar.barForeground : Commons.Color.foreground
+    z: 3
   }
 
   // Observe the pet lane without grabbing presses from the bar.

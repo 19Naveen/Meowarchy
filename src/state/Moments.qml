@@ -11,6 +11,7 @@ Singleton {
   property int nextToken: 0
   readonly property bool cameraPeek: peek.running
   readonly property bool wakeTestActive: wakeTest.running
+  property string weatherOverride: ""
 
   Commons.ShellIpc {
     target: "io.github.19naveen.meowarchy"
@@ -34,6 +35,7 @@ Singleton {
     }
     function wakeForTest(): void { wakeTest.restart() }
     function endWakeTest(): void { wakeTest.stop() }
+    function weatherTest(season: string): void { root.weatherOverride = String(season || "").trim() }
   }
   Timer {
     id: watchdog

@@ -46,8 +46,12 @@ grep -qP '^installed\tphotos\t' <<<"$all" || fail "--all hid an app"
 grep -qP '^installed\t(hidden|settings)\t' <<<"$all" && fail "--all listed a hidden app"
 
 export XDG_CONFIG_HOME="$work/config"
+export XDG_STATE_HOME="$work/state"
 file=$work/config/omarchy/meowarchy/apps.json
 settings=$work/config/omarchy/meowarchy/settings.json
+care=$work/state/omarchy/meowarchy/care.json
+mkdir -p "$(dirname "$care")"
+printf '%s\n' '{"version":3,"name":"Kitty","food":100,"happiness":60}' > "$care"
 cfg() { bash "$root/skills/meowarchy-config/config.sh" "$@"; }
 [[ $(cfg show) == *"(not created: defaults apply)"* ]] || fail "show before any file"
 echo '{"apps": {"coding": ["Dev.Editor", " kitty "], "reading": ["chat.example.com"]}, "videoSites": ["Example.TV"]}' \
@@ -62,18 +66,27 @@ echo '{}' | bash "$root/skills/meowarchy-config/config.sh" merge 2>/dev/null && 
 [[ $(cat "$file") == oops ]] || fail "broken user file was changed"
 [[ -z $(find "$work/config" -name 'apps.json.*') ]] || fail "temporary file left behind"
 
-# Appearance: only values the widget accepts are written.
+# Appearance & user settings: only values the widget accepts are written.
+cfg set name '  Mochi  ' >/dev/null
 cfg set catColor 'E07A5F' >/dev/null
 cfg set bowlLeft left >/dev/null
-[[ $(jq -cS . "$settings") == '{"bowlLeft":true,"catColor":"#e07a5f"}' ]] || fail "set: $(cat "$settings")"
+cfg set laserEnabled off >/dev/null
+[[ $(jq -cS . "$settings") == '{"bowlLeft":true,"catColor":"#e07a5f","laserEnabled":false,"name":"Mochi"}' ]] || fail "set: $(cat "$settings")"
+cfg set name '' >/dev/null
 cfg set catColor '' >/dev/null
 cfg set bowlLeft FALSE >/dev/null
-[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":""}' ]] || fail "reset: $(cat "$settings")"
-for bad in "catColor orange" "catColor #e07a5" "bowlLeft maybe" "name Kitty" ""; do
+cfg set laserEnabled on >/dev/null
+cfg set season rainy >/dev/null
+[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":"","laserEnabled":true,"name":"","season":"rain"}' ]] || fail "season rain: $(cat "$settings")"
+cfg set season fall >/dev/null
+[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":"","laserEnabled":true,"name":"","season":"autumn"}' ]] || fail "season fall: $(cat "$settings")"
+cfg set season '' >/dev/null
+[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":"","laserEnabled":true,"name":"","season":"auto"}' ]] || fail "reset: $(cat "$settings")"
+for bad in "catColor orange" "catColor #e07a5" "bowlLeft maybe" "season tropical" "laserEnabled maybe" "name 1234567890123456789012345" "unknownKey Kitty" ""; do
   # shellcheck disable=SC2086
   cfg set $bad 2>/dev/null && fail "accepted: set $bad"
 done
-[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":""}' ]] || fail "a rejected value changed the file"
-[[ $(cfg show) == *"settings.json"*'"bowlLeft": false'*"apps.json"* ]] || fail "show"
+[[ $(jq -cS . "$settings") == '{"bowlLeft":false,"catColor":"","laserEnabled":true,"name":"","season":"auto"}' ]] || fail "a rejected value changed the file"
+[[ $(cfg show) == *"settings.json"*'"bowlLeft": false'*"apps.json"*"care.json"*'"name":"Kitty"'* ]] || fail "show"
 [[ -z $(find "$work/config" -name '*.json.*') ]] || fail "temporary file left behind"
 echo "config skill ok"

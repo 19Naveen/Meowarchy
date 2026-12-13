@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { homeHtml } from "./site_home.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
@@ -25,7 +26,7 @@ function namespaceOf(source) {
   const names = [...new Set([...src.matchAll(/^(?:function|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]))]
   return `(function () {\n${src}\nreturn { ${names.join(", ")} }\n})()`
 }
-const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), Appearance: namespace("Appearance.js") }
+const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), Appearance: namespace("Appearance.js"), Care: namespace("Care.js") }
 
 // Baseline release art for the before/after view. Its poses come from that release's frame-coverage test;
 // a clip that uses any other pose is marked as new.
@@ -76,6 +77,8 @@ function model(Frames, Pet) {
       ["knead", 44, "Making biscuits, with a heart."],
       ["groom", 36, "Paw wash, usually after a meal."],
       ["glance", 18, "Looks toward the side you switched workspace to."],
+      ["scamper", 6, "Switching workspace while she rests: a quick dash toward the new side, then the glance."],
+      ["themeShake", 24, "You switched Omarchy theme: splashed in the new accent colour, she shakes the paint off, then sparkles."],
       ["yawn", 24, "End of a daytime nap: yawns, then naps again or wakes."]]],
     ["Sleep", [
       ["sleep", 160, "Night (22:00–06:00) and naps. A new frame every 2.4 s; every so often she dreams of fish or yarn."],
@@ -144,7 +147,7 @@ function model(Frames, Pet) {
       : action === "play" ? Pet.playStage(t)
       : action === "playPet" ? Pet.playPetStage(t) : action
     const index = ["walk", "returnWalk", "careTripFood", "careLeave", "careReturn"].includes(action) ? Pet.walkFrame(t)
-      : action === "ratChase" || action === "zoomies" ? t
+      : action === "ratChase" || action === "zoomies" || action === "scamper" || action === "themeShake" ? t
       : action === "rest" ? 0
       : action === "music" ? Math.floor(t / 7) % 12
       : Math.floor(t / (action === "sleep" ? 20 : action === "boxSit" ? 18 : action === "coding" || action === "writing" ? 4
@@ -156,6 +159,7 @@ function model(Frames, Pet) {
   function speedAt(action, t) {
     if (action === "walk" || action === "returnWalk") return 0.34
     if (action === "zoomies") return 2.8
+    if (action === "scamper") return 1.6
     if (action === "ratChase") return 2.1
     if (action === "yarn") return t % 8 === 3 || t % 8 === 4 ? 0.65 : 0
     if (action === "butterfly") return t < 16 && (t % 6 === 2 || t % 6 === 3) ? 0.65 : 0
@@ -206,7 +210,20 @@ function model(Frames, Pet) {
   }
 
   // CatIcon.qml ShapePaths in draw order: [path, fill, stroke, strokeWidth].
+  // Mirrors CatIcon's theme-switch splash: the coat blends toward the paint colour and the ink flips to stay readable.
+  function mixHex(a, b, t) {
+    const ch = (h, k) => parseInt(h.slice(1 + k * 2, 3 + k * 2), 16)
+    return "#" + [0, 1, 2].map(k => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t).toString(16).padStart(2, "0")).join("")
+  }
+  function inkFor(hex) {
+    const ch = k => parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16) / 255
+    const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    const l = 0.2126 * lin(ch(0)) + 0.7152 * lin(ch(1)) + 0.0722 * lin(ch(2))
+    return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#101010" : "#f7f7f7"
+  }
   function layers(pose, i, c, left) {
+    const splash = c.splash || "#7aa2f7", amount = Frames.splashAmount(pose, i)
+    if (amount > 0) c = Object.assign({}, c, { coat: mixHex(c.coat, splash, amount), detail: amount > 0.5 ? inkFor(splash) : c.detail })
     const is = p => pose === p
     const napping = is("sleep") || is("napTwitch")
     const sleepFrame = is("napTwitch") ? 0 : i
@@ -256,7 +273,7 @@ function model(Frames, Pet) {
       napping && [Frames.sleepZ(sleepFrame), "", c.coat, 1.35],
       // CatIcon badges: drawn last; "detail" means the cut-out ink colour.
       ...Frames.badge(pose, i, left).map(([d, fill, stroke, w]) =>
-        [d, fill === "detail" ? c.detail : fill, stroke === "detail" ? c.detail : stroke, w])
+        [d, fill === "detail" ? c.detail : fill === "splash" ? splash : fill, stroke === "detail" ? c.detail : stroke === "splash" ? splash : stroke, w])
     ].filter(layer => layer && layer[0])
   }
 
@@ -309,6 +326,8 @@ function ui(M, Appearance, theme, B) {
   const state = { coat: theme.foreground, custom: false, speed: 1, playing: !reduce, auto: false, current: 0 }
   const colors = () => ({
     coat: state.coat, warning: theme.warning,
+    // The theme-switch paint is the accent; if the accent equals the coat, use a visible blue.
+    splash: theme.accent.toLowerCase() !== state.coat.toLowerCase() ? theme.accent : "#7aa2f7",
     detail: state.custom ? Appearance.contrastInk(state.coat) : theme.background
   })
   // QML ShapePath defaults to odd-even; a fifth entry "nonzero" mirrors ShapePath.WindingFill.
@@ -440,7 +459,7 @@ function ui(M, Appearance, theme, B) {
 
   let last = performance.now()
   function loop(now) {
-    const dt = Math.min(250, now - last) * state.speed
+    const dt = Math.max(0, Math.min(250, now - last)) * state.speed
     last = now
     if (state.playing) {
       stage.elapsed += dt
@@ -495,6 +514,11 @@ const html = `<!DOCTYPE html>
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header, main { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(15,16,18,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .site-in { max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 20px; font-size: 14.5px; }
+  .site-in a { color: var(--muted); text-decoration: none; } .site-in a:hover, .site-in a[aria-current] { color: var(--text); }
+  .site-logo { color: var(--text) !important; font-weight: 700; margin-right: auto; }
+  .site-logo small { font: 600 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
   header { padding-top: 28px; padding-bottom: 20px; }
   h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0; }
@@ -541,6 +565,10 @@ const html = `<!DOCTYPE html>
 </style>
 </head>
 <body>
+${release ? `<nav class="site" aria-label="Site"><div class="site-in">
+  <a class="site-logo" href="index.html">Meowarchy <small>${escape(meta.version)}</small></a>
+  <a href="index.html">Home</a><a href="animations.html" aria-current="page">Animations</a><a href="weather.html">Weather</a><a href="https://github.com/19Naveen/Meowarchy">GitHub</a>
+</div></nav>` : ""}
 <header>
   <h1>Meowarchy animations</h1>
   <p class="sub">Every pose Kitty can show, drawn from the real frame data at bar timing.
@@ -607,6 +635,8 @@ const B = { tag: ${JSON.stringify(baseline.tag)}, poses: ${JSON.stringify(baseli
 
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, html)
+// Release mode also writes the homepage beside the gallery (docs/index.html, published on GitHub Pages).
+if (release) writeFileSync(join(dirname(out), "index.html"), homeHtml({ model, sources, theme, version: meta.version, script, escape }))
 const frames = checked.clips.reduce((sum, clip) => sum + clip.frames.length, 0)
 console.log(`wrote ${out} (${checked.clips.length} clips, ${frames} frames, ${Math.round(html.length / 1024)} KiB, ` +
   (baseline ? `compared with ${baseline.tag})` : "no baseline)"))
