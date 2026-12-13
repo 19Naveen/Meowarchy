@@ -919,6 +919,44 @@ function paintDrops(index) {
   return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
 }
 
+// ============================================================================
+// MOMENT ALBUM: which drawn pose and frame counts as which album moment, and the
+// [pose, frame] each album tile is drawn with. momentFor(momentArt(key)) === key.
+// ============================================================================
+var MOMENT_ART = {
+  yarn: ["yarn", 2], pounce: ["pounce", 0], zoomies: ["zoomies", 0], butterflyNose: ["butterfly", 10],
+  laserCatch: ["laserCatch", 0], laserSkid: ["laserMiss", 0], laserMystery: ["laserCatch", 1], ratChase: ["ratChase", 0],
+  boxPeek: ["boxSit", 3], knead: ["knead", 0], groom: ["groom", 6], dreamFish: ["sleep", 5], dreamYarn: ["sleep", 13],
+  napTwitch: ["napTwitch", 1], yawn: ["yawn", 4],
+  treat: ["eat", 10], bowlMeal: ["careEat", 24], hungryMeow: ["hungryMeow", 0], sniffBowl: ["sniffBowl", 1],
+  pet: ["pet", 4], playPet: ["petBow", 0], sleepPet: ["sleepPet", 0], idleBlink: ["idleBlink", 0],
+  returnWake: ["returnWake", 4], meow: ["meow", 5], cameraShy: ["cameraShy", 0], privacy: ["privacy", 0],
+  coding: ["coding", 1], writing: ["writing", 3], reading: ["reading", 0], gaming: ["gaming", 1], chat: ["chat", 4],
+  movie: ["movie", 1], music: ["music", 0],
+  wake: ["wake", 4], tuck: ["tuck", 8], themeShake: ["themeShake", 0], scamper: ["scamper", 1], recover: ["recover", 0],
+  careReturn: ["careReturn", 0]
+}
+function momentArt(key) { return MOMENT_ART[key] || ["rest", 0] }
+// The moment a drawn pose and frame shows, or "" when it isn't album-worthy.
+function momentFor(pose, frame) {
+  var f = Math.floor(frame)
+  if (pose === "butterfly") return f >= 8 && f < 14 ? "butterflyNose" : ""
+  if (pose === "sleep") { var dream = dreamOf(f); return dream === "fish" ? "dreamFish" : dream === "yarn" ? "dreamYarn" : "" }
+  if (pose === "boxSit") return boxStep(f) === "peek" ? "boxPeek" : ""
+  if (pose === "laserCatch") return f >= 1 ? "laserMystery" : "laserCatch"
+  if (pose === "laserMiss") return "laserSkid"
+  if (pose === "eat") return f >= 10 ? "treat" : ""
+  if (pose === "careEat") return mealStage(f) === "lick" ? "bowlMeal" : ""
+  if (pose === "petBow" || pose === "petWiggle" || pose === "petPounce") return "playPet"
+  if (pose === "yawn") return eventIndex(f) === 1 ? "yawn" : ""
+  if (pose === "tuck") return f >= 8 ? "tuck" : ""
+  if (pose === "wake" || pose === "returnWake") return eventIndex(f) >= 1 ? pose : ""
+  var direct = ["yarn", "pounce", "zoomies", "ratChase", "knead", "groom", "napTwitch", "hungryMeow", "sniffBowl",
+    "pet", "sleepPet", "idleBlink", "meow", "cameraShy", "privacy", "coding", "writing", "reading", "gaming", "chat",
+    "movie", "music", "themeShake", "scamper", "recover", "careReturn"]
+  return direct.indexOf(pose) >= 0 ? pose : ""
+}
+
 function reactionFrame(pose, index) {
   var frames = REACTION_FRAMES[pose]
   return frames && frames[Math.max(0, Math.min(Math.floor(index), frames.length - 1))]
@@ -1123,7 +1161,7 @@ function fishEye(index) { return treatStep(index)[2] === 0 ? "M 18.1 13.4 L 18.1
 function clipboardProp() { return CLIPBOARD_PATH }
 function clipboardClip() { return CLIPBOARD_CLIP_PATH }
 
-return { VIEWBOX_WIDTH, VIEWBOX_HEIGHT, pick, EAT_FRAMES, EAT_FACE_FRAMES, FISH_STAGES, TREAT_LOOK, TREAT_HAPPY, TREAT_CHEW, TREAT_STEPS, treatStep, curledNapBody, SLEEP_FRAMES, SLEEP_TAIL_FRAMES, SLEEP_FACE_FRAMES, SLEEP_Z_FRAMES, LEG_RADIUS, FLOOR_Y, fix2, limb, shifted, STAND_TORSO, STAND_HEAD, LEG_ROOTS, TAILS, standCat, WALK_SWING, WALK_FRAMES, SAD_WALK_FRAMES, RUN_FRAMES, RUN_FACE_FRAMES, CROUCH_FRAME, CROUCH_WIGGLE_FRAME, CROUCH_CLOSED, CROUCH_PEEK, CROUCH_OPEN, CARE_LOWERED, POUNCE_FRAME, GROOM_BODY_FRAMES, groomIndex, groomPaw, groomFace, YARN_BODY_FRAMES, YARN_FACE_FRAMES, YARN_BALL_FRAMES, yarnWraps, YARN_THREAD_FRAMES, BOX_CAT_FRAMES, BOX_FACE_FRAMES, BOX_PROP_PATH, BOX_DETAIL_PATH, boxRimPaws, BOX_PAWS_FRAMES, BUTTERFLY_CAT_FRAMES, BUTTERFLY_FACE_FRAMES, BUTTERFLY_FRAMES, KNEAD_BODY_FRAMES, KNEAD_FACE_FRAMES, KNEAD_PAW_FRAMES, CODING_BODY_FRAMES, CODING_FACE_FRAMES, LAPTOP_PROP_PATH, LAPTOP_SCREEN_FRAMES, TYPING_PAWS_FRAMES, MOVIE_BODY_FRAMES, MOVIE_FACE_FRAMES, POPCORN_BUCKET_PATH, POPCORN_STRIPES_PATH, POPCORN_PILE, POPCORN_PILE_LOW, POPCORN_KERNEL, POPCORN_TOP_FRAMES, POPCORN_KERNEL_LINES, HEADPHONES_FRAMES, CHAT_BUBBLE_FRAMES, CHAT_DOTS_FRAMES, GAMING_BODY_FRAMES, GAMING_FACE_FRAMES, GAMEPAD_PROP_FRAMES, GAMEPAD_BUTTONS_FRAMES, READING_BODY_FRAMES, READING_FACE_FRAMES, GLASSES_FRAMES, BOOK_PROP_PATH, BOOK_LINES_PATH, WRITING_BODY_FRAMES, WRITING_FACE_FRAMES, CLIPBOARD_PATH, CLIPBOARD_CLIP_PATH, WRITING_LINE_Y, PENCIL_DIR, PENCIL_NORMAL, writingStep, writingTip, pencilPoint, handwriting, pencilTip, pencilBody, writingArm, writingPaw, ZOOMIES_DUST_FRAMES, HEART_FRAMES, NOTE_FRAMES, RAT_FRAMES, LASER_SWAT_FRAMES, LASER_SWAT_FACE, EVENT_BODY, EVENT_FACE, MEDIA_TILT_FRAME, LASER_SKID_FRAME, SHY_MOUTH, COVER_PAW_LEFT, COVER_PAW_RIGHT, REACTION_FRAMES, BADGE_COLORS, glyph, GLYPH, BADGE_SLOTS, layer, badgeLayers, badge, splashAmount, paintDrops, reactionFrame, reactionPaw, PET_BOW, PET_WIGGLE, PET_POUNCE, hoverHead, hoverFace, eventIndex, sleepPetIndex, mealStage, careHeadDown, CROUCH_HAPPY, butterflyStage, BUTTERFLY_AWAY_PATH, scaledTo, BOX_STEPS, boxStep, BOX_HOP_BODY, dreamOf, body, face, sleepTail, fish, sleepZ, yarnBall, yarnThread, rat, boxProp, boxDetail, boxPaws, butterfly, kneadPaws, laptopProp, laptopScreen, typingPaws, popcornBucket, popcornTop, popcornStripes, popcornKernels, headphones, chatBubble, chatDots, zoomiesDust, heart, musicNote, gamepadProp, gamepadButtons, glasses, bookProp, bookLines, fishEye, clipboardProp, clipboardClip }
+return { VIEWBOX_WIDTH, VIEWBOX_HEIGHT, pick, EAT_FRAMES, EAT_FACE_FRAMES, FISH_STAGES, TREAT_LOOK, TREAT_HAPPY, TREAT_CHEW, TREAT_STEPS, treatStep, curledNapBody, SLEEP_FRAMES, SLEEP_TAIL_FRAMES, SLEEP_FACE_FRAMES, SLEEP_Z_FRAMES, LEG_RADIUS, FLOOR_Y, fix2, limb, shifted, STAND_TORSO, STAND_HEAD, LEG_ROOTS, TAILS, standCat, WALK_SWING, WALK_FRAMES, SAD_WALK_FRAMES, RUN_FRAMES, RUN_FACE_FRAMES, CROUCH_FRAME, CROUCH_WIGGLE_FRAME, CROUCH_CLOSED, CROUCH_PEEK, CROUCH_OPEN, CARE_LOWERED, POUNCE_FRAME, GROOM_BODY_FRAMES, groomIndex, groomPaw, groomFace, YARN_BODY_FRAMES, YARN_FACE_FRAMES, YARN_BALL_FRAMES, yarnWraps, YARN_THREAD_FRAMES, BOX_CAT_FRAMES, BOX_FACE_FRAMES, BOX_PROP_PATH, BOX_DETAIL_PATH, boxRimPaws, BOX_PAWS_FRAMES, BUTTERFLY_CAT_FRAMES, BUTTERFLY_FACE_FRAMES, BUTTERFLY_FRAMES, KNEAD_BODY_FRAMES, KNEAD_FACE_FRAMES, KNEAD_PAW_FRAMES, CODING_BODY_FRAMES, CODING_FACE_FRAMES, LAPTOP_PROP_PATH, LAPTOP_SCREEN_FRAMES, TYPING_PAWS_FRAMES, MOVIE_BODY_FRAMES, MOVIE_FACE_FRAMES, POPCORN_BUCKET_PATH, POPCORN_STRIPES_PATH, POPCORN_PILE, POPCORN_PILE_LOW, POPCORN_KERNEL, POPCORN_TOP_FRAMES, POPCORN_KERNEL_LINES, HEADPHONES_FRAMES, CHAT_BUBBLE_FRAMES, CHAT_DOTS_FRAMES, GAMING_BODY_FRAMES, GAMING_FACE_FRAMES, GAMEPAD_PROP_FRAMES, GAMEPAD_BUTTONS_FRAMES, READING_BODY_FRAMES, READING_FACE_FRAMES, GLASSES_FRAMES, BOOK_PROP_PATH, BOOK_LINES_PATH, WRITING_BODY_FRAMES, WRITING_FACE_FRAMES, CLIPBOARD_PATH, CLIPBOARD_CLIP_PATH, WRITING_LINE_Y, PENCIL_DIR, PENCIL_NORMAL, writingStep, writingTip, pencilPoint, handwriting, pencilTip, pencilBody, writingArm, writingPaw, ZOOMIES_DUST_FRAMES, HEART_FRAMES, NOTE_FRAMES, RAT_FRAMES, LASER_SWAT_FRAMES, LASER_SWAT_FACE, EVENT_BODY, EVENT_FACE, MEDIA_TILT_FRAME, LASER_SKID_FRAME, SHY_MOUTH, COVER_PAW_LEFT, COVER_PAW_RIGHT, REACTION_FRAMES, BADGE_COLORS, glyph, GLYPH, BADGE_SLOTS, layer, badgeLayers, badge, splashAmount, paintDrops, MOMENT_ART, momentArt, momentFor, reactionFrame, reactionPaw, PET_BOW, PET_WIGGLE, PET_POUNCE, hoverHead, hoverFace, eventIndex, sleepPetIndex, mealStage, careHeadDown, CROUCH_HAPPY, butterflyStage, BUTTERFLY_AWAY_PATH, scaledTo, BOX_STEPS, boxStep, BOX_HOP_BODY, dreamOf, body, face, sleepTail, fish, sleepZ, yarnBall, yarnThread, rat, boxProp, boxDetail, boxPaws, butterfly, kneadPaws, laptopProp, laptopScreen, typingPaws, popcornBucket, popcornTop, popcornStripes, popcornKernels, headphones, chatBubble, chatDots, zoomiesDust, heart, musicNote, gamepadProp, gamepadButtons, glasses, bookProp, bookLines, fishEye, clipboardProp, clipboardClip }
 })();
 const Pet = (function () {
 function period(hour) {

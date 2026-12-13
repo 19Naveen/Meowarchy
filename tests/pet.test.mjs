@@ -477,6 +477,18 @@ test("every pet pose has drawable unified body, face and prop frames", () => {
   assert.notEqual(frames.face("movie", 1), frames.face("movie", 2))
   assert.ok(frames.reactionPaw("privacy", 0).startsWith("M "))
   assert.ok(frames.reactionPaw("groomPause", 0).startsWith("M "))
+  // Moment album: every moment's tile art is recognised as that same moment, so all 40 can be earned.
+  const careSrc = readFileSync(new URL("../src/core/Care.js", import.meta.url), "utf8").replace(/^\.pragma library\s*/, "")
+  const care = { module: { exports: {} } }
+  vm.runInNewContext(careSrc, care)
+  for (const key of care.module.exports.MOMENT_KEYS) {
+    const [pose, frame] = frames.momentArt(key)
+    assert.equal(frames.momentFor(pose, frame), key, `${key} tile art maps back to ${key}`)
+    assert.ok(frames.body(pose, frame).startsWith("M "), `${key} tile draws a cat`)
+  }
+  assert.equal(frames.momentFor("rest", 0), "", "plain rest is not a moment")
+  assert.equal(frames.momentFor("sleep", 0), "", "sleep without a dream is not a moment")
+  assert.equal(frames.momentFor("butterfly", 2), "", "chasing is not the nose moment")
   // Theme switch: she is painted in the new accent, then shakes it off with drops flying.
   assert.deepEqual([0, 3, 4, 8, 11, 12, 23].map(i => frames.splashAmount("themeShake", i)), [1, 1, 8 / 9, 4 / 9, 1 / 9, 0, 0])
   // The shake swings left/right on every 120 ms tick, eight times.

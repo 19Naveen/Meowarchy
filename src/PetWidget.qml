@@ -140,23 +140,22 @@ BarWidget {
   function trackMoments() {
     if (!hostReady || careGone) return
     var p = cat.pose, f = cat.frameIndex
-    if (p === "laserChase" || p === "laserStalk") forgetMoments(["laserMystery", "laserSkid"])
-    if (p === "butterfly" && f >= 8 && f < 14) noteMoment("butterflyNose")
-    else if (p === "sleep") {
-      var dream = Frames.dreamOf(f)
-      if (dream) noteMoment(dream === "fish" ? "dreamFish" : "dreamYarn")
-      else forgetMoments(["dreamFish", "dreamYarn"])
-    }
-    else if (p === "boxSit" && Frames.boxStep(f) === "peek") noteMoment("boxPeek")
-    else if (p === "laserCatch" && f >= 1) noteMoment("laserMystery")
-    else if (p === "laserMiss") noteMoment("laserSkid")
-    else if (p === "eat" && f >= 10) noteMoment("treat")
-    else if (p === "careEat" && Frames.mealStage(f) === "lick") noteMoment("bowlMeal")
-    else if (p === "zoomies" || p === "ratChase" || p === "movie" || p === "music") noteMoment(p)
+    // A new laser chase or a dreamless stretch of sleep can earn those moments again.
+    if (p === "laserChase" || p === "laserStalk") forgetMoments(["laserCatch", "laserMystery", "laserSkid"])
+    var key = Frames.momentFor(p, f)
+    if (key) noteMoment(key)
+    else if (p === "sleep") forgetMoments(["dreamFish", "dreamYarn"])
   }
   property string albumHover: ""
   // The Moments section of the pet card is an accordion: closed by default, remembered for the session.
   property bool albumOpen: false
+  // Groups inside Moments are accordions too; reassign the object so bindings update.
+  property var albumGroupsOpen: ({})
+  function toggleAlbumGroup(id) {
+    var next = Object.assign({}, albumGroupsOpen)
+    next[id] = !next[id]
+    albumGroupsOpen = next
+  }
   property real laserAim: 0
   property bool laserCanCatch: true
   readonly property bool laserAllowed: laserEnabled && !detailsOpen && !eyesCovered && !cameraPeeking
@@ -1113,46 +1112,111 @@ BarWidget {
             }
           }
         }
-        Grid {
-          id: albumGrid
+        // One collapsible row per group, each with its own count, then its tiles.
+        Column {
           visible: root.albumOpen
           width: parent.width
-          columns: 6
           spacing: Style.space(3)
-          readonly property real tile: (width - spacing * (columns - 1)) / columns
           Repeater {
-            model: [
-              { key: "butterflyNose", pose: "butterfly", frame: 10 }, { key: "dreamFish", pose: "sleep", frame: 5 },
-              { key: "dreamYarn", pose: "sleep", frame: 13 }, { key: "boxPeek", pose: "boxSit", frame: 3 },
-              { key: "laserMystery", pose: "laserCatch", frame: 1 }, { key: "laserSkid", pose: "laserMiss", frame: 0 },
-              { key: "treat", pose: "eat", frame: 10 }, { key: "bowlMeal", pose: "careEat", frame: 24 },
-              { key: "zoomies", pose: "zoomies", frame: 0 }, { key: "ratChase", pose: "ratChase", frame: 0 },
-              { key: "movie", pose: "movie", frame: 1 }, { key: "music", pose: "music", frame: 0 }
-            ]
-            delegate: Rectangle {
+            model: Care.MOMENT_GROUPS
+            delegate: Column {
+              id: group
               required property var modelData
-              readonly property var entry: (root.careState.moments || {})[modelData.key]
-              width: albumGrid.tile
-              height: albumGrid.tile * 0.78
-              radius: Style.space(4)
-              color: Qt.alpha(Commons.Color.popups.text, root.albumHover === modelData.key ? 0.16 : 0.07)
-              border.width: root.albumHover === modelData.key ? 1 : 0
-              border.color: Qt.alpha(Commons.Color.popups.text, 0.4)
-              Accessible.role: Accessible.StaticText
-              Accessible.name: strings.t("moment." + modelData.key) + (entry ? "" : ", " + strings.t("care.momentUnseen"))
-              CatIcon {
-                anchors.centerIn: parent
-                iconSize: parent.height * 0.86
-                pose: modelData.pose
-                frameIndex: modelData.frame
-                opacity: entry ? 1 : 0.22
-                iconColor: entry ? Commons.Color.popups.text : Qt.alpha(Commons.Color.popups.text, 0.6)
-                detailColor: Commons.Color.popups.background
+              readonly property string gid: modelData[0]
+              readonly property var keys: modelData[1]
+              readonly property bool open: !!root.albumGroupsOpen[gid]
+              readonly property int found: keys.filter(function(k) { return !!album.moments[k] }).length
+              width: parent.width
+              spacing: Style.space(3)
+              Rectangle {
+                width: parent.width
+                height: groupRow.implicitHeight + Style.space(6)
+                radius: Style.space(4)
+                color: Qt.alpha(Commons.Color.popups.text, groupHover.hovered || activeFocus ? 0.1 : 0.04)
+                border.width: activeFocus ? 1 : 0
+                border.color: Qt.alpha(Commons.Color.popups.text, 0.5)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: strings.t("momentGroup." + group.gid) + ", " + group.found + " / " + group.keys.length
+                Accessible.onPressAction: root.toggleAlbumGroup(group.gid)
+                Keys.onReturnPressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                Keys.onEnterPressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                Keys.onSpacePressed: function(event) { root.toggleAlbumGroup(group.gid); event.accepted = true }
+                HoverHandler { id: groupHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: root.toggleAlbumGroup(group.gid) }
+                Row {
+                  id: groupRow
+                  anchors.verticalCenter: parent.verticalCenter
+                  x: Style.space(10)
+                  width: parent.width - Style.space(16)
+                  spacing: Style.space(6)
+                  Text {
+                    id: groupChevron
+                    textFormat: Text.PlainText
+                    text: "▸"
+                    rotation: group.open ? 90 : 0
+                    color: Qt.alpha(Commons.Color.popups.text, 0.8)
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    Behavior on rotation { NumberAnimation { duration: Style.duration(120) } }
+                  }
+                  Text {
+                    width: parent.width - groupChevron.width - groupCount.width - parent.spacing * 2
+                    textFormat: Text.PlainText
+                    text: strings.t("momentGroup." + group.gid)
+                    color: Qt.alpha(Commons.Color.popups.text, 0.85)
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                  Text {
+                    id: groupCount
+                    textFormat: Text.PlainText
+                    text: Commons.I18n.formatNumber(group.found) + " / " + Commons.I18n.formatNumber(group.keys.length)
+                    color: group.found === group.keys.length ? Commons.Color.accent : Commons.Color.popups.text
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    font.bold: true
+                  }
+                }
               }
-              HoverHandler {
-                onHoveredChanged: {
-                  if (hovered) root.albumHover = modelData.key
-                  else if (root.albumHover === modelData.key) root.albumHover = ""
+              Grid {
+                id: groupGrid
+                visible: group.open
+                width: parent.width
+                columns: 6
+                spacing: Style.space(3)
+                readonly property real tile: (width - spacing * (columns - 1)) / columns
+                Repeater {
+                  model: group.keys
+                  delegate: Rectangle {
+                    required property string modelData
+                    readonly property var entry: album.moments[modelData]
+                    readonly property var art: Frames.momentArt(modelData)
+                    width: groupGrid.tile
+                    height: groupGrid.tile * 0.78
+                    radius: Style.space(4)
+                    color: Qt.alpha(Commons.Color.popups.text, root.albumHover === modelData ? 0.16 : 0.07)
+                    border.width: root.albumHover === modelData ? 1 : 0
+                    border.color: Qt.alpha(Commons.Color.popups.text, 0.4)
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: strings.t("moment." + modelData) + (entry ? "" : ", " + strings.t("care.momentUnseen"))
+                    CatIcon {
+                      anchors.centerIn: parent
+                      iconSize: parent.height * 0.86
+                      pose: parent.art[0]
+                      frameIndex: parent.art[1]
+                      opacity: parent.entry ? 1 : 0.22
+                      iconColor: parent.entry ? Commons.Color.popups.text : Qt.alpha(Commons.Color.popups.text, 0.6)
+                      detailColor: Commons.Color.popups.background
+                    }
+                    HoverHandler {
+                      onHoveredChanged: {
+                        if (hovered) root.albumHover = parent.modelData
+                        else if (root.albumHover === parent.modelData) root.albumHover = ""
+                      }
+                    }
+                  }
                 }
               }
             }

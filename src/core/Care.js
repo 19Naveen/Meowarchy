@@ -7,9 +7,16 @@ var VISIT_INTERVAL = 30 * 60000
 var PET_COOLDOWN = 60000
 var TREAT_COOLDOWN = 15 * 60000
 
-// Rare moments collected in her album: the first date each was seen and how many times since.
-var MOMENT_KEYS = ["butterflyNose", "dreamFish", "dreamYarn", "boxPeek", "laserMystery", "laserSkid",
-  "treat", "bowlMeal", "zoomies", "ratChase", "movie", "music"]
+// Moments collected in her album, in groups: the first date each was seen and how many times since.
+var MOMENT_GROUPS = [
+  ["play", ["yarn", "pounce", "zoomies", "butterflyNose", "laserCatch", "laserSkid", "laserMystery", "ratChase"]],
+  ["cozy", ["boxPeek", "knead", "groom", "dreamFish", "dreamYarn", "napTwitch", "yawn"]],
+  ["food", ["treat", "bowlMeal", "hungryMeow", "sniffBowl"]],
+  ["withYou", ["pet", "playPet", "sleepPet", "idleBlink", "returnWake", "meow", "cameraShy", "privacy"]],
+  ["work", ["coding", "writing", "reading", "gaming", "chat", "movie", "music"]],
+  ["day", ["wake", "tuck", "themeShake", "scamper", "recover", "careReturn"]]
+]
+var MOMENT_KEYS = MOMENT_GROUPS.reduce(function(all, g) { return all.concat(g[1]) }, [])
 
 function clamp(value, low, high) { return Math.max(low, Math.min(high, value)) }
 
@@ -208,6 +215,6 @@ if (typeof module !== "undefined") module.exports = {
   initial: initial, valid: valid, migrate: migrate, advance: advance, refill: refill,
   canTreat: canTreat, giveTreat: giveTreat, consume: consume, reward: reward, disturbSleep: disturbSleep, due: due,
   cleanName: cleanName, rename: rename, daysTogether: daysTogether,
-  MOMENT_KEYS: MOMENT_KEYS, cleanMoments: cleanMoments, recordMoment: recordMoment,
+  MOMENT_GROUPS: MOMENT_GROUPS, MOMENT_KEYS: MOMENT_KEYS, cleanMoments: cleanMoments, recordMoment: recordMoment,
   mood: mood, bondLevel: bondLevel
 }

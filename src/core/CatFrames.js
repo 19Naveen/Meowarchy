@@ -818,6 +818,44 @@ function paintDrops(index) {
   return spots.map(function(p) { return glyph(GLYPH.kibble, p[0], p[1], p[2] * 2.2, false) }).join(" ")
 }
 
+// ============================================================================
+// MOMENT ALBUM: which drawn pose and frame counts as which album moment, and the
+// [pose, frame] each album tile is drawn with. momentFor(momentArt(key)) === key.
+// ============================================================================
+var MOMENT_ART = {
+  yarn: ["yarn", 2], pounce: ["pounce", 0], zoomies: ["zoomies", 0], butterflyNose: ["butterfly", 10],
+  laserCatch: ["laserCatch", 0], laserSkid: ["laserMiss", 0], laserMystery: ["laserCatch", 1], ratChase: ["ratChase", 0],
+  boxPeek: ["boxSit", 3], knead: ["knead", 0], groom: ["groom", 6], dreamFish: ["sleep", 5], dreamYarn: ["sleep", 13],
+  napTwitch: ["napTwitch", 1], yawn: ["yawn", 4],
+  treat: ["eat", 10], bowlMeal: ["careEat", 24], hungryMeow: ["hungryMeow", 0], sniffBowl: ["sniffBowl", 1],
+  pet: ["pet", 4], playPet: ["petBow", 0], sleepPet: ["sleepPet", 0], idleBlink: ["idleBlink", 0],
+  returnWake: ["returnWake", 4], meow: ["meow", 5], cameraShy: ["cameraShy", 0], privacy: ["privacy", 0],
+  coding: ["coding", 1], writing: ["writing", 3], reading: ["reading", 0], gaming: ["gaming", 1], chat: ["chat", 4],
+  movie: ["movie", 1], music: ["music", 0],
+  wake: ["wake", 4], tuck: ["tuck", 8], themeShake: ["themeShake", 0], scamper: ["scamper", 1], recover: ["recover", 0],
+  careReturn: ["careReturn", 0]
+}
+function momentArt(key) { return MOMENT_ART[key] || ["rest", 0] }
+// The moment a drawn pose and frame shows, or "" when it isn't album-worthy.
+function momentFor(pose, frame) {
+  var f = Math.floor(frame)
+  if (pose === "butterfly") return f >= 8 && f < 14 ? "butterflyNose" : ""
+  if (pose === "sleep") { var dream = dreamOf(f); return dream === "fish" ? "dreamFish" : dream === "yarn" ? "dreamYarn" : "" }
+  if (pose === "boxSit") return boxStep(f) === "peek" ? "boxPeek" : ""
+  if (pose === "laserCatch") return f >= 1 ? "laserMystery" : "laserCatch"
+  if (pose === "laserMiss") return "laserSkid"
+  if (pose === "eat") return f >= 10 ? "treat" : ""
+  if (pose === "careEat") return mealStage(f) === "lick" ? "bowlMeal" : ""
+  if (pose === "petBow" || pose === "petWiggle" || pose === "petPounce") return "playPet"
+  if (pose === "yawn") return eventIndex(f) === 1 ? "yawn" : ""
+  if (pose === "tuck") return f >= 8 ? "tuck" : ""
+  if (pose === "wake" || pose === "returnWake") return eventIndex(f) >= 1 ? pose : ""
+  var direct = ["yarn", "pounce", "zoomies", "ratChase", "knead", "groom", "napTwitch", "hungryMeow", "sniffBowl",
+    "pet", "sleepPet", "idleBlink", "meow", "cameraShy", "privacy", "coding", "writing", "reading", "gaming", "chat",
+    "movie", "music", "themeShake", "scamper", "recover", "careReturn"]
+  return direct.indexOf(pose) >= 0 ? pose : ""
+}
+
 function reactionFrame(pose, index) {
   var frames = REACTION_FRAMES[pose]
   return frames && frames[Math.max(0, Math.min(Math.floor(index), frames.length - 1))]

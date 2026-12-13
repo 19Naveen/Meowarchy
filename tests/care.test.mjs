@@ -173,5 +173,7 @@ test("the moment album records a first date and a count, and survives migration"
   const junk = { ...saved, moments: { butterflyNose: { first: -1, count: 2 }, zoomies: { first: 7, count: 0 }, hacker: { first: 7, count: 1 }, movie: { first: 7, count: 2.6 } } }
   assert.deepEqual(plain(C.migrate(junk, 0).moments), { movie: { first: 7, count: 2 } })
   assert.equal(C.valid({ ...saved, moments: [] }), false)
-  assert.equal(C.MOMENT_KEYS.length, 12)
+  assert.equal(C.MOMENT_KEYS.length, 40)
+  assert.equal(new Set(C.MOMENT_KEYS).size, 40, "no moment is listed twice")
+  assert.deepEqual(plain(C.MOMENT_GROUPS.map(g => g[0])), ["play", "cozy", "food", "withYou", "work", "day"])
 })

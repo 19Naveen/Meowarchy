@@ -186,10 +186,14 @@ ShellRoot {
         check(second.detailsOpen, "the pet card with the album did not open")
         check(!second.albumOpen, "the Moments accordion should start closed")
         second.albumOpen = true
+        second.toggleAlbumGroup("food")
+        check(second.albumGroupsOpen.food && !second.albumGroupsOpen.play, "the Food group did not open on its own")
         second.albumHover = "treat"
         second.detailsOpen = false
         second.albumHover = ""
         check(second.albumOpen, "the Moments accordion forgot it was open")
+        second.toggleAlbumGroup("food")
+        check(!second.albumGroupsOpen.food, "the Food group did not close")
         second.albumOpen = false
         second.action = "rest"
 
