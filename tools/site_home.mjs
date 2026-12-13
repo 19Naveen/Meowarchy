@@ -172,7 +172,7 @@ export function homeHtml({ model, sources, theme, version, script, escape }) {
     background-size: 54px 54px;
     -webkit-mask-image: radial-gradient(72% 92% at 50% 0%, #000 25%, transparent 78%); mask-image: radial-gradient(72% 92% at 50% 0%, #000 25%, transparent 78%); }
   .hero > * { position: relative; }
-  .hero-copy { display: flex; flex-direction: column; align-items: center; }
+  .hero-copy { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 920px; min-width: 0; }
   .demo { width: 100%; max-width: 1020px; margin-top: 56px; text-align: left; }
   .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--brand-2);
     border: 1px solid rgba(232,163,76,.35); background: rgba(232,163,76,.09); border-radius: 999px; padding: 5px 13px; }
