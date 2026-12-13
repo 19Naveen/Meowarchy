@@ -184,9 +184,10 @@ test("dynamic laser pointer chases, stalks, pounces and swats without jitter", (
   assert.equal(canLaser("sleep", "day", true, true), true)
   assert.equal(canLaser("sleep", "evening", true, true), true)
   assert.equal(canLaser("sleep", "night", true, true), false)
-  for (const action of ["rest", "walk", "boxSit", "knead", "music"])
+  // Work and media poses repeat while their app stays focused, so they must not lock the laser out.
+  for (const action of ["rest", "walk", "boxSit", "knead", "music", "movie", "coding", "writing", "reading", "gaming", "chat"])
     assert.equal(canLaser(action, "evening", true, true), true)
-  for (const action of ["careEat", "careTripFood", "sleepPet", "tuck", "treat", "coding"])
+  for (const action of ["careEat", "careTripFood", "sleepPet", "tuck", "treat"])
     assert.equal(canLaser(action, "evening", true, true), false)
 
   let step = laserStep(20, 80, true, 0)

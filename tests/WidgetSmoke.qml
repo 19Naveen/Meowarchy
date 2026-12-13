@@ -125,6 +125,21 @@ ShellRoot {
         check(second.action === "rest", "search pose replaced the base routine")
         second.underFullscreen = true
         check(second.laserLostFrame < 0, "fullscreen did not clear the search pose")
+        second.underFullscreen = false
+        // A focused editor or terminal keeps her in a work pose; hovering must still offer the laser.
+        for (var work of ["coding", "writing", "reading", "gaming", "chat", "movie"]) {
+          second.startEvent(work)
+          check(second.laserAllowed, "laser was blocked during the " + work + " pose")
+        }
+        // The harness has no real pointer, so drive the laser step directly, reset as the start timer does.
+        second.laserStillTicks = 0
+        second.laserParkedAt = null
+        second.laserHovered = true
+        second.laserAnchor = Qt.point(second.laneWidth / 2, second.height / 2)
+        check(second.advanceLaser(second.laserAnchor), "laser did not run during a work pose")
+        second.laserHovered = false
+        check(second.action === "movie" && second.displayPose === "movie", "the work pose did not resume after the laser")
+        second.action = "rest"
 
         second.underFullscreen = false
         second.startEvent("careReturn")

@@ -2,4 +2,4 @@
 *.bak
 *.log
 .deadline/
-animations.html
+/animations.html

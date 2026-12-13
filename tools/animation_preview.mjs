@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 // Build one self-contained HTML page that plays every Kitty animation from the real frame data.
-//   node tools/animation_preview.mjs [out.html]    (default: animations.html in the repo, gitignored)
+//   node tools/animation_preview.mjs [out.html]            your theme, beside the baseline (default animations.html, gitignored)
+//   node tools/animation_preview.mjs --release [out.html]  the shipped gallery for users (default docs/animations.html):
+//     default colours, the manifest version, no baseline; tests/animations-page.test.mjs keeps it current.
 // Each pose is shown beside the same pose from a baseline release (MEOWARCHY_BASELINE, default v1.0.0),
 // read with `git show`, so changes can be compared. Without git or the tag the page shows only the current art.
 // Art comes straight from src/core/CatFrames.js and Pet.js. model() mirrors the layer table in
 // src/components/CatIcon.qml and the frame timing in src/PetWidget.qml: update it when those change.
 import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const out = resolve(process.argv[2] || join(root, "animations.html"))
+const args = process.argv.slice(2)
+const release = args.includes("--release")
+const out = resolve(args.find(a => !a.startsWith("--")) || join(root, release ? "docs/animations.html" : "animations.html"))
 
 // A core file as an expression: strip the QML pragma, return every top-level function and var.
 function namespace(file) { return namespaceOf(readFileSync(join(root, "src/core", file), "utf8")) }
@@ -27,7 +31,7 @@ const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), A
 // a clip that uses any other pose is marked as new.
 const baselineTag = process.env.MEOWARCHY_BASELINE || "v1.0.0"
 let baseline = null
-try {
+if (!release) try {
   const show = path => execFileSync("git", ["-C", root, "show", `${baselineTag}:${path}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
   const list = /const poses = \[([\s\S]*?)\]/.exec(show("tests/pet.test.mjs"))
   baseline = {
@@ -43,15 +47,18 @@ const themeFile = join(stateHome, "omarchy/current/theme/colors.toml")
 const toml = existsSync(themeFile) ? readFileSync(themeFile, "utf8") : ""
 const tomlColor = (key, fallback) =>
   (new RegExp(`^\\s*${key}\\s*=\\s*["'](#[0-9a-fA-F]{6})["']`, "m").exec(toml) || [])[1] || fallback
-const theme = {
-  foreground: tomlColor("foreground", "#cacccc"),
-  background: tomlColor("background", "#101315"),
-  accent: tomlColor("accent", "#cacccc"),
-  warning: "#c4a35a"
-}
+const theme = release
+  ? { foreground: "#cacccc", background: "#101315", accent: "#cacccc", warning: "#c4a35a" }
+  : {
+    foreground: tomlColor("foreground", "#cacccc"),
+    background: tomlColor("background", "#101315"),
+    accent: tomlColor("accent", "#cacccc"),
+    warning: "#c4a35a"
+  }
 
 let version = "working tree"
-try { version = execFileSync("git", ["-C", root, "describe", "--always", "--dirty"], { encoding: "utf8" }).trim() } catch {}
+if (release) version = "v" + JSON.parse(readFileSync(join(root, "manifest.json"), "utf8")).version
+else try { version = execFileSync("git", ["-C", root, "describe", "--always", "--dirty"], { encoding: "utf8" }).trim() } catch {}
 const now = new Date()
 const pad = n => String(n).padStart(2, "0")
 const meta = { version, generated: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}` }
@@ -537,7 +544,8 @@ const html = `<!DOCTYPE html>
 <header>
   <h1>Meowarchy animations</h1>
   <p class="sub">Every pose Kitty can show, drawn from the real frame data at bar timing.
-  Generated ${escape(meta.generated)} from ${escape(meta.version)} with your Omarchy theme colours.${baseline
+  ${release ? `Meowarchy ${escape(meta.version)}. Use Coat to try your own colour.`
+    : `Generated ${escape(meta.generated)} from ${escape(meta.version)} with your Omarchy theme colours.`}${baseline
     ? ` Each pose is shown before (${escape(baseline.tag)}) and after (now), played with today's timing.` : ""}</p>
 </header>
 <main>
@@ -582,7 +590,7 @@ const html = `<!DOCTYPE html>
   <div id="grid"></div>
 </main>
 <footer>Not shown: the food bowl, the laser dot, and the hover head-turn. Lane movement follows the widget's speeds; start positions are approximate.
-Regenerate with <code>node tools/animation_preview.mjs</code>.</footer>
+${release ? "" : "Regenerate with <code>node tools/animation_preview.mjs</code>."}</footer>
 <script>
 const Frames = ${script(sources.Frames)};
 const Pet = ${script(sources.Pet)};
@@ -597,6 +605,7 @@ const B = { tag: ${JSON.stringify(baseline.tag)}, poses: ${JSON.stringify(baseli
 </html>
 `
 
+mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, html)
 const frames = checked.clips.reduce((sum, clip) => sum + clip.frames.length, 0)
 console.log(`wrote ${out} (${checked.clips.length} clips, ${frames} frames, ${Math.round(html.length / 1024)} KiB, ` +

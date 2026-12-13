@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.19naveen.meowarchy",
   "name": "Meowarchy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "19Naveen",
   "license": "MIT",
   "description": "Meowarchy, a living, window-aware animated cat for the Omarchy bar with laser play, a food bowl, and a pet care card.",

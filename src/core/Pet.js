@@ -151,9 +151,13 @@ function canRatChase(action, visible, motionEnabled) {
   return action !== "eat"
 }
 
+// Hovering the lane is an explicit request to play, so the laser also interrupts the
+// focused-app poses (she returns to them afterwards); only care, events and night block it.
+var LASER_ACTIONS = ["rest", "sleep", "walk", "boxSit", "groom", "knead", "play", "yarn", "butterfly", "music",
+  "movie", "coding", "writing", "reading", "gaming", "chat"]
 function canLaser(action, time, visible, motionEnabled, pendingVital) {
   return (time === "day" || time === "evening") && visible && motionEnabled && !pendingVital
-    && ["rest", "sleep", "walk", "boxSit", "groom", "knead", "play", "yarn", "butterfly", "music"].includes(action)
+    && LASER_ACTIONS.includes(action)
 }
 
 // App IDs, desktop entries and MPRIS service IDs reduce to one lower-case key.

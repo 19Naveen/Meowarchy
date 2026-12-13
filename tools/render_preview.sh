@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Render the Meowarchy README hero from the real CatIcon QML artwork.
+# Render the Meowarchy preview from the real CatIcon QML artwork as one animated PNG (APNG):
+# browsers and GitHub play it in the README, and the marketplace accepts it as its root preview.png.
 # Needs Quickshell and ffmpeg; neither is a plugin runtime dependency.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 shell_dir=${OMARCHY_SHELL_DIR:-/usr/share/omarchy/shell}
-gif_out=${MEOWARCHY_PREVIEW_OUT:-"$root/preview.gif"}
 png_out=${MEOWARCHY_PREVIEW_PNG:-"$root/preview.png"}
 frames_total=${MEOWARCHY_FRAMES:-60}
 fps=${MEOWARCHY_FPS:-15}
@@ -15,7 +15,7 @@ command -v qs >/dev/null 2>&1 || {
   exit 1
 }
 command -v ffmpeg >/dev/null 2>&1 || {
-  echo "ffmpeg is required to assemble the GIF" >&2
+  echo "ffmpeg is required to assemble the animated PNG" >&2
   exit 1
 }
 [ -d "$shell_dir/Commons" ] && [ -d "$shell_dir/Ui" ] || {
@@ -51,12 +51,8 @@ if [ "$count" -ne "$frames_total" ]; then
   exit 1
 fi
 
+# Looping APNG. Viewers without APNG support show the first frame as a still.
 ffmpeg -y -loglevel error -framerate "$fps" -i "$frames/frame_%04d.png" \
-  -vf "scale=1200:570:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5" \
-  -loop 0 "$gif_out"
+  -vf "scale=1200:570:flags=lanczos" -plays 0 -f apng "$png_out"
 
-# Full-resolution static fallback, taken from the middle of the loop.
-cp "$frames/frame_$(printf '%04d' $((frames_total / 2))).png" "$png_out"
-
-printf 'wrote %s (%s bytes)\n' "$gif_out" "$(stat -c%s "$gif_out")"
 printf 'wrote %s (%s bytes)\n' "$png_out" "$(stat -c%s "$png_out")"
