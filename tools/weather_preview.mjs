@@ -552,7 +552,6 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
       const chip = e.target.closest(".chip")
       if (chip) {
         state.pose = "auto"
-        $("#pose").value = "auto"
         sim.routineIdx = Number(chip.dataset.r)
         sim.poseTick = 0
         select(idx)
@@ -576,7 +575,6 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     for (const btn of box.querySelectorAll(".chip-btn")) {
       btn.addEventListener("click", () => {
         state.pose = "auto"
-        $("#pose").value = "auto"
         item.sim.routineIdx = Number(btn.dataset.r)
         item.sim.poseTick = 0
         updatePoseLabels()
@@ -587,7 +585,6 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
   function updatePoseLabels() {
     const activeItem = sims[state.current]
     const pose = currentPoseFor(activeItem.sim)
-    $("#nowPose").textContent = `Showing behavior: ${POSE_LABELS[pose] || pose}` + (state.pose === "auto" ? " (cycling routine)" : " (pinned)")
     for (const btn of $("#stageChips").querySelectorAll(".chip-btn")) {
       btn.classList.toggle("active", btn.dataset.pose === pose)
     }
@@ -605,45 +602,13 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
     const item = sims[state.current]
     const entry = item.sim.entry
     $("#title").textContent = entry.title
-    $("#key").textContent = `season: "${entry.id}"`
     $("#trigger").textContent = entry.trigger
     $("#note").textContent = entry.note
     $("#behavior").textContent = "Kitty: " + entry.behavior
-    $("#ipcCmd").textContent = `omarchy-shell io.github.19naveen.meowarchy weatherTest ${entry.id === "none" ? "off" : entry.id}`
     sims.forEach((s, i) => s.el.setAttribute("aria-pressed", String(i === state.current)))
     renderStageChips(item)
     updatePoseLabels()
   }
-
-  function updateMapper() {
-    const icon = $("#simIcon").value
-    const temp = $("#simTemp").value
-    const wind = $("#simWind").value
-    const month = Number($("#simMonth").value)
-    const status = (temp || wind) ? `City · ${temp ? "Temp " + temp : ""} · ${wind ? "Wind " + wind : ""}` : ""
-    const parsed = Weather.parseWeatherOutput(`${icon}\n${status}`)
-    const resolved = Weather.resolveTheme(parsed, "auto", month)
-    $("#simResult").textContent = `→ theme: "${resolved.theme}" · intensity: ${resolved.intensity} · windLevel: ${resolved.windLevel} · windDir: ${resolved.windDir > 0 ? "→" : "←"}`
-    const found = themes.findIndex(t => t.id === resolved.theme)
-    if (found >= 0) select(found)
-  }
-
-  $("#prev").addEventListener("click", () => select(state.current - 1))
-  $("#next").addEventListener("click", () => select(state.current + 1))
-  $("#play").addEventListener("click", () => {
-    state.playing = !state.playing
-    $("#play").textContent = state.playing ? "Pause" : "Play"
-  })
-  $("#windDir").addEventListener("change", e => { state.windDir = Number(e.target.value) })
-  $("#pose").addEventListener("change", e => { state.pose = e.target.value; updatePoseLabels() })
-  $("#speed").addEventListener("change", e => { state.speed = Number(e.target.value) })
-  $("#coat").value = defaultTheme.foreground
-  $("#coat").addEventListener("input", e => { state.coat = e.target.value; state.customCoat = true })
-  $("#resetCoat").addEventListener("click", () => {
-    state.coat = defaultTheme.foreground; state.customCoat = false; $("#coat").value = defaultTheme.foreground
-  })
-  $("#simApply").addEventListener("click", updateMapper)
-  for (const id of ["#simIcon", "#simTemp", "#simWind", "#simMonth"]) $(id).addEventListener("change", updateMapper)
 
   const bigSvg = $("#bigSvg")
   const actualSvg = $("#actualSvg")
@@ -673,7 +638,6 @@ function ui(Frames, Pet, Appearance, Weather, themes, defaultTheme) {
   }
 
   select(0)
-  $("#play").textContent = state.playing ? "Pause" : "Play"
   requestAnimationFrame(loop)
 }
 
@@ -723,26 +687,18 @@ const html = `<!DOCTYPE html>
   .actual-box { margin-top: 4px; width: 138px; height: 36px; background: var(--bar); border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
   .actual-box svg { display: block; width: 138px; height: 36px; }
   #title { margin: 0 0 2px; font-size: 26px; font-weight: 750; letter-spacing: -.01em; }
-  #key { margin: 0 0 8px; color: var(--muted); font: 13px ui-monospace, "JetBrains Mono", monospace; }
   #trigger { margin: 0 0 6px; color: var(--brand-2); font-size: 14px; }
   #note { margin: 0 0 6px; color: #d8d9d2; }
   #behavior { margin: 0 0 8px; color: var(--text); opacity: 0.92; font-size: 14px; }
-  #nowPose { margin: 0 0 8px; font: 600 13px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
   code { font: 12.5px ui-monospace, "JetBrains Mono", monospace; background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-  button, select, input[type=color] { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
-    border-radius: 10px; padding: 7px 13px; min-height: 37px; cursor: pointer; transition: border-color .15s, background .15s; }
-  input[type=color] { padding: 2px; width: 42px; }
-  button:hover, select:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
-  label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+  button { font: inherit; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line);
+    border-radius: 10px; padding: 7px 13px; cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover { border-color: rgba(232,163,76,.5); background: rgba(255,255,255,.08); }
   .stage-chips, .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
   .chip, .chip-btn { font: 11.5px ui-monospace, "JetBrains Mono", monospace; padding: 3px 9px; border-radius: 99px;
     background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); min-height: 0; }
   .chip-btn { padding: 5px 11px; font-size: 12px; }
   .chip.active, .chip-btn.active { border-color: var(--accent); color: var(--text); background: rgba(232,163,76,.14); }
-  .mapper { margin-top: 16px; padding: 16px 18px; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 14px; }
-  .mapper h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--brand-2); margin: 0 0 8px; }
-  #simResult { margin: 10px 0 0; font: 13px ui-monospace, "JetBrains Mono", monospace; color: var(--brand-2); }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; padding: 22px 0 40px; }
   .card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 13px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; cursor: pointer;
@@ -780,84 +736,11 @@ ${release ? `<nav class="site" aria-label="Site"><div class="site-in">
     </div>
     <div>
       <h2 id="title"></h2>
-      <p id="key"></p>
       <p id="trigger"></p>
       <p id="note"></p>
       <p id="behavior"></p>
-      <p id="nowPose"></p>
       <div id="stageChips" class="stage-chips" aria-label="Behaviors for this weather (★ = immediate transition reaction)"></div>
-      <p>Live IPC test: <code id="ipcCmd"></code></p>
-      <div class="controls">
-        <button id="prev" type="button">Previous</button>
-        <button id="play" type="button">Pause</button>
-        <button id="next" type="button">Next</button>
-        <label>Wind <select id="windDir"><option value="-1" selected>Blowing ←</option><option value="1">Blowing →</option></select></label>
-        <label>Pose
-          <select id="pose">
-            <option value="auto" selected>auto (cycle weather routine)</option>
-            <option value="rest">rest</option>
-            <option value="walk">walk</option>
-            <option value="sleep">sleep</option>
-            <option value="boxSit">boxSit</option>
-            <option value="play">play</option>
-            <option value="butterfly">butterfly</option>
-            <option value="yarn">yarn</option>
-            <option value="knead">knead</option>
-            <option value="groom">groom</option>
-            <option value="zoomies">zoomies</option>
-          </select>
-        </label>
-      </div>
-      <div class="controls">
-        <label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-        <label>Coat <input id="coat" type="color"></label>
-        <button id="resetCoat" type="button">Theme coat</button>
-      </div>
     </div>
-  </section>
-
-  <section class="mapper" aria-label="Omarchy weather rule tester">
-    <h2>Test Omarchy weather → season mapping</h2>
-    <div class="controls">
-      <label>Icon
-        <select id="simIcon">
-          <option value="\ue30d">Clear day ()</option>
-          <option value="\ue32b">Clear night ()</option>
-          <option value="\ue302">Partly cloudy ()</option>
-          <option value="\ue33d">Cloudy ()</option>
-          <option value="\ue313">Fog / mist ()</option>
-          <option value="\ue308">Light rain ()</option>
-          <option value="\ue318" selected>Rain ()</option>
-          <option value="\ue31d">Thunderstorm ()</option>
-          <option value="\ue31a">Snow ()</option>
-          <option value="">Unavailable</option>
-        </select>
-      </label>
-      <label>Temp
-        <select id="simTemp">
-          <option value="-2°C">-2°C</option>
-          <option value="8°C">8°C</option>
-          <option value="16°C" selected>16°C</option>
-          <option value="27°C">27°C</option>
-          <option value="">Unknown</option>
-        </select>
-      </label>
-      <label>Wind
-        <select id="simWind">
-          <option value="6km/h">6 km/h</option>
-          <option value="↗25km/h" selected>↗ 25 km/h</option>
-          <option value="←34km/h">← 34 km/h</option>
-          <option value="">Unknown</option>
-        </select>
-      </label>
-      <label>Month fallback
-        <select id="simMonth">
-          <option value="0">Jan</option><option value="3">Apr</option><option value="6" selected>Jul</option><option value="9">Oct</option>
-        </select>
-      </label>
-      <button id="simApply" type="button">Apply</button>
-    </div>
-    <p id="simResult">Pick any icon/temp/wind above to see the resolved theme.</p>
   </section>
 
   <div id="grid"></div>
