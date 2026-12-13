@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { homeHtml } from "./site_home.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
@@ -25,7 +26,7 @@ function namespaceOf(source) {
   const names = [...new Set([...src.matchAll(/^(?:function|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]))]
   return `(function () {\n${src}\nreturn { ${names.join(", ")} }\n})()`
 }
-const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), Appearance: namespace("Appearance.js") }
+const sources = { Frames: namespace("CatFrames.js"), Pet: namespace("Pet.js"), Appearance: namespace("Appearance.js"), Care: namespace("Care.js") }
 
 // Baseline release art for the before/after view. Its poses come from that release's frame-coverage test;
 // a clip that uses any other pose is marked as new.
@@ -458,7 +459,7 @@ function ui(M, Appearance, theme, B) {
 
   let last = performance.now()
   function loop(now) {
-    const dt = Math.min(250, now - last) * state.speed
+    const dt = Math.max(0, Math.min(250, now - last)) * state.speed
     last = now
     if (state.playing) {
       stage.elapsed += dt
@@ -513,6 +514,11 @@ const html = `<!DOCTYPE html>
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header, main { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  nav.site { position: sticky; top: 0; z-index: 10; background: rgba(15,16,18,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .site-in { max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 20px; font-size: 14.5px; }
+  .site-in a { color: var(--muted); text-decoration: none; } .site-in a:hover, .site-in a[aria-current] { color: var(--text); }
+  .site-logo { color: var(--text) !important; font-weight: 700; margin-right: auto; }
+  .site-logo small { font: 600 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
   header { padding-top: 28px; padding-bottom: 20px; }
   h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0; }
@@ -559,6 +565,10 @@ const html = `<!DOCTYPE html>
 </style>
 </head>
 <body>
+${release ? `<nav class="site" aria-label="Site"><div class="site-in">
+  <a class="site-logo" href="index.html">Meowarchy <small>${escape(meta.version)}</small></a>
+  <a href="index.html">Home</a><a href="animations.html" aria-current="page">Animations</a><a href="https://github.com/19Naveen/Meowarchy">GitHub</a>
+</div></nav>` : ""}
 <header>
   <h1>Meowarchy animations</h1>
   <p class="sub">Every pose Kitty can show, drawn from the real frame data at bar timing.
@@ -625,6 +635,8 @@ const B = { tag: ${JSON.stringify(baseline.tag)}, poses: ${JSON.stringify(baseli
 
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, html)
+// Release mode also writes the homepage beside the gallery (docs/index.html, published on GitHub Pages).
+if (release) writeFileSync(join(dirname(out), "index.html"), homeHtml({ model, sources, theme, version: meta.version, script, escape }))
 const frames = checked.clips.reduce((sum, clip) => sum + clip.frames.length, 0)
 console.log(`wrote ${out} (${checked.clips.length} clips, ${frames} frames, ${Math.round(html.length / 1024)} KiB, ` +
   (baseline ? `compared with ${baseline.tag})` : "no baseline)"))

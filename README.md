@@ -9,6 +9,8 @@
 
 A living, window-aware cat for the Omarchy bar. Meowarchy naps, patrols, plays with a red laser, reacts to the app you are using, and keeps a small food-and-happiness profile. The default name is **Kitty**; rename it from the pet card.
 
+**Website:** [19naveen.github.io/Meowarchy](https://19naveen.github.io/Meowarchy/), with every animation playing live.
+
 Like her? Tap the ♥ on [her marketplace page](https://plugins.omarchy.org/plugin.html?id=io.github.19naveen.meowarchy). Hearts help other Omarchy users find her.
 
 ## Requirements
